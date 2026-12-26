@@ -155,28 +155,10 @@ func (c *Client) Tracks(ctx context.Context, albumID string) ([]music.Track, err
 	return c.tracks(r.Album.Song), nil
 }
 
-// Found is what a search found.
-type Found struct {
-	Artists []Artist
-	Albums  []music.Album
-	Tracks  []music.Track
-}
-
-// Artist is an artist on the server.
-type Artist struct{ ID, Name string }
-
-// Search looks for artists, albums and tracks.
-func (c *Client) Search(ctx context.Context, text string) (Found, error) {
-	r, err := c.get(ctx, "search3", url.Values{"query": {text},
-		"artistCount": {"20"}, "albumCount": {"50"}, "songCount": {"100"}})
-	if err != nil {
-		return Found{}, err
-	}
-	f := Found{Albums: albums(r.SearchResult.Album), Tracks: c.tracks(r.SearchResult.Song)}
-	for _, a := range r.SearchResult.Artist {
-		f.Artists = append(f.Artists, Artist{a.ID, music.Printable(a.Name)})
-	}
-	return f, nil
+// Search returns tracks that match a text.
+func (c *Client) Search(ctx context.Context, text string) ([]music.Track, error) {
+	r, err := c.get(ctx, "search3", url.Values{"query": {text}, "artistCount": {"0"}, "albumCount": {"0"}, "songCount": {"100"}})
+	return c.tracks(r.SearchResult.Song), err
 }
 
 // Playing tells the server that a track is playing now. Played counts it as
@@ -225,12 +207,7 @@ type (
 			Song []songJSON `json:"song"`
 		} `json:"album"`
 		SearchResult struct {
-			Artist []struct {
-				ID   string `json:"id"`
-				Name string `json:"name"`
-			} `json:"artist"`
-			Album []albumJSON `json:"album"`
-			Song  []songJSON  `json:"song"`
+			Song []songJSON `json:"song"`
 		} `json:"searchResult3"`
 	}
 	albumJSON struct {
@@ -240,12 +217,14 @@ type (
 		Year      int    `json:"year"`
 		SongCount int    `json:"songCount"`
 		Duration  int    `json:"duration"`
+		Created   string `json:"created"`
 	}
 	songJSON struct {
 		ID       string `json:"id"`
 		Title    string `json:"title"`
 		Artist   string `json:"artist"`
 		Album    string `json:"album"`
+		AlbumID  string `json:"albumId"`
 		Track    int    `json:"track"`
 		Disc     int    `json:"discNumber"`
 		Duration int    `json:"duration"`
@@ -257,8 +236,9 @@ type (
 func albums(js []albumJSON) []music.Album {
 	out := make([]music.Album, len(js))
 	for i, a := range js {
+		added, _ := time.Parse(time.RFC3339, a.Created) // zero if it isn't there
 		out[i] = music.Album{ID: a.ID, Title: music.Printable(a.Name), Artist: music.Printable(a.Artist),
-			Year: a.Year, Tracks: a.SongCount, Length: time.Duration(a.Duration) * time.Second}
+			Year: a.Year, Tracks: a.SongCount, Length: time.Duration(a.Duration) * time.Second, Added: added}
 	}
 	return out
 }
@@ -267,7 +247,7 @@ func (c *Client) tracks(js []songJSON) []music.Track {
 	out := make([]music.Track, len(js))
 	for i, s := range js {
 		out[i] = music.Track{ID: s.ID, Title: music.Printable(s.Title), Artist: music.Printable(s.Artist),
-			Album: music.Printable(s.Album), Disc: s.Disc, Number: s.Track, Length: time.Duration(s.Duration) * time.Second,
+			Album: music.Printable(s.Album), AlbumID: s.AlbumID, Disc: s.Disc, Number: s.Track, Length: time.Duration(s.Duration) * time.Second,
 			Library: c.name, Format: strings.ToUpper(music.Printable(s.Suffix)), Lossless: lossless(s.Suffix, s.BitRate)}
 	}
 	return out

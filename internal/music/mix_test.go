@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 )
@@ -16,10 +17,11 @@ type fake struct {
 	answer map[string]string
 }
 
-func (f *fake) Name() string                                { return f.name }
-func (f *fake) Local() bool                                 { return f.local }
-func (f *fake) Albums(context.Context, func([]Album)) error { return nil }
-func (f *fake) Source(Track) (string, error)                { return "", nil }
+func (f *fake) Name() string                                    { return f.name }
+func (f *fake) Local() bool                                     { return f.local }
+func (f *fake) Albums(context.Context, func([]Album)) error     { return nil }
+func (f *fake) Search(context.Context, string) ([]Track, error) { return nil, nil }
+func (f *fake) Source(Track) (string, error)                    { return "", nil }
 func (f *fake) Tracks(ctx context.Context, id string) ([]Track, error) {
 	f.asked++
 	lossless := false
@@ -99,6 +101,46 @@ func TestPickDoesNotWaitLong(t *testing.T) {
 	_, i, err := Pick(context.Background(), libs, []Copy{{"S", "1"}, {"S", "2"}, {"L", "1"}}, "")
 	if d := time.Since(begin); i != 2 || err != nil || d > patience+time.Second {
 		t.Errorf("copy %d, %v, after %s", i, err, d)
+	}
+}
+
+func TestTwins(t *testing.T) {
+	libs := map[string]Library{"L": &fake{local: true}, "S": &fake{}, "T": &fake{}}
+	got := Twins([]Album{
+		{Copies: []Copy{{"S", "1"}, {"L", "a"}, {"T", "2"}}},
+		{Copies: []Copy{{"L", "b"}}},
+		{Copies: []Copy{{"S", "3"}}},
+	}, libs)
+	if fmt.Sprint(got) != "map[{L a}:[{S 1} {T 2}]]" {
+		t.Errorf("got %v", got)
+	}
+	in := []Track{{Title: "Intro", Number: 1}, {Title: "Intro", Number: 5}, {Title: "Song!", Number: 2}}
+	for _, c := range []struct {
+		t    Track
+		want int
+	}{{Track{Title: "intro", Number: 5, Disc: 1}, 1}, {Track{Title: "Song", Number: 3}, 2}, {Track{Title: "Else", Number: 1}, -1}} {
+		if i := SameTrack(c.t, in); i != c.want {
+			t.Errorf("%+v: %d, want %d", c.t, i, c.want)
+		}
+	}
+}
+
+func TestSortAndArtists(t *testing.T) {
+	day := func(n int) time.Time { return time.Unix(int64(n)*86400, 0) }
+	as := Merge(
+		List{"S", []Album{{ID: "1", Artist: "Björk", Title: "Beta", Year: 1990, Added: day(1)}, {ID: "2", Artist: "Abba", Title: "Zeta", Year: 2000, Added: day(5)}}},
+		List{"L", []Album{{ID: "1", Artist: "BJORK", Title: "alpha", Year: 2010, Added: day(3)}, {ID: "2", Artist: "Björk", Title: "Beta", Year: 1990, Added: day(9)}}})
+	for by, want := range map[Order]string{ByArtist: "Zeta Beta alpha", "": "Zeta Beta alpha", ByTitle: "alpha Beta Zeta", ByYear: "alpha Zeta Beta", ByAdded: "Beta Zeta alpha"} {
+		var got []string
+		for _, a := range Sort(as, by) {
+			got = append(got, a.Title)
+		}
+		if strings.Join(got, " ") != want {
+			t.Errorf("%s: %v, want %s", by, got, want)
+		}
+	}
+	if got := fmt.Sprint(Artists(as)); got != "[{abba Abba 1 [S]} {bjork Björk 2 [S L]}]" {
+		t.Errorf("artists %s", got)
 	}
 }
 

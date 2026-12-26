@@ -29,7 +29,11 @@ A track that can't be played SHALL be skipped with a message naming it. After th
 - **THEN** a message says so and the next track plays
 
 ### Requirement: Report plays
-idelia SHALL tell the server which of its tracks is playing, and report it as played once half of it or 4 minutes have been heard. Seeking ahead SHALL NOT count as hearing. Local tracks SHALL NOT be reported.
+idelia SHALL tell the server which of its tracks is playing, and report it as played once half of it or 4 minutes have been heard. Seeking ahead SHALL NOT count as hearing. A local track SHALL count for the same track of the server's copy, if a server has the album too, and otherwise not be reported.
+
+#### Scenario: Local copy of an album on the server
+- **WHEN** the local files of an album play that the server has too
+- **THEN** the server counts the plays
 
 #### Scenario: Skipped early
 - **WHEN** the user skips a server track after 10 seconds

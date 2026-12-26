@@ -2,10 +2,12 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/local"
@@ -19,6 +21,7 @@ import (
 type Options struct {
 	ConfigPath string
 	CacheDir   string   // default: idelia in the user's cache folder
+	QueuePath  string   // default: idelia/queue.json in the user's state folder
 	MPV        string   // the mpv program; default "mpv"
 	MPVArgs    []string // added to mpv's arguments, for tests
 	Static     bool     // no blinking cursors, for tests
@@ -47,6 +50,53 @@ func (s *sources) source(t music.Track) (string, error) {
 	return l.Source(t)
 }
 
+// report tells a server what is played: from it, or from a local copy of an
+// album that it has too.
+func (s *sources) report(t music.Track, played bool) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if sv := s.server(t.Library); sv != nil {
+		return tell(ctx, sv, t.ID, played)
+	}
+	var failed error
+	for _, c := range t.Twins {
+		sv := s.server(c.Library)
+		if sv == nil {
+			continue
+		}
+		ts, err := sv.Tracks(ctx, c.ID)
+		if err != nil {
+			failed = err
+			continue
+		}
+		if i := music.SameTrack(t, ts); i >= 0 {
+			return tell(ctx, sv, ts[i].ID, played) // once is enough
+		}
+	}
+	return failed
+}
+
+type server interface {
+	music.Library
+	Playing(ctx context.Context, trackID string) error
+	Played(ctx context.Context, trackID string) error
+}
+
+// server returns the library with that name if it is a server, or nil.
+func (s *sources) server(name string) server {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	sv, _ := s.libs[name].(server)
+	return sv
+}
+
+func tell(ctx context.Context, sv server, id string, played bool) error {
+	if played {
+		return sv.Played(ctx, id)
+	}
+	return sv.Playing(ctx, id)
+}
+
 // New returns the program's model, and a function that ends the music.
 func New(o Options) (*ui.App, func(), error) {
 	c, err := config.Load(o.ConfigPath)
@@ -61,11 +111,18 @@ func New(o Options) (*ui.App, func(), error) {
 		o.CacheDir = filepath.Join(dir, "idelia")
 	}
 	from := &sources{libs: map[string]music.Library{}}
-	p := player.New(player.Options{Source: from.source, Command: o.MPV, Args: o.MPVArgs})
+	if o.QueuePath == "" {
+		if o.QueuePath, err = queuePath(); err != nil {
+			return nil, nil, err
+		}
+	}
+	p := player.New(player.Options{Source: from.source, Report: from.report, Command: o.MPV, Args: o.MPVArgs}, loadQueue(o.QueuePath))
+	keep := func() error { return saveQueue(o.QueuePath, p.Saved()) }
 	a, err := ui.New(ui.Options{
 		Config: c,
 		Static: o.Static,
 		Player: p,
+		Keep:   keep,
 		Save:   func(c config.Config) error { return config.Save(o.ConfigPath, c) },
 		Open: func(l config.Library) (music.Library, error) {
 			var lib music.Library
@@ -83,5 +140,9 @@ func New(o Options) (*ui.App, func(), error) {
 			return lib, nil
 		},
 	})
-	return a, p.Close, err
+	end := func() {
+		p.Close()
+		_ = keep()
+	}
+	return a, end, err
 }

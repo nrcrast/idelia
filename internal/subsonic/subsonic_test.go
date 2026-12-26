@@ -66,18 +66,18 @@ func TestAlbumsInPages(t *testing.T) {
 }
 
 func TestTracksAndSearch(t *testing.T) {
-	s := subsonictest.New(t, 3*time.Second, subsonictest.Album{ID: "a", Title: "T", Artist: "A", Tracks: []string{"one", "two"}})
+	s := subsonictest.New(t, 3*time.Second, subsonictest.Album{ID: "a", Title: "T", Artist: "A", Tracks: []string{"one two", "two"}})
 	c, _ := client(t, s.URL, subsonictest.Password)
 	ts, err := c.Tracks(ctx, "a")
-	want := music.Track{ID: "a-2", Title: "two", Artist: "A", Album: "T", Disc: 1, Number: 2, Length: 3 * time.Second, Library: "Home", Format: "MP3"}
-	if err != nil || len(ts) != 2 || ts[1] != want {
+	want := music.Track{ID: "a-2", Title: "two", Artist: "A", Album: "T", AlbumID: "a", Disc: 1, Number: 2, Length: 3 * time.Second, Library: "Home", Format: "MP3"}
+	if err != nil || len(ts) != 2 || !reflect.DeepEqual(ts[1], want) {
 		t.Fatalf("%+v %v", ts, err)
 	}
 	if _, err := c.Tracks(ctx, "zzz"); err == nil || !strings.Contains(err.Error(), "Album not found") {
 		t.Errorf("unknown album: %v", err)
 	}
 	f, err := c.Search(ctx, "one & two")
-	if err != nil || len(f.Artists) != 1 || len(f.Albums) != 1 || len(f.Tracks) != 2 {
+	if err != nil || len(f) != 1 || f[0].AlbumID != "a" {
 		t.Errorf("%+v %v", f, err)
 	}
 	if q := s.Requests("search3")[0].URL.Query().Get("query"); q != "one & two" {

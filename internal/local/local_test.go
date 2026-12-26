@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -105,6 +106,12 @@ func TestAlbums(t *testing.T) {
 	}
 	if tr.Library != "Music" || tr.Format != "WAV" || !tr.Lossless || tr.Length != time.Second || tr.Number != 2 {
 		t.Errorf("track %+v", tr)
+	}
+	if found, err := l.Search(ctx, "bjork  TWO"); err != nil || len(found) != 1 || !reflect.DeepEqual(found[0], tr) {
+		t.Errorf("search: %+v %v", found, err)
+	}
+	if ts, err := l.Tracks(ctx, tr.AlbumID); err != nil || len(ts) != 3 {
+		t.Errorf("the track's album: %v %v", ts, err)
 	}
 	if p, err := l.Source(tr); err != nil || p != filepath.Join(dir, "b/2.wav") {
 		t.Errorf("source %q %v", p, err)

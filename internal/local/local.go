@@ -178,6 +178,24 @@ func (l *Library) Tracks(_ context.Context, albumID string) ([]music.Track, erro
 	return slices.Clone(ts), nil
 }
 
+// Search returns the tracks that have every word of the text in their title,
+// artist or album.
+func (l *Library) Search(_ context.Context, text string) ([]music.Track, error) {
+	words := strings.Fields(music.Fold(text))
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var found []music.Track
+	for _, ts := range l.tracks {
+		for _, t := range ts {
+			if music.Matches(words, t.Title, t.Artist, t.Album) {
+				found = append(found, t)
+			}
+		}
+	}
+	slices.SortFunc(found, func(a, b music.Track) int { return cmp.Compare(a.ID, b.ID) })
+	return found[:min(len(found), 100)], nil
+}
+
 // Source returns the path of a track's file.
 func (l *Library) Source(t music.Track) (string, error) {
 	if !filepath.IsLocal(t.ID) {
@@ -427,7 +445,7 @@ func (l *Library) album(id string, es []entry) (music.Album, []music.Track) {
 	ts := make([]music.Track, len(es))
 	for i, e := range es {
 		ext := filepath.Ext(e.rel)
-		t := music.Track{ID: e.rel, Title: e.Title, Artist: e.Artist, Album: al.Title, Disc: e.Disc, Number: e.Number, Length: e.Length,
+		t := music.Track{ID: e.rel, Title: e.Title, Artist: e.Artist, Album: al.Title, AlbumID: id, Disc: e.Disc, Number: e.Number, Length: e.Length,
 			Library: l.name, Format: strings.ToUpper(ext[1:]), Lossless: e.Lossless}
 		if t.Title == "" {
 			t.Title = music.Printable(strings.TrimSuffix(filepath.Base(e.rel), ext))
@@ -437,6 +455,9 @@ func (l *Library) album(id string, es []entry) (music.Album, []music.Track) {
 		}
 		ts[i] = t
 		al.Length += e.Length
+		if m := time.Unix(0, e.Mod); m.After(al.Added) {
+			al.Added = m
+		}
 		if al.Year == 0 {
 			al.Year = e.Year
 		}

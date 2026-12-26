@@ -57,6 +57,9 @@ func Merge(lists ...List) []Album {
 				k = a.ID
 			} else if i, ok := at[k]; ok {
 				out[i].Copies = append(out[i].Copies, c)
+				if a.Added.After(out[i].Added) {
+					out[i].Added = a.Added
+				}
 				continue
 			}
 			at[k] = len(out)
@@ -73,6 +76,113 @@ func Merge(lists ...List) []Album {
 		as[i] = s.Album
 	}
 	return as
+}
+
+// Order is how albums are listed.
+type Order string
+
+const (
+	ByArtist Order = "artist" // the default
+	ByTitle  Order = "title"
+	ByYear   Order = "year"  // newest first
+	ByAdded  Order = "added" // newest first
+)
+
+// Sort returns albums, which Merge has made, in another order.
+func Sort(as []Album, by Order) []Album {
+	as = slices.Clone(as)
+	switch by {
+	case ByTitle:
+		titles := map[string]string{}
+		for _, a := range as {
+			titles[a.ID] = key(a.Title)
+		}
+		slices.SortStableFunc(as, func(a, b Album) int { return cmp.Compare(titles[a.ID], titles[b.ID]) })
+	case ByYear:
+		slices.SortStableFunc(as, func(a, b Album) int { return cmp.Compare(b.Year, a.Year) })
+	case ByAdded:
+		slices.SortStableFunc(as, func(a, b Album) int { return b.Added.Compare(a.Added) })
+	}
+	return as
+}
+
+// Artist is an artist with albums.
+type Artist struct {
+	ID        string // the same for every spelling
+	Name      string
+	Albums    int
+	Libraries []string
+}
+
+// Artists returns the artists of albums that Merge has made.
+func Artists(as []Album) []Artist {
+	var out []Artist
+	at := map[string]int{}
+	for _, a := range as {
+		id := ArtistID(a.Artist)
+		i, ok := at[id]
+		if !ok {
+			i = len(out)
+			at[id] = i
+			out = append(out, Artist{ID: id, Name: a.Artist})
+		}
+		out[i].Albums++
+		for _, c := range a.Copies {
+			if !slices.Contains(out[i].Libraries, c.Library) {
+				out[i].Libraries = append(out[i].Libraries, c.Library)
+			}
+		}
+	}
+	return out
+}
+
+// ArtistID stands for an artist's name in every spelling.
+func ArtistID(name string) string {
+	if k := key(name); k != "" {
+		return k
+	}
+	return "\x00" // without a name
+}
+
+// Twins finds, for every local album that a server has too, the servers'
+// copies. as is a list that Merge has made of all libraries.
+func Twins(as []Album, libs map[string]Library) map[Copy][]Copy {
+	out := map[Copy][]Copy{}
+	for _, a := range as {
+		var here, there []Copy
+		for _, c := range a.Copies {
+			if l := libs[c.Library]; l != nil && l.Local() {
+				here = append(here, c)
+			} else if l != nil {
+				there = append(there, c)
+			}
+		}
+		if len(there) == 0 {
+			continue
+		}
+		for _, c := range here {
+			out[c] = there
+		}
+	}
+	return out
+}
+
+// SameTrack finds the track in another copy of its album, by its title and
+// place. It returns -1 if there is none.
+func SameTrack(t Track, in []Track) int {
+	byTitle := -1
+	for i, x := range in {
+		if key(x.Title) != key(t.Title) {
+			continue
+		}
+		if x.Number == t.Number && max(x.Disc, 1) == max(t.Disc, 1) {
+			return i
+		}
+		if byTitle < 0 {
+			byTitle = i
+		}
+	}
+	return byTitle
 }
 
 // key is Fold, except for names without letters or digits.

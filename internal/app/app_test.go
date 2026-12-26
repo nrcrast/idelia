@@ -56,6 +56,9 @@ func start(t *testing.T, w, h int, o app.Options) *screen {
 	if o.CacheDir == "" {
 		o.CacheDir = t.TempDir()
 	}
+	if o.QueuePath == "" {
+		o.QueuePath = filepath.Join(t.TempDir(), "queue.json")
+	}
 	a, end, err := app.New(o)
 	if err != nil {
 		t.Fatal(err)

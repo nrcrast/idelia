@@ -37,7 +37,7 @@ func silent(t *testing.T) (*Player, string) {
 			return "", errors.New("no such track")
 		}
 		return filepath.Join(dir, t.ID+".wav"), nil
-	}})
+	}}, Saved{Volume: 100})
 	t.Cleanup(p.Close)
 	return p, dir
 }
@@ -198,7 +198,7 @@ func TestGapless(t *testing.T) {
 		_, _ = w.Write(body)
 	})
 	s := serve(t, web)
-	p := New(Options{Args: []string{"--ao=null"}, Source: func(t music.Track) (string, error) { return s + "/" + t.ID, nil }})
+	p := New(Options{Args: []string{"--ao=null"}, Source: func(t music.Track) (string, error) { return s + "/" + t.ID, nil }}, Saved{Volume: 100})
 	t.Cleanup(p.Close)
 	if err := p.Play([]music.Track{{ID: "a"}, {ID: "b"}}, 0); err != nil {
 		t.Fatal(err)
@@ -233,12 +233,12 @@ func TestArgumentsAreNotSecret(t *testing.T) {
 
 func TestWithoutMPV(t *testing.T) {
 	src := func(music.Track) (string, error) { return "x", nil }
-	p := New(Options{Command: "no-such-mpv", Source: src})
+	p := New(Options{Command: "no-such-mpv", Source: src}, Saved{Volume: 100})
 	if err := p.Play([]music.Track{{ID: "a"}}, 0); !errors.Is(err, ErrNoMPV) {
 		t.Errorf("got %v", err)
 	}
 	// Something that ends at once, as an mpv that doesn't know an option.
-	p = New(Options{Command: "false", Source: src})
+	p = New(Options{Command: "false", Source: src}, Saved{Volume: 100})
 	if err := p.Play([]music.Track{{ID: "a"}}, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -284,7 +284,7 @@ func TestCloseEndsMPV(t *testing.T) {
 func TestKilled(t *testing.T) {
 	t.Parallel()
 	if dir := os.Getenv("IDELIA_TEST_PLAY"); dir != "" {
-		p := New(Options{Args: []string{"--ao=null"}, Source: func(music.Track) (string, error) { return dir + "/a.wav", nil }})
+		p := New(Options{Args: []string{"--ao=null"}, Source: func(music.Track) (string, error) { return dir + "/a.wav", nil }}, Saved{Volume: 100})
 		_ = p.Play([]music.Track{{ID: "a"}}, 0)
 		wait(t, p, "a", on("a"))
 		fmt.Println("PID", p.mpv.cmd.Process.Pid)
@@ -313,4 +313,156 @@ func TestKilled(t *testing.T) {
 	}
 	_ = syscall.Kill(pid, syscall.SIGKILL)
 	t.Error("mpv went on after the player was killed")
+}
+
+func ids(p *Player) string {
+	var out []string
+	for _, t := range p.Queue() {
+		out = append(out, t.ID)
+	}
+	return strings.Join(out, " ")
+}
+
+func TestEditingWhilePlaying(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	ts := files(t, dir, 1500*time.Millisecond, "a", "b", "c", "d")
+	if err := p.Play(ts[:2], 0); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "a", on("a"))
+	time.Sleep(200 * time.Millisecond) // mpv has loaded b
+	p.Add(ts[2:3], true)
+	p.Add(ts[3:], false)
+	if got := ids(p); got != "a c b d" {
+		t.Fatalf("queue %s", got)
+	}
+	wait(t, p, "c after a", func(s State) bool { return s.Track.ID != "a" })
+	if s := p.State(); s.Track.ID != "c" || s.Index != 1 {
+		t.Fatalf("got %+v", s)
+	}
+	if to := p.Move(3, -1); to != 2 || ids(p) != "a c d b" {
+		t.Fatalf("moved to %d: %s", to, ids(p))
+	}
+	p.Remove(0) // before the current one
+	if s := p.State(); s.Index != 0 || s.Track.ID != "c" {
+		t.Errorf("after removing an earlier one: %+v", s)
+	}
+	wait(t, p, "d after c", func(s State) bool { return s.Track.ID != "c" })
+	if s := p.State(); s.Track.ID != "d" {
+		t.Fatalf("got %+v", s)
+	}
+	p.Remove(1) // the current one
+	wait(t, p, "b after removing d", on("b"))
+	p.Clear()
+	if s := p.State(); s.Playing || s.Count != 0 {
+		t.Errorf("after clearing: %+v", s)
+	}
+}
+
+// Many edits while mpv goes from one track to the next must not confuse the
+// two.
+func TestEditingAtTheEndOfTracks(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	ts := files(t, dir, 150*time.Millisecond, "a", "b", "c", "d", "e", "f", "g", "h")
+	long := files(t, dir, time.Minute, "z")
+	if err := p.Play(append(ts, long...), 0); err != nil {
+		t.Fatal(err)
+	}
+	for i := range 120 {
+		s := p.State()
+		if s.Track.ID == "z" {
+			break
+		}
+		if s.Index+2 < s.Count-1 {
+			p.Move(s.Index+1+i%2, 1)
+		}
+		time.Sleep(11 * time.Millisecond)
+	}
+	s := wait(t, p, "z at the end", on("z"))
+	if s.Notice != "" || p.Queue()[s.Index].ID != "z" {
+		t.Errorf("%+v; queue %s", s, ids(p))
+	}
+	p.mu.Lock()
+	p.mpv.send(func(r message) {
+		if r.Data.Text != p.o.source("z") {
+			t.Errorf("mpv plays %q", r.Data.Text)
+		}
+		p.say("checked")
+	}, "get_property", "path")
+	p.mu.Unlock()
+	wait(t, p, "answer", func(s State) bool { return s.Notice == "checked" })
+}
+
+func (o Options) source(id string) string { s, _ := o.Source(music.Track{ID: id}); return s }
+
+func TestQueueWhenStopped(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	ts := files(t, dir, time.Minute, "a", "b", "c")
+	p.Add(ts[:2], false)
+	time.Sleep(50 * time.Millisecond)
+	if s := p.State(); s.Playing || s.Count != 2 {
+		t.Fatalf("adding started the music: %+v", s)
+	}
+	p.Add(ts[2:], true)
+	if ids(p) != "c a b" {
+		t.Errorf("queue %s", ids(p))
+	}
+	if err := p.TogglePause(); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "c", on("c"))
+	p.Next()
+	wait(t, p, "a", on("a"))
+	p.ChangeVolume(-30)
+	kept := p.Saved()
+
+	// Another start goes on with a, but not by itself.
+	q := New(p.o, kept)
+	t.Cleanup(q.Close)
+	time.Sleep(50 * time.Millisecond)
+	if s := q.State(); s.Playing || s.Index != 1 || s.Count != 3 || s.Volume != 70 {
+		t.Fatalf("restored %+v", s)
+	}
+	if err := q.TogglePause(); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, q, "a", on("a"))
+	if err := q.Jump(2); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, q, "b", on("b"))
+}
+
+func TestSeekAndReports(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	var mu sync.Mutex
+	var got []string
+	p.o.Report = func(t music.Track, played bool) error {
+		mu.Lock()
+		defer mu.Unlock()
+		got = append(got, fmt.Sprint(t.ID, played))
+		return nil
+	}
+	ts := append(files(t, dir, time.Minute, "long"), files(t, dir, time.Second, "short")...)
+	if err := p.Play(ts, 0); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "long", on("long"))
+	p.Seek(30 * time.Second)
+	wait(t, p, "seek", func(s State) bool { return s.Position > 29*time.Second })
+	p.Seek(-10 * time.Second)
+	wait(t, p, "seek back", func(s State) bool { return s.Position < 25*time.Second })
+	p.Seek(39 * time.Second) // most of it is behind, and nearly nothing heard
+	wait(t, p, "short", on("short"))
+	wait(t, p, "end", func(s State) bool { return !s.Playing })
+	p.Close()
+	mu.Lock()
+	defer mu.Unlock()
+	if want := "[longfalse shortfalse shorttrue]"; fmt.Sprint(got) != want {
+		t.Errorf("reports %v, want %s", got, want)
+	}
 }

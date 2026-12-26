@@ -45,6 +45,7 @@ type message struct {
 type payload struct {
 	Bool   *bool
 	Number *float64
+	Text   string
 	Entry  int64 // the playlist entry a loadfile made
 }
 
@@ -58,6 +59,8 @@ func (d *payload) UnmarshalJSON(b []byte) error {
 		d.Bool = &v
 	case float64:
 		d.Number = &v
+	case string:
+		d.Text = v
 	case map[string]any:
 		if n, ok := v["playlist_entry_id"].(float64); ok {
 			d.Entry = int64(n)

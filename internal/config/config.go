@@ -38,6 +38,9 @@ type Config struct {
 	// PreferCopy says which copy of an album plays when several libraries
 	// have it: "lossless" (the default), "local" or "server".
 	PreferCopy string `yaml:"prefer_copy,omitempty"`
+	// Order is how albums are listed: "artist" (the default), "title",
+	// "year" or "added".
+	Order string `yaml:"order,omitempty"`
 	// View is the name of the library shown; empty for all of them.
 	View      string    `yaml:"view,omitempty"`
 	Libraries []Library `yaml:"libraries"`

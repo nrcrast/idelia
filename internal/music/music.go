@@ -19,6 +19,7 @@ type Album struct {
 	Year   int // 0 when unknown
 	Tracks int
 	Length time.Duration
+	Added  time.Time // to the library; zero when unknown
 
 	// Copies says where the album is. Merge fills it in.
 	Copies []Copy
@@ -33,13 +34,19 @@ type Track struct {
 	Title  string
 	Artist string
 	Album  string
-	Disc   int // 0 when unknown
-	Number int // 0 when unknown
-	Length time.Duration
+	// AlbumID is the album's ID in its library.
+	AlbumID string
+	Disc    int // 0 when unknown
+	Number  int // 0 when unknown
+	Length  time.Duration
 
 	Library  string // the name of its library
 	Format   string // such as "FLAC"
 	Lossless bool
+
+	// Twins are the copies of a local track's album on servers. Its plays
+	// count there.
+	Twins []Copy `json:",omitempty"`
 }
 
 // Library is a server or a folder with music.
@@ -53,6 +60,9 @@ type Library interface {
 	Albums(ctx context.Context, show func([]Album)) error
 	// Tracks returns the tracks of an album in playing order.
 	Tracks(ctx context.Context, albumID string) ([]Track, error)
+	// Search returns tracks that match a text, the best ones first if the
+	// library can tell.
+	Search(ctx context.Context, text string) ([]Track, error)
 	// Source returns the file or address the player opens for a track. It
 	// may hold credentials: never show it.
 	Source(t Track) (string, error)
@@ -77,6 +87,18 @@ func Fold(s string) string {
 		}
 	}
 	return b.String()
+}
+
+// Matches reports whether each of the words, which Fold has made, is in one
+// of the texts.
+func Matches(words []string, texts ...string) bool {
+	in := Fold(strings.Join(texts, " "))
+	for _, w := range words {
+		if !strings.Contains(in, w) {
+			return false
+		}
+	}
+	return true
 }
 
 // Printable returns s without control characters, which could otherwise

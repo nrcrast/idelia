@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -99,12 +100,21 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		answer(w, "failed", map[string]any{"error": map[string]any{"code": 70, "message": "Album not found"}})
 	case "/rest/search3.view":
-		var songs []map[string]any
+		songs := []map[string]any{}
 		for _, a := range s.albums {
-			songs = append(songs, s.songs(a)...)
+			for _, x := range s.songs(a) {
+				// Like Navidrome: every word is somewhere in the names.
+				text, found := strings.ToLower(fmt.Sprint(x["title"], " ", x["artist"], " ", x["album"])), true
+				for _, w := range strings.Fields(strings.ToLower(q.Get("query"))) {
+					found = found && (w == "&" || strings.Contains(text, w))
+				}
+				if found {
+					songs = append(songs, x)
+				}
+			}
 		}
 		answer(w, "ok", map[string]any{"searchResult3": map[string]any{
-			"artist": []any{map[string]any{"id": "ar1", "name": "An Artist"}}, "album": s.albumsJSON(s.albums), "song": songs}})
+			"song": songs}})
 	case "/rest/stream.view":
 		if s.missing[q.Get("id")] {
 			http.NotFound(w, r)
@@ -135,7 +145,7 @@ func (s *Server) songs(a Album) []map[string]any {
 		suffix = "mp3"
 	}
 	for i, t := range a.Tracks {
-		out = append(out, map[string]any{"id": fmt.Sprintf("%s-%d", a.ID, i+1), "title": t, "artist": a.Artist, "album": a.Title,
+		out = append(out, map[string]any{"id": fmt.Sprintf("%s-%d", a.ID, i+1), "title": t, "artist": a.Artist, "album": a.Title, "albumId": a.ID,
 			"track": i + 1, "discNumber": 1, "suffix": suffix, "bitRate": 256, "duration": int(s.length.Seconds())})
 	}
 	return out
