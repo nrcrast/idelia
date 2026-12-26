@@ -2,7 +2,7 @@
 
 ## 1. Pick an album and it plays
 
-- [ ] 1.1 Project: Go module, copied UI parts, checks on GitHub-style CI. Verify: `go vet`, `gofmt` and tests pass on Linux and macOS builds.
+- [x] 1.1 Project: Go module, copied UI parts, checks on GitHub-style CI. Verify: `go vet`, `gofmt` and tests pass on Linux and macOS builds.
 - [x] 1.2 Subsonic client: sign in, albums, tracks, search, stream address, reporting plays. Verify: tests against a fake server, including refused passwords, and that no error contains credentials.
 - [x] 1.3 Player: start and control mpv. Verify: tests with a real mpv and silent files for next, seek, gapless order, a missing file, and no mpv left after a kill.
 - [x] 1.4 UI: setup for one server, album list, tracks, now-playing bar, pause and next. Verify: end-to-end test from first start to a playing track.
