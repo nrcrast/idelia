@@ -19,15 +19,44 @@ The user SHALL be able to show all libraries together or any one of them, and sw
 - **THEN** only that folder's music is listed, and the album plays on
 
 ### Requirement: The same album in several libraries
-In the mixed view, albums with the same artist, title and number of tracks SHALL be shown once, naming every library that has them. Upper and lower case, accents and punctuation SHALL NOT matter. Playing one SHALL use the local files, unless the user picks another library's copy.
+In the mixed view, albums with the same artist, title and number of tracks SHALL be shown once, naming every library that has them. Upper and lower case, accents and punctuation SHALL NOT matter.
 
-#### Scenario: Local and on the server
+#### Scenario: In both
 - **WHEN** an album is in a local folder and on the server
-- **THEN** it is listed once with both names, and Enter plays the local files
+- **THEN** it is listed once, with both names
 
 #### Scenario: Different editions
 - **WHEN** the server has a 12-track edition and the folder a 23-track one
 - **THEN** both are listed
+
+### Requirement: Which copy plays
+A copy without tracks, or in a library that can't be reached, SHALL be passed over. The tracks SHALL show which library and format they come from, and the user SHALL be able to change to another copy of the album shown.
+
+Which copy is used SHALL be a setting with these choices, changed in the app and remembered:
+
+- **Lossless first** (the default): a lossless copy before a lossy one; between equals, the local files
+- **This computer first**: the local files
+- **Server first**: the server's copy
+
+#### Scenario: Equal quality
+- **WHEN** an album is in a local folder and on the server, both lossless or both lossy, and the setting is "lossless first"
+- **THEN** Enter plays the local files
+
+#### Scenario: Better on the server
+- **WHEN** the local copy is MP3, the server's is FLAC, and the setting is "lossless first"
+- **THEN** Enter plays the server's copy
+
+#### Scenario: Better on the server, local preferred
+- **WHEN** the same album is played with the setting "this computer first"
+- **THEN** the local files play
+
+#### Scenario: Server gone
+- **WHEN** the server's copy would be used and the server doesn't answer
+- **THEN** the local files play within a few seconds
+
+#### Scenario: Leftover on the server
+- **WHEN** the server lists an album twice and one of them has no tracks
+- **THEN** the mixed view lists the album once and plays a copy that has tracks
 
 ### Requirement: Local folders
 idelia SHALL find FLAC, MP3, M4A, Ogg, Opus and WAV files in a folder and those below it, and group them into albums by their tags. It SHALL remember what it read, and on later starts read only new and changed files. It SHALL NOT change any music file. Scanning SHALL NOT hold up the rest of the app.

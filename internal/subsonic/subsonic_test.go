@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -53,13 +54,13 @@ func TestAlbumsInPages(t *testing.T) {
 	c, _ := client(t, subsonictest.New(t, 2*time.Second, as...).URL, subsonictest.Password)
 	var sizes []int
 	var got []music.Album
-	if err := c.Albums(ctx, func(p []music.Album) { sizes = append(sizes, len(p)); got = append(got, p...) }); err != nil {
+	if err := c.Albums(ctx, func(p []music.Album) { sizes = append(sizes, len(p)); got = p }); err != nil {
 		t.Fatal(err)
 	}
-	if fmt.Sprint(sizes) != "[500 500 203]" {
-		t.Errorf("pages of %v", sizes)
+	if fmt.Sprint(sizes) != "[500 1000 1203]" {
+		t.Errorf("shown %v", sizes)
 	}
-	if want := (music.Album{ID: "1202", Title: "Album[2J 1202", Artist: "A", Year: 1999, Tracks: 2, Length: 4 * time.Second}); got[1202] != want {
+	if want := (music.Album{ID: "1202", Title: "Album[2J 1202", Artist: "A", Year: 1999, Tracks: 2, Length: 4 * time.Second}); !reflect.DeepEqual(got[1202], want) {
 		t.Errorf("got %+v", got[1202])
 	}
 }
@@ -68,7 +69,7 @@ func TestTracksAndSearch(t *testing.T) {
 	s := subsonictest.New(t, 3*time.Second, subsonictest.Album{ID: "a", Title: "T", Artist: "A", Tracks: []string{"one", "two"}})
 	c, _ := client(t, s.URL, subsonictest.Password)
 	ts, err := c.Tracks(ctx, "a")
-	want := music.Track{ID: "a-2", Title: "two", Artist: "A", Album: "T", Disc: 1, Number: 2, Length: 3 * time.Second}
+	want := music.Track{ID: "a-2", Title: "two", Artist: "A", Album: "T", Disc: 1, Number: 2, Length: 3 * time.Second, Library: "Home", Format: "MP3"}
 	if err != nil || len(ts) != 2 || ts[1] != want {
 		t.Fatalf("%+v %v", ts, err)
 	}

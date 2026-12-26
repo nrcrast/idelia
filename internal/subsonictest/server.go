@@ -26,6 +26,8 @@ type Album struct {
 	ID, Title, Artist string
 	Year              int
 	Tracks            []string // titles
+	Suffix            string   // of its files; default "mp3"
+	Empty             bool     // listed, but its tracks are gone
 }
 
 // Server is a fake server.
@@ -125,9 +127,16 @@ func (s *Server) albumsJSON(as []Album) []map[string]any {
 
 func (s *Server) songs(a Album) []map[string]any {
 	var out []map[string]any
+	if a.Empty {
+		return nil
+	}
+	suffix := a.Suffix
+	if suffix == "" {
+		suffix = "mp3"
+	}
 	for i, t := range a.Tracks {
 		out = append(out, map[string]any{"id": fmt.Sprintf("%s-%d", a.ID, i+1), "title": t, "artist": a.Artist, "album": a.Title,
-			"track": i + 1, "discNumber": 1, "duration": int(s.length.Seconds())})
+			"track": i + 1, "discNumber": 1, "suffix": suffix, "bitRate": 256, "duration": int(s.length.Seconds())})
 	}
 	return out
 }

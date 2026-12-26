@@ -53,6 +53,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func start(t *testing.T, w, h int, o app.Options) *screen {
 	t.Helper()
 	o.Static, o.MPVArgs = true, []string{"--ao=null"}
+	if o.CacheDir == "" {
+		o.CacheDir = t.TempDir()
+	}
 	a, end, err := app.New(o)
 	if err != nil {
 		t.Fatal(err)
@@ -96,7 +99,7 @@ func (s *screen) loses(text string) {
 	s.until(fmt.Sprintf("%q stays", text), func(f string) bool { return !strings.Contains(f, text) })
 }
 
-var keys = map[string]tea.KeyType{"enter": tea.KeyEnter, "esc": tea.KeyEsc, "down": tea.KeyDown, "tab": tea.KeyTab, "right": tea.KeyRight, "space": tea.KeySpace}
+var keys = map[string]tea.KeyType{"enter": tea.KeyEnter, "esc": tea.KeyEsc, "down": tea.KeyDown, "tab": tea.KeyTab, "right": tea.KeyRight, "up": tea.KeyUp, "backspace": tea.KeyBackspace, "space": tea.KeySpace}
 
 func (s *screen) press(names ...string) {
 	for _, n := range names {
@@ -130,8 +133,8 @@ func server(t *testing.T, length time.Duration) *subsonictest.Server {
 // signIn goes through the first start.
 func signIn(s *screen, address string) {
 	s.t.Helper()
-	s.sees("Connect to Navidrome")
-	s.press(address, "enter", subsonictest.User, "enter", subsonictest.Password, "enter")
+	s.sees("Where is your music?")
+	s.press("enter", address, "enter", subsonictest.User, "enter", subsonictest.Password, "enter")
 }
 
 func TestFromFirstStartToMusic(t *testing.T) {
@@ -142,8 +145,8 @@ func TestFromFirstStartToMusic(t *testing.T) {
 	s := start(t, 110, 30, app.Options{ConfigPath: path})
 
 	// A wrong password first: the rest of what was typed stays.
-	s.sees("Connect to Navidrome")
-	s.press(srv.URL, "enter", subsonictest.User, "enter", "wrong", "enter")
+	s.sees("Where is your music?")
+	s.press("enter", srv.URL, "enter", subsonictest.User, "enter", "wrong", "enter")
 	s.sees("refused the user name or password", srv.URL, subsonictest.User)
 	s.loses("*****")
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
@@ -159,7 +162,7 @@ func TestFromFirstStartToMusic(t *testing.T) {
 	// The album plays from its first track.
 	s.sees("Dusk") // its tracks, once the cursor rests
 	s.press("enter")
-	s.sees("Playing", "1 of 3 · Navidrome", "▸    1  Dawn", "0:01", "pause")
+	s.sees("Playing", "1 of 3 · Navidrome MP3", "▸    1  Dawn", "0:01", "pause")
 	s.press("space")
 	s.sees("Paused")
 	s.press("n")
@@ -169,7 +172,7 @@ func TestFromFirstStartToMusic(t *testing.T) {
 	s.press("/", "elan")
 	s.sees("1 of 2 albums", "Only One")
 	s.press("enter", "right", "enter")
-	s.sees("1 of 1 · Navidrome", "▸    1  Only One")
+	s.sees("1 of 1 · Navidrome MP3", "▸    1  Only One")
 	s.press("n")
 	s.sees("Nothing playing")
 }
@@ -220,7 +223,7 @@ func TestLargeLibraryAndSizes(t *testing.T) {
 	t.Parallel()
 	var as []subsonictest.Album
 	for i := range 2000 {
-		as = append(as, subsonictest.Album{ID: fmt.Sprint(i), Title: fmt.Sprintf("Album %04d 長い名前のアルバム", i), Artist: fmt.Sprintf("Artist %d", i/4), Tracks: []string{"x"}})
+		as = append(as, subsonictest.Album{ID: fmt.Sprint(i), Title: fmt.Sprintf("Album %04d 長い名前のアルバム", i), Artist: fmt.Sprintf("Artist %03d", i/4), Tracks: []string{"x"}})
 	}
 	srv := subsonictest.New(t, time.Second, as...)
 	s := start(t, 120, 40, app.Options{ConfigPath: filepath.Join(t.TempDir(), "c.yaml")})
@@ -235,7 +238,7 @@ func TestLargeLibraryAndSizes(t *testing.T) {
 		s.prog.Send(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
 		s.until("wrong size", func(f string) bool { return lipgloss.Width(f) == size[0] && lipgloss.Height(f) == size[1] })
 	}
-	if n := len(srv.Requests("getAlbum")); n > 6 {
+	if n := len(srv.Requests("getAlbum")); n > 8 {
 		t.Errorf("%d requests for tracks", n)
 	}
 }

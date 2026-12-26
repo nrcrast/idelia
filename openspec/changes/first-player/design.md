@@ -16,11 +16,13 @@ Checked before planning:
 
 ## Decisions
 
-1. **One interface for libraries.** Servers and folders both answer: artists, albums, tracks, search, and "what should mpv open". The UI, queue and player never ask which kind it is. Mixing is one more library made of the others, so the separate and mixed views use the same code.
+1. **One interface for libraries.** Servers and folders both answer: artists, albums, tracks, search, and "what should mpv open". The UI, queue and player never ask which kind it is. Each library is loaded once; the separate and mixed views are made from the loaded lists, so switching needs no loading.
 
 2. **mpv plays; idelia owns the queue.** Decoding audio in Go would mean weaker format support and our own gapless code. mpv only gets the current and next track, so changing the queue is simple. Its own config and scripts are left out, so it behaves the same everywhere.
 
-3. **Same album: artist, title and number of tracks.** Works without special tags, and different editions stay apart. MusicBrainz IDs would be more exact but many files lack them. Local wins because it needs no network.
+3. **Same album: artist, title and number of tracks.** Works without special tags, and different editions stay apart. MusicBrainz IDs would be more exact but many files lack them. By default a lossless copy wins over a lossy one, and local files win between equals because they need no network; a setting changes this. "Lossless" is a yes or no: a higher sample rate or bit depth doesn't count as better.
+
+   Servers don't tell the format in the list of albums, only with an album's tracks. So idelia compares copies when an album is opened or played, and only asks the server when the local copy isn't lossless. It waits a few seconds at most, then uses the local files.
 
 4. **Local index as one file in the cache folder**, with each file's size and time to notice changes. It can always be rebuilt, so no database is needed.
 

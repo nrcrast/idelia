@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -118,17 +119,18 @@ func Exposed(address string) bool {
 // Name returns the library's name.
 func (c *Client) Name() string { return c.name }
 
-// SetName changes the library's name.
-func (c *Client) SetName(n string) { c.name = n }
-
 // Ping signs in and returns what kind of server it is, such as "navidrome".
 func (c *Client) Ping(ctx context.Context) (kind string, err error) {
 	r, err := c.get(ctx, "ping", nil)
 	return music.Printable(r.Type), err
 }
 
-// Albums hands over all albums, sorted by artist, a page at a time.
-func (c *Client) Albums(ctx context.Context, part func([]music.Album)) error {
+// Local reports that the music is elsewhere.
+func (c *Client) Local() bool { return false }
+
+// Albums reads all albums, and shows them page by page.
+func (c *Client) Albums(ctx context.Context, show func([]music.Album)) error {
+	var all []music.Album
 	for offset := 0; ; offset += pageSize {
 		r, err := c.get(ctx, "getAlbumList2", url.Values{
 			"type": {"alphabeticalByArtist"}, "size": {strconv.Itoa(pageSize)}, "offset": {strconv.Itoa(offset)}})
@@ -136,9 +138,8 @@ func (c *Client) Albums(ctx context.Context, part func([]music.Album)) error {
 			return err
 		}
 		as := albums(r.AlbumList.Album)
-		if len(as) > 0 {
-			part(as)
-		}
+		all = append(all, as...)
+		show(slices.Clip(all))
 		if len(as) < pageSize {
 			return nil
 		}
@@ -151,7 +152,7 @@ func (c *Client) Tracks(ctx context.Context, albumID string) ([]music.Track, err
 	if err != nil {
 		return nil, err
 	}
-	return tracks(r.Album.Song), nil
+	return c.tracks(r.Album.Song), nil
 }
 
 // Found is what a search found.
@@ -171,7 +172,7 @@ func (c *Client) Search(ctx context.Context, text string) (Found, error) {
 	if err != nil {
 		return Found{}, err
 	}
-	f := Found{Albums: albums(r.SearchResult.Album), Tracks: tracks(r.SearchResult.Song)}
+	f := Found{Albums: albums(r.SearchResult.Album), Tracks: c.tracks(r.SearchResult.Song)}
 	for _, a := range r.SearchResult.Artist {
 		f.Artists = append(f.Artists, Artist{a.ID, music.Printable(a.Name)})
 	}
@@ -248,6 +249,8 @@ type (
 		Track    int    `json:"track"`
 		Disc     int    `json:"discNumber"`
 		Duration int    `json:"duration"`
+		Suffix   string `json:"suffix"`
+		BitRate  int    `json:"bitRate"`
 	}
 )
 
@@ -260,13 +263,26 @@ func albums(js []albumJSON) []music.Album {
 	return out
 }
 
-func tracks(js []songJSON) []music.Track {
+func (c *Client) tracks(js []songJSON) []music.Track {
 	out := make([]music.Track, len(js))
 	for i, s := range js {
 		out[i] = music.Track{ID: s.ID, Title: music.Printable(s.Title), Artist: music.Printable(s.Artist),
-			Album: music.Printable(s.Album), Disc: s.Disc, Number: s.Track, Length: time.Duration(s.Duration) * time.Second}
+			Album: music.Printable(s.Album), Disc: s.Disc, Number: s.Track, Length: time.Duration(s.Duration) * time.Second,
+			Library: c.name, Format: strings.ToUpper(music.Printable(s.Suffix)), Lossless: lossless(s.Suffix, s.BitRate)}
 	}
 	return out
+}
+
+// lossless reports whether a file keeps the whole sound. The API doesn't say
+// what is in an M4A file; only lossless ones have such a high rate.
+func lossless(suffix string, kbps int) bool {
+	switch strings.ToLower(suffix) {
+	case "flac", "wav", "aiff", "aif", "ape", "wv", "alac", "dsf", "dff", "tta":
+		return true
+	case "m4a", "mp4":
+		return kbps > 512
+	}
+	return false
 }
 
 // get calls an API method. Its errors never hold the address, which has the

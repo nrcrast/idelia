@@ -25,9 +25,17 @@ func TestSaveAndLoad(t *testing.T) {
 	}
 }
 
+func TestFreeName(t *testing.T) {
+	c := Config{Libraries: []Library{{Name: "Music"}, {Name: "Music 2"}}}
+	if a, b := c.FreeName("Music"), c.FreeName("Other"); a != "Music 3" || b != "Other" {
+		t.Errorf("%q %q", a, b)
+	}
+}
+
 func TestBadFiles(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "c.yaml")
-	for body, want := range map[string]string{"libraries: [": "can't be read", "libraries: [{type: tape}]": `unknown type "tape"`} {
+	for body, want := range map[string]string{"libraries: [": "can't be read", "libraries: [{type: tape}]": `unknown type "tape"`,
+		"libraries: [{type: folder, name: A}, {type: folder, name: A}]": "library 2 needs a name"} {
 		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}

@@ -6,12 +6,16 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"gopkg.in/yaml.v3"
 )
 
-// TypeSubsonic is a library on a server with the Subsonic API.
-const TypeSubsonic = "subsonic"
+// The kinds of libraries.
+const (
+	TypeSubsonic = "subsonic" // on a server with the Subsonic API
+	TypeFolder   = "folder"   // in a folder on this machine
+)
 
 // Library is one place with music.
 type Library struct {
@@ -23,11 +27,19 @@ type Library struct {
 	User  string `yaml:"user,omitempty"`
 	Salt  string `yaml:"salt,omitempty"`
 	Token string `yaml:"token,omitempty"`
+
+	// For TypeFolder.
+	Path string `yaml:"path,omitempty"`
 }
 
 // Config is the config file.
 type Config struct {
-	Theme     string    `yaml:"theme,omitempty"`
+	Theme string `yaml:"theme,omitempty"`
+	// PreferCopy says which copy of an album plays when several libraries
+	// have it: "lossless" (the default), "local" or "server".
+	PreferCopy string `yaml:"prefer_copy,omitempty"`
+	// View is the name of the library shown; empty for all of them.
+	View      string    `yaml:"view,omitempty"`
 	Libraries []Library `yaml:"libraries"`
 }
 
@@ -58,12 +70,26 @@ func Load(path string) (Config, error) {
 	if err := yaml.Unmarshal(b, &c); err != nil {
 		return c, fmt.Errorf("%s can't be read: %w", path, err)
 	}
+	names := map[string]bool{}
 	for i, l := range c.Libraries {
-		if l.Type != TypeSubsonic {
+		if l.Type != TypeSubsonic && l.Type != TypeFolder {
 			return c, fmt.Errorf("%s: library %d has the unknown type %q", path, i+1, l.Type)
 		}
+		if l.Name == "" || names[l.Name] {
+			return c, fmt.Errorf("%s: library %d needs a name of its own", path, i+1)
+		}
+		names[l.Name] = true
 	}
 	return c, nil
+}
+
+// FreeName returns name, with a number if a library has it already.
+func (c Config) FreeName(name string) string {
+	free := name
+	for n := 2; slices.ContainsFunc(c.Libraries, func(l Library) bool { return l.Name == free }); n++ {
+		free = fmt.Sprintf("%s %d", name, n)
+	}
+	return free
 }
 
 // Save writes the config file in one step, readable by its owner only: it

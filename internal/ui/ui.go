@@ -51,8 +51,8 @@ type Player interface {
 type Options struct {
 	Config config.Config
 	Save   func(config.Config) error
-	// Open returns the library and the player for a config with one.
-	Open func(config.Config) (music.Library, Player, error)
+	Open   func(config.Library) (music.Library, error)
+	Player Player
 	// Static stops cursors blinking, for tests.
 	Static bool
 }
@@ -66,21 +66,43 @@ const (
 
 type (
 	albumsMsg struct {
+		shelf  *shelf
 		gen    int
 		albums []music.Album
-		next   <-chan albumsMsg // nil after the last part
+		next   <-chan albumsMsg // nil after the last one
 		err    error
 	}
 	settledMsg struct{ seq int }
 	tracksMsg  struct {
 		gen    int
-		album  string
+		key    string
+		copy   int
 		tracks []music.Track
 		err    error
 	}
 	playerMsg       struct{}
 	noticeTimeupMsg struct{ id int }
 )
+
+// shelf is one library and what is known of it.
+type shelf struct {
+	cfg     config.Library
+	lib     music.Library
+	albums  []music.Album
+	loading bool
+	err     error
+	gen     int // changes when it is loaded again
+	ctx     context.Context
+	cancel  context.CancelFunc
+}
+
+func (s *shelf) name() string { return s.cfg.Name }
+
+// tracklist is the tracks of the copy of an album that is used.
+type tracklist struct {
+	copy   int
+	tracks []music.Track
+}
 
 // App is the program's model.
 type App struct {
@@ -89,27 +111,25 @@ type App struct {
 	setup *setup // nil once there is a library
 	w, h  int
 
-	lib    music.Library
-	player Player
-	gen    int // changes when the library is loaded again
-	stop   context.CancelFunc
-	ctx    context.Context
+	shelves  []*shelf
+	player   Player
+	settings *settings // nil when not shown
 
-	albums  []music.Album
-	loading bool
-	loadErr error
-	filter  textinput.Model
-	typing  bool // the filter has focus
+	albums []music.Album // of the view, before the filter
+	filter textinput.Model
+	typing bool // the filter has focus
 
 	pane      pane
 	albumList treelist.Model
 	trackList treelist.Model
-	shown     string // the album whose tracks are listed
+	shown     music.Album // whose tracks are listed; without an ID if none
 	settleSeq int
-	tracks    map[string][]music.Track // by album
-	asked     map[string]bool          // albums whose tracks are on their way
+	gen       int                  // changes when the tracks are forgotten
+	tracks    map[string]tracklist // by trackKey
+	asked     map[string]bool      // on their way, by trackKey
+	forced    map[string]int       // copies the user picked, by album ID
 	trackErr  error
-	playWhen  string // the album to play once its tracks are here
+	playWhen  string // the trackKey to play once it is here
 
 	notice   string
 	isErr    bool
@@ -120,7 +140,8 @@ type App struct {
 // New returns the program's model.
 func New(o Options) (*App, error) {
 	th, _ := theme.Get(o.Config.Theme)
-	a := &App{o: o, theme: th}
+	a := &App{o: o, theme: th, player: o.Player, forced: map[string]int{}}
+	a.forgetTracks()
 	a.filter = textinput.New()
 	a.filter.Prompt, a.filter.CharLimit = "", 100
 	if o.Static {
@@ -129,61 +150,67 @@ func New(o Options) (*App, error) {
 	a.albumList = treelist.New(a.albumRow)
 	a.trackList = treelist.New(a.trackRow)
 	a.albumList.Flat, a.trackList.Flat = true, true
-	if len(o.Config.Libraries) == 0 {
-		a.setup = newSetup(th, o.Static)
-		return a, nil
+	for _, l := range o.Config.Libraries {
+		if err := a.open(l); err != nil {
+			return nil, err
+		}
 	}
-	return a, a.open(o.Config)
+	if len(a.shelves) == 0 {
+		a.setup = newSetup(th, true, o.Static)
+	}
+	return a, nil
 }
 
-func (a *App) open(c config.Config) error {
-	lib, p, err := a.o.Open(c)
+func (a *App) open(l config.Library) error {
+	lib, err := a.o.Open(l)
 	if err != nil {
-		return err
+		return fmt.Errorf("library %q: %w", l.Name, err)
 	}
-	a.lib, a.player, a.setup = lib, p, nil
+	a.shelves = append(a.shelves, &shelf{cfg: l, lib: lib, cancel: func() {}})
 	return nil
 }
 
 // Init starts loading.
-func (a *App) Init() tea.Cmd {
-	if a.setup != nil {
-		return textinput.Blink
-	}
-	return tea.Batch(a.load(), a.waitPlayer())
-}
+func (a *App) Init() tea.Cmd { return tea.Batch(a.reload(), a.waitPlayer(), textinput.Blink) }
 
 func (a *App) waitPlayer() tea.Cmd {
 	ch := a.player.Changed()
 	return func() tea.Msg { <-ch; return playerMsg{} }
 }
 
-// load reads the library's albums, from the start.
-func (a *App) load() tea.Cmd {
-	if a.stop != nil {
-		a.stop()
+// reload reads all libraries again. What is known stays until then.
+func (a *App) reload() tea.Cmd {
+	a.forgetTracks()
+	var cmds []tea.Cmd
+	for _, sh := range a.shelves {
+		cmds = append(cmds, a.load(sh))
 	}
-	a.ctx, a.stop = context.WithCancel(context.Background())
-	a.gen++
-	a.albums, a.loading, a.loadErr, a.trackErr = nil, true, nil, nil
-	a.tracks, a.asked, a.playWhen = map[string][]music.Track{}, map[string]bool{}, ""
-	a.refilter()
-	ch, ctx, gen, lib := make(chan albumsMsg), a.ctx, a.gen, a.lib
+	a.arrange()
+	return tea.Batch(append(cmds, a.moved())...)
+}
+
+func (a *App) load(sh *shelf) tea.Cmd {
+	sh.cancel()
+	sh.ctx, sh.cancel = context.WithCancel(context.Background())
+	sh.gen++
+	sh.loading, sh.err = true, nil
+	ch, ctx, gen, lib := make(chan albumsMsg), sh.ctx, sh.gen, sh.lib
 	go func() {
 		send := func(m albumsMsg) {
+			m.shelf, m.gen = sh, gen
 			select {
 			case ch <- m:
 			case <-ctx.Done():
 			}
 		}
-		err := lib.Albums(ctx, func(p []music.Album) { send(albumsMsg{gen: gen, albums: p, next: ch}) })
-		send(albumsMsg{gen: gen, err: err})
+		var last []music.Album
+		err := lib.Albums(ctx, func(as []music.Album) { last = as; send(albumsMsg{albums: as, next: ch}) })
+		send(albumsMsg{albums: last, err: err})
 	}()
-	return a.nextAlbums(ch)
+	return nextAlbums(ctx, ch)
 }
 
-func (a *App) nextAlbums(ch <-chan albumsMsg) tea.Cmd {
-	ctx := a.ctx
+func nextAlbums(ctx context.Context, ch <-chan albumsMsg) tea.Cmd {
 	return func() tea.Msg {
 		select {
 		case m := <-ch:
@@ -199,30 +226,31 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		a.w, a.h = msg.Width, msg.Height
-		if a.setup != nil {
-			a.setup.w, a.setup.h = a.w, a.h
-		}
 		return a, nil
 	case tea.KeyMsg:
 		if msg.String() == "ctrl+c" {
 			return a, tea.Quit
 		}
 		if a.setup != nil {
-			return a, a.setup.key(msg)
+			done, cmd := a.setup.key(msg)
+			if done == setupLeft {
+				if a.setup.first {
+					return a, tea.Quit
+				}
+				a.setup = nil
+			}
+			return a, cmd
 		}
 		return a, a.key(msg)
-	case signedInMsg:
-		if a.setup == nil || !a.setup.signedIn(msg) {
+	case checkedMsg:
+		if a.setup == nil || !a.setup.checked(msg) {
 			return a, nil
 		}
 		return a, a.finishSetup(msg.lib)
 	}
-	if a.setup != nil {
-		return a, a.setup.input(msg)
-	}
 	switch msg := msg.(type) {
 	case albumsMsg:
-		if msg.gen != a.gen {
+		if msg.gen != msg.shelf.gen {
 			return a, nil
 		}
 		return a, a.gotAlbums(msg)
@@ -246,8 +274,13 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.notice = ""
 		}
 	case tea.MouseMsg:
-		return a, a.mouse(msg)
+		if a.setup == nil && a.settings == nil {
+			return a, a.mouse(msg)
+		}
 	default:
+		if a.setup != nil {
+			return a, a.setup.input(msg)
+		}
 		if a.typing {
 			var cmd tea.Cmd
 			a.filter, cmd = a.filter.Update(msg)
@@ -259,17 +292,22 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (a *App) finishSetup(l config.Library) tea.Cmd {
 	c := a.o.Config
+	l.Name = c.FreeName(l.Name)
 	c.Libraries = append(slices.Clone(c.Libraries), l)
+	c.View = "" // show it with the others
 	if err := a.o.Save(c); err != nil {
-		a.setup.say("Signed in, but the settings can't be saved: "+err.Error(), true)
+		a.setup.say("That works, but the settings can't be saved: "+err.Error(), true)
 		return nil
 	}
 	a.o.Config = c
-	if err := a.open(c); err != nil {
+	if err := a.open(l); err != nil {
 		a.setup.say(err.Error(), true)
 		return nil
 	}
-	return a.Init()
+	a.setup, a.settings = nil, nil
+	cmd := a.load(a.shelves[len(a.shelves)-1])
+	a.arrange()
+	return tea.Batch(cmd, a.moved())
 }
 
 func (a *App) say(text string, isErr bool) tea.Cmd {
@@ -280,16 +318,66 @@ func (a *App) say(text string, isErr bool) tea.Cmd {
 }
 
 func (a *App) gotAlbums(m albumsMsg) tea.Cmd {
-	a.albums = append(a.albums, m.albums...)
+	sh := m.shelf
+	// While loading again, the old list is better than a part of the new.
+	if m.err == nil && (m.next == nil || len(m.albums) > len(sh.albums)) {
+		sh.albums = m.albums
+	}
+	var cmd tea.Cmd
 	if m.next == nil {
-		a.loading, a.loadErr = false, m.err
+		sh.loading, sh.err = false, m.err
+		if m.err != nil {
+			cmd = a.say(sh.name()+": "+m.err.Error(), true)
+			sh.albums = nil // they can't be played
+		}
+	} else {
+		cmd = nextAlbums(sh.ctx, m.next)
 	}
+	top := a.albumList.AtTop()
+	a.arrange()
+	if top {
+		a.albumList.Top()
+	}
+	return tea.Batch(cmd, a.moved())
+}
+
+// view returns the shelves shown.
+func (a *App) view() []*shelf {
+	for _, sh := range a.shelves {
+		if sh.name() == a.o.Config.View {
+			return []*shelf{sh}
+		}
+	}
+	return a.shelves
+}
+
+// changeView shows the next library, or all of them.
+func (a *App) changeView(by int) tea.Cmd {
+	names := []string{""}
+	at := 0
+	for i, sh := range a.shelves {
+		names = append(names, sh.name())
+		if sh.name() == a.o.Config.View {
+			at = i + 1
+		}
+	}
+	c := a.o.Config
+	c.View = names[(at+by+len(names))%len(names)]
+	_, cmd := a.save(c)
+	a.o.Config = c // even if it won't be remembered
+	a.pane = paneAlbums
+	a.arrange()
+	return tea.Batch(cmd, a.moved())
+}
+
+// arrange makes the list of albums of the view.
+func (a *App) arrange() {
+	var lists []music.List
+	for _, sh := range a.view() {
+		lists = append(lists, music.List{Library: sh.name(), Albums: sh.albums})
+	}
+	a.albums = music.Merge(lists...)
 	a.refilter()
-	cmd := a.moved()
-	if m.next != nil {
-		cmd = tea.Batch(cmd, a.nextAlbums(m.next))
-	}
-	return cmd
 }
 
 // refilter lists the albums that match the filter: each of its words is in
@@ -317,21 +405,40 @@ func (a *App) album() (music.Album, bool) {
 	return r.Data.(music.Album), true
 }
 
+// trackKey stands for the tracks of an album: which copies it has, and which
+// of them the user picked.
+func (a *App) trackKey(al music.Album) string {
+	k := fmt.Sprintf("%q", al.Copies)
+	if i, ok := a.forced[al.ID]; ok && i < len(al.Copies) {
+		k += fmt.Sprint(i)
+	}
+	return k
+}
+
+func (a *App) forgetTracks() {
+	a.gen++
+	a.tracks, a.asked, a.playWhen, a.trackErr = map[string]tracklist{}, map[string]bool{}, "", nil
+	a.settleSeq++
+	a.shown = music.Album{}
+}
+
 // moved is called when the cursor may be on another album: it shows that
 // album's tracks, loading them once the cursor rests.
 func (a *App) moved() tea.Cmd {
 	al, ok := a.album()
-	if !ok || al.ID == a.shown {
-		if !ok {
-			a.shown = ""
-			a.listTracks()
-		}
+	if ok && a.shown.ID == al.ID && a.trackKey(al) == a.trackKey(a.shown) {
 		return nil
 	}
-	a.shown, a.trackErr = al.ID, nil
+	if a.shown.ID != al.ID {
+		a.trackList.Top()
+	}
+	a.shown, a.trackErr = al, nil
 	a.listTracks()
-	a.trackList.Top()
-	if _, ok := a.tracks[al.ID]; ok {
+	if !ok {
+		a.pane = paneAlbums
+		return nil
+	}
+	if _, ok := a.tracks[a.trackKey(al)]; ok {
 		return nil
 	}
 	a.settleSeq++
@@ -340,7 +447,7 @@ func (a *App) moved() tea.Cmd {
 }
 
 func (a *App) listTracks() {
-	ts := a.tracks[a.shown]
+	ts := a.tracks[a.trackKey(a.shown)].tracks
 	gs := make([]treelist.Group, len(ts))
 	for i, t := range ts {
 		gs[i] = treelist.Group{ID: t.ID, Data: t}
@@ -351,26 +458,35 @@ func (a *App) listTracks() {
 // fetchTracks loads the tracks of the shown album, unless they are here or
 // on their way.
 func (a *App) fetchTracks() tea.Cmd {
-	id := a.shown
-	if _, ok := a.tracks[id]; ok || id == "" || a.asked[id] {
+	al := a.shown
+	k := a.trackKey(al)
+	if _, ok := a.tracks[k]; ok || al.ID == "" || a.asked[k] {
 		return nil
 	}
-	a.asked[id], a.trackErr = true, nil
-	ctx, gen, lib := a.ctx, a.gen, a.lib
+	a.asked[k], a.trackErr = true, nil
+	libs := map[string]music.Library{}
+	for _, sh := range a.shelves {
+		libs[sh.name()] = sh.lib
+	}
+	gen, prefer, copies, from := a.gen, a.prefer(), al.Copies, 0
+	if i, ok := a.forced[al.ID]; ok && i < len(copies) {
+		copies, from = copies[i:i+1], i
+	}
 	return func() tea.Msg {
-		ts, err := lib.Tracks(ctx, id)
-		return tracksMsg{gen, id, ts, err}
+		ts, i, err := music.Pick(context.Background(), libs, copies, prefer)
+		return tracksMsg{gen, k, from + i, ts, err}
 	}
 }
 
 func (a *App) gotTracks(m tracksMsg) tea.Cmd {
-	delete(a.asked, m.album)
-	play := a.playWhen == m.album
+	delete(a.asked, m.key)
+	play := a.playWhen == m.key
 	if play {
 		a.playWhen = ""
 	}
+	shown := a.shown.ID != "" && m.key == a.trackKey(a.shown)
 	if m.err != nil {
-		if m.album == a.shown {
+		if shown {
 			a.trackErr = m.err
 		}
 		if play {
@@ -378,14 +494,27 @@ func (a *App) gotTracks(m tracksMsg) tea.Cmd {
 		}
 		return nil
 	}
-	a.tracks[m.album] = m.tracks
-	if m.album == a.shown {
+	a.tracks[m.key] = tracklist{m.copy, m.tracks}
+	if shown {
 		a.listTracks()
 	}
 	if play {
 		return a.play(m.tracks, 0)
 	}
 	return nil
+}
+
+// otherCopy shows the next copy of the album.
+func (a *App) otherCopy() tea.Cmd {
+	n := len(a.shown.Copies)
+	at, ok := a.forced[a.shown.ID]
+	if !ok {
+		at = a.tracks[a.trackKey(a.shown)].copy
+	}
+	a.forced[a.shown.ID] = (at + 1) % n
+	a.trackErr = nil
+	a.listTracks()
+	return a.fetchTracks()
 }
 
 func (a *App) play(ts []music.Track, i int) tea.Cmd {
@@ -401,22 +530,22 @@ func (a *App) play(ts []music.Track, i int) tea.Cmd {
 // enter plays what is under the cursor.
 func (a *App) enter() tea.Cmd {
 	if a.pane == paneTracks {
-		return a.play(a.tracks[a.shown], a.trackList.Cursor())
+		return a.play(a.tracks[a.trackKey(a.shown)].tracks, a.trackList.Cursor())
 	}
-	al, ok := a.album()
-	if !ok {
+	if a.shown.ID == "" {
 		return nil
 	}
+	k := a.trackKey(a.shown)
 	a.playWhen = ""
-	if ts, ok := a.tracks[al.ID]; ok {
-		return a.play(ts, 0)
+	if l, ok := a.tracks[k]; ok {
+		return a.play(l.tracks, 0)
 	}
-	a.playWhen = al.ID
+	a.playWhen = k
 	return a.fetchTracks()
 }
 
 func (a *App) focusTracks() tea.Cmd {
-	if a.shown == "" {
+	if a.shown.ID == "" {
 		return nil
 	}
 	a.pane = paneTracks
@@ -445,6 +574,9 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 		if key.Matches(msg, act.Key) {
 			return act.Exec()
 		}
+	}
+	if a.settings != nil {
+		return a.settingsKey(msg.String())
 	}
 	list := &a.albumList
 	if a.pane == paneTracks {
@@ -499,12 +631,24 @@ func (a *App) actions() []actionbar.Action {
 		acts = append(acts, act(" ", "space", label, do(a.player.TogglePause)),
 			act("n", "n", "next", do(a.player.Next)), act("p", "p", "previous", do(a.player.Previous)))
 	}
+	if a.settings != nil {
+		return append(acts, act("a", "a", "add a library", do(a.addLibrary)),
+			act("x", "x", "remove", func() tea.Cmd { return a.settingsKey("x") }),
+			act("esc", "esc", "back", func() tea.Cmd { return a.settingsKey("esc") }))
+	}
+	if len(a.shelves) > 1 {
+		acts = append(acts, act("v", "v", "view", func() tea.Cmd { return a.changeView(1) }))
+	}
+	if len(a.shown.Copies) > 1 {
+		acts = append(acts, act("c", "c", "other copy", a.otherCopy))
+	}
 	return append(acts,
 		act("/", "/", "filter", func() tea.Cmd {
 			a.typing, a.pane = true, paneAlbums
 			return a.filter.Focus()
 		}),
-		act("r", "r", "reload", a.load),
+		act("s", "s", "settings", func() tea.Cmd { a.settings = &settings{}; return nil }),
+		act("r", "r", "reload", a.reload),
 		act("q", "q", "quit", func() tea.Cmd { return tea.Quit }))
 }
 
@@ -539,7 +683,7 @@ func (a *App) mouse(msg tea.MouseMsg) tea.Cmd {
 		if a.typing {
 			a.leaveFilter()
 		}
-		if over == paneTracks && a.shown == "" {
+		if over == paneTracks && a.shown.ID == "" {
 			return nil
 		}
 		a.pane = over
@@ -553,27 +697,53 @@ func (a *App) View() string {
 	if a.w == 0 || a.h == 0 {
 		return ""
 	}
-	if a.setup != nil {
-		return a.setup.view()
+	if a.setup != nil && a.setup.first {
+		return a.setup.view(a.w, a.h)
 	}
 	h, aw, tw := a.layout()
-	var panes []string
-	if aw > 0 {
-		panes = append(panes, a.albumsView(aw, h))
+	var middle string
+	switch {
+	case a.setup != nil:
+		middle = a.setup.view(a.w, h)
+	case a.settings != nil:
+		middle = a.settingsView(a.w, h)
+	case aw == 0:
+		middle = a.tracksView(tw, h)
+	case tw == 0:
+		middle = a.albumsView(aw, h)
+	default:
+		middle = lipgloss.JoinHorizontal(lipgloss.Top, a.albumsView(aw, h), a.tracksView(tw, h))
 	}
-	if tw > 0 {
-		panes = append(panes, a.tracksView(tw, h))
-	}
-	return strings.Join([]string{a.header(), lipgloss.JoinHorizontal(lipgloss.Top, panes...), a.nowView(), a.bottom()}, "\n")
+	return strings.Join([]string{a.header(), middle, a.nowView(), a.bottom()}, "\n")
 }
 
 func (a *App) fg(c lipgloss.TerminalColor) lipgloss.Style { return lipgloss.NewStyle().Foreground(c) }
 
+// header names the libraries; ● marks what is shown, ✕ what can't be reached.
 func (a *App) header() string {
-	left, right := " "+wordmark(a.theme), a.fg(a.theme.Success).Render("● "+a.lib.Name())
-	if a.loadErr != nil {
-		right = a.fg(a.theme.Error).Render("✕ " + a.lib.Name())
+	left := " " + wordmark(a.theme)
+	shown := a.view()
+	var names []string
+	name := func(text string, on, failed bool) {
+		switch {
+		case failed && on:
+			text = a.fg(a.theme.Error).Bold(true).Render("✕ " + text)
+		case failed:
+			text = a.fg(a.theme.Error).Render("✕ ") + a.fg(a.theme.Muted).Render(text)
+		case on:
+			text = a.fg(a.theme.Success).Render("● " + text)
+		default:
+			text = a.fg(a.theme.Muted).Render("○ " + text)
+		}
+		names = append(names, text)
 	}
+	if len(a.shelves) > 1 {
+		name("All", len(shown) > 1, false)
+	}
+	for _, sh := range a.shelves {
+		name(sh.name(), len(shown) == 1 && shown[0] == sh, sh.err != nil)
+	}
+	right := strings.Join(names, "  ")
 	gap := max(a.w-lipgloss.Width(left)-lipgloss.Width(right)-1, 1)
 	return ansi.Truncate(left+strings.Repeat(" ", gap)+right+" ", a.w, "")
 }
@@ -585,7 +755,15 @@ func (a *App) albumsView(w, h int) string {
 	if n != len(a.albums) {
 		counter = fmt.Sprintf("%d of %s", n, plural(len(a.albums), "album"))
 	}
-	if a.loading {
+	loading := false
+	var failed error
+	for _, sh := range a.view() {
+		loading = loading || sh.loading
+		if sh.err != nil && failed == nil {
+			failed = sh.err
+		}
+	}
+	if loading {
 		counter += ", loading…"
 	}
 	focused := a.pane == paneAlbums
@@ -597,14 +775,14 @@ func (a *App) albumsView(w, h int) string {
 	}
 	var body string
 	switch {
-	case a.loadErr != nil && n == 0:
-		body = a.middle(iw, ih, a.theme.Error, a.loadErr.Error()+"\n\nPress r to try again.")
-	case n == 0 && a.loading:
+	case failed != nil && len(a.albums) == 0:
+		body = a.middle(iw, ih, a.theme.Error, failed.Error()+"\n\nPress r to try again.")
+	case len(a.albums) == 0 && loading:
 		body = a.middle(iw, ih, a.theme.Muted, "Loading albums…")
 	case n == 0 && len(a.albums) > 0:
 		body = a.middle(iw, ih, a.theme.Muted, "No album matches.")
 	case n == 0:
-		body = a.middle(iw, ih, a.theme.Muted, "This library has no albums.")
+		body = a.middle(iw, ih, a.theme.Muted, "There are no albums here.")
 	default:
 		a.albumList.SetHeight(max(ih, 1))
 		body = a.albumList.View(a.theme, iw, focused && !a.typing)
@@ -614,17 +792,23 @@ func (a *App) albumsView(w, h int) string {
 
 func (a *App) tracksView(w, h int) string {
 	iw, ih := panel.Inner(w, h)
-	al, _ := a.album()
-	counter := al.Title
-	if al.Year > 0 {
-		counter += fmt.Sprintf(" (%d)", al.Year)
+	list, ok := a.tracks[a.trackKey(a.shown)]
+	ts := list.tracks
+	counter := a.shown.Title
+	if a.shown.Year > 0 {
+		counter += fmt.Sprintf(" (%d)", a.shown.Year)
+	}
+	// Where the tracks come from goes first, so that a long title can't hide
+	// it.
+	if len(ts) > 0 {
+		counter = ts[0].Library + " " + ts[0].Format + " · " + counter
 	}
 	focused := a.pane == paneTracks
 	var body string
-	switch ts, ok := a.tracks[a.shown]; {
+	switch {
 	case a.trackErr != nil:
 		body = a.middle(iw, ih, a.theme.Error, a.trackErr.Error())
-	case a.shown == "":
+	case a.shown.ID == "":
 	case !ok:
 		body = a.middle(iw, ih, a.theme.Muted, "Loading tracks…")
 	case len(ts) == 0:
@@ -647,15 +831,31 @@ func (a *App) albumRow(r treelist.Row, w int) string {
 	if al.Year > 0 {
 		year = fmt.Sprint(al.Year)
 	}
-	rest := max(w-1-2-2-4-1, 2)
+	where, whereW := "", 0
+	if len(a.view()) > 1 {
+		var in []string
+		for _, c := range al.Copies {
+			if !slices.Contains(in, c.Library) {
+				in = append(in, c.Library)
+			}
+		}
+		need := -3
+		for _, sh := range a.shelves {
+			need += 3 + lipgloss.Width(sh.name())
+		}
+		where, whereW = strings.Join(in, " + "), min(need, w/3, 30)
+		where = "  " + col(where, whereW)
+		whereW += 2
+	}
+	rest := max(w-1-2-2-4-whereW-1, 2)
 	artist := rest * 2 / 5
-	return " " + col(al.Artist, artist) + "  " + col(al.Title, rest-artist) + "  " + col(year, 4) + " "
+	return " " + col(al.Artist, artist) + "  " + col(al.Title, rest-artist) + "  " + col(year, 4) + where + " "
 }
 
 func (a *App) trackRow(r treelist.Row, w int) string {
 	t := r.Data.(music.Track)
 	mark := "  "
-	if s := a.player.State(); s.Playing && s.Track.ID == t.ID {
+	if s := a.player.State(); s.Playing && s.Track.ID == t.ID && s.Track.Library == t.Library {
 		mark = "▸ "
 	}
 	number := ""
@@ -682,7 +882,7 @@ func (a *App) nowView() string {
 	case s.Loading:
 		o.Title = "Loading"
 	}
-	o.Counter = fmt.Sprintf("%d of %d · %s", s.Index+1, s.Count, a.lib.Name())
+	o.Counter = fmt.Sprintf("%d of %d · %s %s", s.Index+1, s.Count, s.Track.Library, s.Track.Format)
 	by := s.Track.Artist + " · " + s.Track.Album
 	title := ansi.Truncate(s.Track.Title, max(iw-2, 0), "…")
 	line := " " + a.fg(a.theme.Fg).Bold(true).Render(title)
@@ -705,6 +905,9 @@ func (a *App) bottom() string {
 			c = a.theme.Error
 		}
 		return a.fg(c).Render(col(" "+a.notice, a.w))
+	}
+	if a.setup != nil {
+		return a.fg(a.theme.Muted).Render(col(" enter next  ↑↓ move  esc cancel", a.w))
 	}
 	var b actionbar.Model
 	b.SetActions(a.actions())

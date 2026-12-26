@@ -10,9 +10,9 @@
 
 ## 2. Local files and mixing
 
-- [ ] 2.1 Local library: scan, index, albums, search. Verify: tests for each scenario under "Local folders", and a scan of 10,000 generated files.
-- [ ] 2.2 Mixed library: merging, sorting, one library failing. Verify: tests for each scenario under "Separate and mixed views" and "The same album in several libraries".
-- [ ] 2.3 UI: switch views, library names on rows, add and remove libraries. Verify: end-to-end test with a fake server and a folder.
+- [x] 2.1 Local library: scan, index, albums, search. Verify: tests for each scenario under "Local folders", and a scan of 10,000 generated files.
+- [x] 2.2 Mixed library: merging, sorting, one library failing. Verify: tests for each scenario under "Separate and mixed views" and "The same album in several libraries".
+- [x] 2.3 UI: switch views, library names on rows, add and remove libraries. Verify: end-to-end test with a fake server and a folder.
 - [ ] 2.4 The user tries both views with their own music. Verify: the user says what to change before stage 3.
 
 ## 3. The rest of the first version

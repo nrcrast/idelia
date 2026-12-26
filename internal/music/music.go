@@ -19,7 +19,13 @@ type Album struct {
 	Year   int // 0 when unknown
 	Tracks int
 	Length time.Duration
+
+	// Copies says where the album is. Merge fills it in.
+	Copies []Copy
 }
+
+// Copy is one library's copy of an album.
+type Copy struct{ Library, ID string }
 
 // Track is one track of an album.
 type Track struct {
@@ -30,15 +36,21 @@ type Track struct {
 	Disc   int // 0 when unknown
 	Number int // 0 when unknown
 	Length time.Duration
+
+	Library  string // the name of its library
+	Format   string // such as "FLAC"
+	Lossless bool
 }
 
 // Library is a server or a folder with music.
 type Library interface {
 	// Name is what the user calls the library.
 	Name() string
-	// Albums hands over all albums, sorted by artist, in parts as they
-	// arrive.
-	Albums(ctx context.Context, part func([]Album)) error
+	// Local reports whether the music is on this machine.
+	Local() bool
+	// Albums reads all albums. It calls show with everything known so far,
+	// any number of times; the last call has the final list.
+	Albums(ctx context.Context, show func([]Album)) error
 	// Tracks returns the tracks of an album in playing order.
 	Tracks(ctx context.Context, albumID string) ([]Track, error)
 	// Source returns the file or address the player opens for a track. It
