@@ -10,6 +10,8 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"slices"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -98,6 +100,7 @@ func startMPV(command string, extra []string) (*process, error) {
 	}, extra...)
 	cmd := exec.Command(path, args...)
 	cmd.ExtraFiles = []*os.File{theirs}
+	cmd.Env = soundEnv(os.Environ(), fmt.Sprintf("/run/user/%d", os.Getuid()))
 	// Ctrl-C in the terminal is for idelia, not for mpv.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := cmd.Start(); err != nil {
@@ -107,6 +110,27 @@ func startMPV(command string, extra []string) (*process, error) {
 	m := &process{cmd: cmd, conn: conn, done: make(chan struct{}), replies: map[int]func(message){}}
 	go func() { _ = cmd.Wait(); close(m.done) }()
 	return m, nil
+}
+
+// soundEnv returns env with XDG_RUNTIME_DIR set to dir if it is missing and
+// dir is the user's own. Some terminals don't set it, and without it mpv can't
+// find PulseAudio or PipeWire: it then writes to the sound card directly,
+// which is only static in some virtual machines.
+func soundEnv(env []string, dir string) []string {
+	const name = "XDG_RUNTIME_DIR="
+	for _, v := range env {
+		if strings.HasPrefix(v, name) && v != name {
+			return env
+		}
+	}
+	info, err := os.Stat(dir)
+	if err != nil || !info.IsDir() {
+		return env
+	}
+	if st, ok := info.Sys().(*syscall.Stat_t); !ok || int(st.Uid) != os.Getuid() {
+		return env
+	}
+	return append(slices.Clone(env), name+dir)
 }
 
 // send gives mpv a command. reply, if not nil, is what to do with its
