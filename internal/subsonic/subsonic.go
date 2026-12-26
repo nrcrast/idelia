@@ -1,0 +1,323 @@
+// Package subsonic is a client for servers with the Subsonic API, such as
+// Navidrome.
+package subsonic
+
+import (
+	"context"
+	"crypto/md5"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/netip"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/nrcrast/idelia/internal/music"
+)
+
+const (
+	apiVersion = "1.16.1"
+	pageSize   = 500 // the most the API allows
+	maxBody    = 64 << 20
+	timeout    = 30 * time.Second
+)
+
+// Credentials sign in to a server without holding the password. They still
+// give access to the account's music, so treat them as a secret.
+type Credentials struct {
+	User  string
+	Salt  string
+	Token string // md5 of password and salt, as the API wants it
+}
+
+// NewCredentials makes credentials from a password.
+func NewCredentials(user, password string) Credentials {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b) // never fails
+	salt := hex.EncodeToString(b)
+	sum := md5.Sum([]byte(password + salt))
+	return Credentials{User: user, Salt: salt, Token: hex.EncodeToString(sum[:])}
+}
+
+// ErrRefused means the server didn't accept the user name or password.
+var ErrRefused = errors.New("the server refused the user name or password")
+
+// Client is one account on one server. It is safe for concurrent use, and a
+// music.Library.
+type Client struct {
+	name string
+	base string
+	cred Credentials
+	http *http.Client
+}
+
+var _ music.Library = (*Client)(nil)
+
+// New returns a client for the server at address, which CleanAddress must
+// accept. name is what the user calls the library.
+func New(name, address string, cred Credentials) (*Client, error) {
+	base, err := CleanAddress(address)
+	if err != nil {
+		return nil, err
+	}
+	return &Client{name: name, base: base, cred: cred, http: &http.Client{Timeout: timeout}}, nil
+}
+
+// CleanAddress returns the server's base address for what a user may type:
+// "nas:4533", or the address of Navidrome's web page.
+func CleanAddress(s string) (string, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return "", errors.New("enter the server's address")
+	}
+	if !strings.Contains(s, "://") {
+		s = "http://" + s
+	}
+	u, err := url.Parse(s)
+	if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return "", errors.New("that isn't a server address; it looks like https://music.example.com")
+	}
+	if u.User != nil {
+		return "", errors.New("leave the user name and password out of the address")
+	}
+	p := strings.TrimRight(u.Path, "/")
+	p = strings.TrimSuffix(p, "/app")
+	return u.Scheme + "://" + u.Host + p, nil
+}
+
+// Exposed reports whether signing in to address sends the credentials over
+// the internet without encryption.
+func Exposed(address string) bool {
+	base, err := CleanAddress(address)
+	if err != nil {
+		return false
+	}
+	u, _ := url.Parse(base)
+	if u.Scheme == "https" {
+		return false
+	}
+	h := u.Hostname()
+	if ip, err := netip.ParseAddr(h); err == nil {
+		tailnet := netip.MustParsePrefix("100.64.0.0/10")
+		return !ip.IsPrivate() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast() && !tailnet.Contains(ip)
+	}
+	for _, local := range []string{".local", ".lan", ".home", ".internal", ".home.arpa", ".localhost"} {
+		if strings.HasSuffix(h, local) {
+			return false
+		}
+	}
+	return strings.Contains(h, ".")
+}
+
+// Name returns the library's name.
+func (c *Client) Name() string { return c.name }
+
+// SetName changes the library's name.
+func (c *Client) SetName(n string) { c.name = n }
+
+// Ping signs in and returns what kind of server it is, such as "navidrome".
+func (c *Client) Ping(ctx context.Context) (kind string, err error) {
+	r, err := c.get(ctx, "ping", nil)
+	return music.Printable(r.Type), err
+}
+
+// Albums hands over all albums, sorted by artist, a page at a time.
+func (c *Client) Albums(ctx context.Context, part func([]music.Album)) error {
+	for offset := 0; ; offset += pageSize {
+		r, err := c.get(ctx, "getAlbumList2", url.Values{
+			"type": {"alphabeticalByArtist"}, "size": {strconv.Itoa(pageSize)}, "offset": {strconv.Itoa(offset)}})
+		if err != nil {
+			return err
+		}
+		as := albums(r.AlbumList.Album)
+		if len(as) > 0 {
+			part(as)
+		}
+		if len(as) < pageSize {
+			return nil
+		}
+	}
+}
+
+// Tracks returns the tracks of an album, by disc and number.
+func (c *Client) Tracks(ctx context.Context, albumID string) ([]music.Track, error) {
+	r, err := c.get(ctx, "getAlbum", url.Values{"id": {albumID}})
+	if err != nil {
+		return nil, err
+	}
+	return tracks(r.Album.Song), nil
+}
+
+// Found is what a search found.
+type Found struct {
+	Artists []Artist
+	Albums  []music.Album
+	Tracks  []music.Track
+}
+
+// Artist is an artist on the server.
+type Artist struct{ ID, Name string }
+
+// Search looks for artists, albums and tracks.
+func (c *Client) Search(ctx context.Context, text string) (Found, error) {
+	r, err := c.get(ctx, "search3", url.Values{"query": {text},
+		"artistCount": {"20"}, "albumCount": {"50"}, "songCount": {"100"}})
+	if err != nil {
+		return Found{}, err
+	}
+	f := Found{Albums: albums(r.SearchResult.Album), Tracks: tracks(r.SearchResult.Song)}
+	for _, a := range r.SearchResult.Artist {
+		f.Artists = append(f.Artists, Artist{a.ID, music.Printable(a.Name)})
+	}
+	return f, nil
+}
+
+// Playing tells the server that a track is playing now. Played counts it as
+// played.
+func (c *Client) Playing(ctx context.Context, trackID string) error {
+	return c.scrobble(ctx, trackID, false)
+}
+
+// Played counts a track as played.
+func (c *Client) Played(ctx context.Context, trackID string) error {
+	return c.scrobble(ctx, trackID, true)
+}
+
+func (c *Client) scrobble(ctx context.Context, id string, played bool) error {
+	_, err := c.get(ctx, "scrobble", url.Values{"id": {id}, "submission": {strconv.FormatBool(played)}})
+	return err
+}
+
+// Source returns the address of the track's original file. It holds the
+// credentials.
+func (c *Client) Source(t music.Track) (string, error) {
+	return c.address("stream", url.Values{"id": {t.ID}, "format": {"raw"}}), nil
+}
+
+func (c *Client) address(method string, q url.Values) string {
+	v := url.Values{"u": {c.cred.User}, "s": {c.cred.Salt}, "t": {c.cred.Token}, "v": {apiVersion}, "c": {"idelia"}, "f": {"json"}}
+	for k, x := range q {
+		v[k] = x
+	}
+	return c.base + "/rest/" + method + ".view?" + v.Encode()
+}
+
+// The parts of the API's answers idelia uses.
+type (
+	response struct {
+		Status string `json:"status"`
+		Type   string `json:"type"`
+		Error  struct {
+			Code    int    `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+		AlbumList struct {
+			Album []albumJSON `json:"album"`
+		} `json:"albumList2"`
+		Album struct {
+			Song []songJSON `json:"song"`
+		} `json:"album"`
+		SearchResult struct {
+			Artist []struct {
+				ID   string `json:"id"`
+				Name string `json:"name"`
+			} `json:"artist"`
+			Album []albumJSON `json:"album"`
+			Song  []songJSON  `json:"song"`
+		} `json:"searchResult3"`
+	}
+	albumJSON struct {
+		ID        string `json:"id"`
+		Name      string `json:"name"`
+		Artist    string `json:"artist"`
+		Year      int    `json:"year"`
+		SongCount int    `json:"songCount"`
+		Duration  int    `json:"duration"`
+	}
+	songJSON struct {
+		ID       string `json:"id"`
+		Title    string `json:"title"`
+		Artist   string `json:"artist"`
+		Album    string `json:"album"`
+		Track    int    `json:"track"`
+		Disc     int    `json:"discNumber"`
+		Duration int    `json:"duration"`
+	}
+)
+
+func albums(js []albumJSON) []music.Album {
+	out := make([]music.Album, len(js))
+	for i, a := range js {
+		out[i] = music.Album{ID: a.ID, Title: music.Printable(a.Name), Artist: music.Printable(a.Artist),
+			Year: a.Year, Tracks: a.SongCount, Length: time.Duration(a.Duration) * time.Second}
+	}
+	return out
+}
+
+func tracks(js []songJSON) []music.Track {
+	out := make([]music.Track, len(js))
+	for i, s := range js {
+		out[i] = music.Track{ID: s.ID, Title: music.Printable(s.Title), Artist: music.Printable(s.Artist),
+			Album: music.Printable(s.Album), Disc: s.Disc, Number: s.Track, Length: time.Duration(s.Duration) * time.Second}
+	}
+	return out
+}
+
+// get calls an API method. Its errors never hold the address, which has the
+// credentials in it.
+func (c *Client) get(ctx context.Context, method string, q url.Values) (response, error) {
+	var none response
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.address(method, q), nil)
+	if err != nil {
+		return none, errors.New("the server's address can't be used")
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return none, withoutAddress(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return none, ErrRefused
+	}
+	if resp.StatusCode != http.StatusOK {
+		return none, fmt.Errorf("the server answered %s", music.Printable(resp.Status))
+	}
+	var body struct {
+		Response *response `json:"subsonic-response"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(&body); err != nil || body.Response == nil {
+		if ctx.Err() != nil {
+			return none, ctx.Err()
+		}
+		return none, errors.New("that address doesn't answer like a Subsonic server")
+	}
+	r := *body.Response
+	if r.Status == "ok" {
+		return r, nil
+	}
+	switch r.Error.Code {
+	case 40, 41, 44: // wrong password, tokens not supported, bad key
+		return none, ErrRefused
+	}
+	return none, fmt.Errorf("the server said: %s", music.Printable(r.Error.Message))
+}
+
+func withoutAddress(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		if ue.Timeout() {
+			return errors.New("the server didn't answer in time")
+		}
+		err = ue.Err
+	}
+	if errors.Is(err, context.Canceled) {
+		return err
+	}
+	return fmt.Errorf("can't reach the server: %w", err)
+}

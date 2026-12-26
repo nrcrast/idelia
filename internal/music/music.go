@@ -1,0 +1,82 @@
+// Package music has what every kind of library has in common: albums, tracks
+// and the interface the rest of idelia uses them through.
+package music
+
+import (
+	"context"
+	"strings"
+	"time"
+	"unicode"
+
+	"golang.org/x/text/unicode/norm"
+)
+
+// Album is one album of a library.
+type Album struct {
+	ID     string // unique in its library
+	Title  string
+	Artist string
+	Year   int // 0 when unknown
+	Tracks int
+	Length time.Duration
+}
+
+// Track is one track of an album.
+type Track struct {
+	ID     string // unique in its library
+	Title  string
+	Artist string
+	Album  string
+	Disc   int // 0 when unknown
+	Number int // 0 when unknown
+	Length time.Duration
+}
+
+// Library is a server or a folder with music.
+type Library interface {
+	// Name is what the user calls the library.
+	Name() string
+	// Albums hands over all albums, sorted by artist, in parts as they
+	// arrive.
+	Albums(ctx context.Context, part func([]Album)) error
+	// Tracks returns the tracks of an album in playing order.
+	Tracks(ctx context.Context, albumID string) ([]Track, error)
+	// Source returns the file or address the player opens for a track. It
+	// may hold credentials: never show it.
+	Source(t Track) (string, error)
+}
+
+// Fold returns s for comparing: without case, accents and punctuation.
+func Fold(s string) string {
+	var b strings.Builder
+	space := false
+	for _, r := range norm.NFKD.String(s) {
+		switch {
+		case unicode.Is(unicode.Mn, r):
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			if space && b.Len() > 0 {
+				b.WriteByte(' ')
+			}
+			space = false
+			b.WriteRune(unicode.ToLower(r))
+		case r == '\'' || r == '’': // don't = dont
+		default:
+			space = true
+		}
+	}
+	return b.String()
+}
+
+// Printable returns s without control characters, which could otherwise
+// reach the terminal from a file's tags.
+func Printable(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\n' || r == '\t' || r == '\r':
+			return ' '
+		case unicode.IsControl(r):
+			return -1
+		}
+		return r
+	}, s)
+}

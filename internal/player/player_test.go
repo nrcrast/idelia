@@ -1,0 +1,316 @@
+package player
+
+import (
+	"errors"
+	"fmt"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/subsonictest"
+)
+
+func needMPV(t testing.TB) {
+	if _, err := exec.LookPath("mpv"); err != nil {
+		if os.Getenv("CI") != "" {
+			t.Fatal("mpv is not installed")
+		}
+		t.Skip("mpv is not installed")
+	}
+}
+
+// silent returns a player without sound, whose tracks are silent files in a
+// folder: the source of track "x" is "x.wav".
+func silent(t *testing.T) (*Player, string) {
+	t.Helper()
+	needMPV(t)
+	dir := t.TempDir()
+	p := New(Options{Args: []string{"--ao=null"}, Source: func(t music.Track) (string, error) {
+		if t.ID == "nosource" {
+			return "", errors.New("no such track")
+		}
+		return filepath.Join(dir, t.ID+".wav"), nil
+	}})
+	t.Cleanup(p.Close)
+	return p, dir
+}
+
+// files makes silent files and returns their tracks.
+func files(t *testing.T, dir string, length time.Duration, ids ...string) []music.Track {
+	t.Helper()
+	var ts []music.Track
+	for _, id := range ids {
+		if err := os.WriteFile(filepath.Join(dir, id+".wav"), subsonictest.Silence(length), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		ts = append(ts, music.Track{ID: id, Title: "Track " + id, Length: length})
+	}
+	return ts
+}
+
+func wait(t *testing.T, p *Player, what string, ok func(State) bool) State {
+	t.Helper()
+	end := time.Now().Add(8 * time.Second)
+	for {
+		s := p.State()
+		if ok(s) {
+			return s
+		}
+		if time.Now().After(end) {
+			t.Fatalf("no %s; state %+v", what, s)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func on(id string) func(State) bool {
+	return func(s State) bool { return s.Playing && !s.Loading && s.Track.ID == id }
+}
+
+func TestPlaysThroughAndStops(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	ts := files(t, dir, 700*time.Millisecond, "a", "b", "c")
+	begin := time.Now()
+	if err := p.Play(ts, 0); err != nil {
+		t.Fatal(err)
+	}
+	for i, id := range []string{"a", "b", "c"} {
+		if s := wait(t, p, "track "+id, on(id)); s.Index != i || s.Count != 3 {
+			t.Errorf("%s is %d of %d", id, s.Index, s.Count)
+		}
+	}
+	wait(t, p, "end", func(s State) bool { return !s.Playing })
+	if d := time.Since(begin); d < 2050*time.Millisecond {
+		t.Errorf("three tracks of 0.7s took only %s", d)
+	}
+	if s := p.State(); s.Notice != "" {
+		t.Errorf("notice %q", s.Notice)
+	}
+	// And again, with the same mpv.
+	if err := p.Play(ts, 2); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "c again", on("c"))
+}
+
+func TestControls(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	ts := files(t, dir, time.Minute, "a", "b", "c")
+	p.Next() // nothing plays yet
+	p.TogglePause()
+	if err := p.Play(ts, 1); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "b", on("b"))
+	wait(t, p, "progress", func(s State) bool { return s.Position > 200*time.Millisecond })
+	p.TogglePause()
+	time.Sleep(100 * time.Millisecond)
+	at := p.State().Position
+	time.Sleep(250 * time.Millisecond)
+	if s := p.State(); !s.Paused || s.Position-at > 60*time.Millisecond {
+		t.Errorf("paused at %s, now %+v", at, s)
+	}
+	p.TogglePause()
+	wait(t, p, "more progress", func(s State) bool { return !s.Paused && s.Position > at+100*time.Millisecond })
+	p.Previous()
+	wait(t, p, "a", on("a"))
+	p.Previous() // the first track starts again
+	wait(t, p, "a again", on("a"))
+	p.Next()
+	p.Next()
+	p.Previous()
+	p.Next()
+	wait(t, p, "c after quick presses", on("c"))
+	p.Next()
+	wait(t, p, "end after the last", func(s State) bool { return !s.Playing })
+}
+
+func TestPausedNextPlays(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	if err := p.Play(files(t, dir, time.Minute, "a", "b"), 0); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "a", on("a"))
+	p.TogglePause()
+	p.Next()
+	wait(t, p, "b playing", func(s State) bool { return on("b")(s) && !s.Paused && s.Position > 50*time.Millisecond })
+}
+
+func TestMissingFilesAreSkipped(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	good := files(t, dir, 500*time.Millisecond, "a", "b")
+	bad := music.Track{ID: "gone", Title: "Gone"}
+	if err := p.Play([]music.Track{good[0], bad, {ID: "nosource", Title: "No source"}, good[1]}, 0); err != nil {
+		t.Fatal(err)
+	}
+	s := wait(t, p, "notice", func(s State) bool { return strings.Contains(s.Notice, `Can't play "Gone"`) })
+	if strings.Contains(s.Notice, dir) {
+		t.Errorf("the notice shows the path: %q", s.Notice)
+	}
+	wait(t, p, "b", on("b"))
+}
+
+func TestStopsAfterThreeFailures(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	good := files(t, dir, time.Minute, "a")
+	var q []music.Track
+	for i := range 3 {
+		q = append(q, music.Track{ID: fmt.Sprint("gone", i), Title: fmt.Sprint("Gone ", i)})
+	}
+	if err := p.Play(append(q, good...), 0); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "stop", func(s State) bool { return !s.Playing && strings.Contains(s.Notice, `the last one "Gone 2"`) })
+	time.Sleep(150 * time.Millisecond)
+	if s := p.State(); s.Playing {
+		t.Errorf("went on with %+v", s.Track)
+	}
+}
+
+// The next track is fetched while the first still plays, and starts right
+// after it.
+func TestGapless(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	var mu sync.Mutex
+	fetched := map[string]time.Time{}
+	body := subsonictest.Silence(time.Second)
+	web := http.NewServeMux()
+	web.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		if _, ok := fetched[r.URL.Path]; !ok {
+			fetched[r.URL.Path] = time.Now()
+		}
+		mu.Unlock()
+		w.Header().Set("Content-Type", "audio/wav")
+		_, _ = w.Write(body)
+	})
+	s := serve(t, web)
+	p := New(Options{Args: []string{"--ao=null"}, Source: func(t music.Track) (string, error) { return s + "/" + t.ID, nil }})
+	t.Cleanup(p.Close)
+	if err := p.Play([]music.Track{{ID: "a"}, {ID: "b"}}, 0); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "a", on("a"))
+	a := time.Now()
+	wait(t, p, "b", func(s State) bool { return s.Track.ID == "b" })
+	if d := time.Since(a); d > 1300*time.Millisecond {
+		t.Errorf("b came %s after a began", d)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if d := fetched["/b"].Sub(a); d > 600*time.Millisecond {
+		t.Errorf("b was fetched only %s after a began", d)
+	}
+}
+
+func TestArgumentsAreNotSecret(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	if err := p.Play(files(t, dir, time.Minute, "secret-token"), 0); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "track", on("secret-token"))
+	p.mu.Lock()
+	args := strings.Join(p.mpv.cmd.Args, " ")
+	p.mu.Unlock()
+	if strings.Contains(args, "secret") || strings.Contains(args, dir) {
+		t.Errorf("arguments: %s", args)
+	}
+}
+
+func TestWithoutMPV(t *testing.T) {
+	src := func(music.Track) (string, error) { return "x", nil }
+	p := New(Options{Command: "no-such-mpv", Source: src})
+	if err := p.Play([]music.Track{{ID: "a"}}, 0); !errors.Is(err, ErrNoMPV) {
+		t.Errorf("got %v", err)
+	}
+	// Something that ends at once, as an mpv that doesn't know an option.
+	p = New(Options{Command: "false", Source: src})
+	if err := p.Play([]music.Track{{ID: "a"}}, 0); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "notice", func(s State) bool { return !s.Playing && strings.Contains(s.Notice, "could not start") })
+}
+
+func TestMPVDies(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	ts := files(t, dir, time.Minute, "a")
+	if err := p.Play(ts, 0); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "a", on("a"))
+	p.mu.Lock()
+	_ = p.mpv.cmd.Process.Kill()
+	p.mu.Unlock()
+	wait(t, p, "notice", func(s State) bool { return !s.Playing && strings.Contains(s.Notice, "unexpectedly") })
+	if err := p.Play(ts, 0); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "a after a restart", on("a"))
+}
+
+func TestCloseEndsMPV(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	if err := p.Play(files(t, dir, time.Minute, "a"), 0); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "a", on("a"))
+	m := p.mpv
+	p.Close()
+	select {
+	case <-m.done:
+	default:
+		t.Error("mpv still runs")
+	}
+}
+
+// TestKilled runs this test binary as another process that plays, kills it,
+// and looks whether its mpv is gone.
+func TestKilled(t *testing.T) {
+	t.Parallel()
+	if dir := os.Getenv("IDELIA_TEST_PLAY"); dir != "" {
+		p := New(Options{Args: []string{"--ao=null"}, Source: func(music.Track) (string, error) { return dir + "/a.wav", nil }})
+		_ = p.Play([]music.Track{{ID: "a"}}, 0)
+		wait(t, p, "a", on("a"))
+		fmt.Println("PID", p.mpv.cmd.Process.Pid)
+		time.Sleep(time.Minute)
+	}
+	needMPV(t)
+	dir := t.TempDir()
+	files(t, dir, time.Minute, "a")
+	cmd := exec.Command(os.Args[0], "-test.run=^TestKilled$")
+	cmd.Env = append(os.Environ(), "IDELIA_TEST_PLAY="+dir)
+	out, _ := cmd.StdoutPipe()
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	var pid int
+	if _, err := fmt.Fscanf(out, "PID %d\n", &pid); err != nil {
+		t.Fatal(err)
+	}
+	_ = cmd.Process.Kill()
+	_ = cmd.Wait()
+	for range 200 {
+		if errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	_ = syscall.Kill(pid, syscall.SIGKILL)
+	t.Error("mpv went on after the player was killed")
+}
