@@ -375,7 +375,9 @@ func TestEditingAtTheEndOfTracks(t *testing.T) {
 		if s.Track.ID == "z" {
 			break
 		}
-		if s.Index+2 < s.Count-1 {
+		// The next track may start before Move, so stay clear of z: it has to
+		// remain the last.
+		if s.Index+3 < s.Count-1 {
 			p.Move(s.Index+1+i%2, 1)
 		}
 		time.Sleep(11 * time.Millisecond)
