@@ -163,6 +163,34 @@ Navidrome named have no ID, so no number: 27 of 312. They are
 treated like the artist in the middle. Looking them up at MusicBrainz can come
 later.
 
+### Weekly playlist: tracks
+
+Real tracks instead of artists, made once a week. idelia can only play what is in
+a library, so there are two kinds:
+
+- **New to you, the main one:** 20 to 30 tracks by artists that aren't owned or
+  known, one or two each, with the album they are on. It draws on more artists
+  than the 10 of "This week"; tracks from new releases may follow. Tracks open in Qobuz, and play
+  in idelia once they are in the library.
+  To hear them before that, idelia could play Deezer's 30-second previews: no
+  account or key, and 5 of 5 tracks tried had one. Its terms allow private,
+  non-commercial use; they need a closer look before this is built. Deezer would
+  learn which tracks are looked up, so it has to be switched on.
+- **From your library, maybe later:** tracks that play at once, some not played
+  for a while and some never, saved as a playlist on Navidrome.
+
+ListenBrainz names tracks of an artist, with plays and albums, without a token:
+30 in about a second. idelia asks for the fifth that is played most, and leaves
+out live versions, remixes and the like. This can also choose the album for "This
+week".
+
+The list stays the same for a week, unless the settings change. Artists of the
+last four weeks' lists stay away, so that each week has new ones.
+
+**ListenBrainz's own weekly playlists** can't replace this. In the trial, 18 to 27
+of 50 tracks of "Weekly Exploration" were in the library, and 34 to 40 of "Weekly
+Jams", which has music heard before; and weeks were missing.
+
 ### New releases
 
 A list of its own on Home: what came out lately, and what is about to.
@@ -288,11 +316,13 @@ good, no screen will help.
 
 1. **Both lists as a command,** `idelia suggest` and `idelia suggest --new`, with
    the settings as options. *Built.* It names artists, not albums, asks again
-   after a day, and doesn't yet remember what it suggested.
+   after a day, and doesn't yet remember what it suggested. `idelia suggest
+   --tracks` prints the weekly tracks, and remembers them.
 2. **Stations and rediscover** (stage 5).
 3. **This week and new releases on Home,** with tuning and the keys above (stage 6).
 4. **Choosing albums** with the token, and facts from MusicBrainz.
-5. **For people without ListenBrainz:** the daily totals.
+5. **The weekly playlist** on Home, perhaps with previews.
+6. **For people without ListenBrainz:** the daily totals.
 
 ## Not known yet
 

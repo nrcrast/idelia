@@ -23,30 +23,37 @@ import (
 type SuggestOptions struct {
 	ConfigPath   string
 	CacheDir     string // default: idelia in the user's cache folder
+	WeeksPath    string // default: idelia/weeks.json in the user's state folder
 	Version      string
 	ListenBrainz *listenbrainz.Client // default: the public service
 	Now          time.Time            // default: now
 	Out, Notes   io.Writer            // the list; progress and warnings
 }
 
+// tracks is how many a week's list has.
+const tracks = 25
+
 // fresh is how long the answers of the services are used again.
 const fresh = 24 * time.Hour
 
 const suggestHelp = `idelia suggest prints artists you may like and don't have.
 idelia suggest --new prints new releases by artists you like, and similar ones.
+idelia suggest --tracks prints this week's tracks by artists you don't know.
 
 It needs your ListenBrainz user name once: idelia suggest --user NAME
 ListenBrainz then learns that name, and which artists are looked up.
 
-Settings for both:
+Settings for all:
   --taste 1-5     1 what you played lately ... 5 what you played in the past (%d)
   --fame 1-5      1 famous artists ... 5 rare ones (%d)
   --without LIST  genres to leave out, such as "country,metal"
   --links         show links to Qobuz, where known
   --refresh       ask again now; otherwise answers are used for a day
 
-For suggestions:
-  --count N       how many artists (%d)
+For artists and tracks:
+  --count N       how many (%d artists, %d tracks)
+                  Other settings make the week's tracks anew; artists of the
+                  last four weeks stay away.
 
 For new releases:
   --days N        how far back, up to %d (60)
@@ -61,6 +68,7 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 	fs := flag.NewFlagSet("suggest", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	isNew := fs.Bool("new", false, "")
+	isTracks := fs.Bool("tracks", false, "")
 	user := fs.String("user", "", "")
 	fs.IntVar(&s.Taste, "taste", s.Taste, "")
 	fs.IntVar(&s.Fame, "fame", s.Fame, "")
@@ -74,12 +82,14 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 	singles := fs.Bool("singles", false, "")
 	switch err := fs.Parse(args); {
 	case errors.Is(err, flag.ErrHelp):
-		_, err := fmt.Fprintf(o.Out, suggestHelp, s.Taste, s.Fame, s.Count, suggest.Horizon)
+		_, err := fmt.Fprintf(o.Out, suggestHelp, s.Taste, s.Fame, s.Count, tracks, suggest.Horizon)
 		return err
 	case err != nil:
 		return fmt.Errorf("%w; see idelia suggest --help", err)
 	case fs.NArg() > 0:
 		return fmt.Errorf("%q isn't a setting; see idelia suggest --help", fs.Arg(0))
+	case *isNew && *isTracks:
+		return errors.New("choose one of --new and --tracks")
 	case s.Taste < 1 || s.Taste > 5 || s.Fame < 1 || s.Fame > 5:
 		return errors.New("--taste and --fame go from 1 to 5")
 	case s.Count < 1:
@@ -88,6 +98,13 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 		return fmt.Errorf("--days goes from 1 to %d", suggest.Horizon)
 	}
 	s.Without = strings.Split(*without, ",")
+	if *isTracks {
+		counted := false
+		fs.Visit(func(f *flag.Flag) { counted = counted || f.Name == "count" })
+		if !counted {
+			s.Count = tracks
+		}
+	}
 
 	c, err := config.Load(o.ConfigPath)
 	if err != nil {
@@ -128,7 +145,13 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 	}
 
 	var b strings.Builder
-	if *isNew {
+	if *isTracks {
+		ts, err := o.week(ctx, d, s, name, *refresh)
+		if err != nil {
+			return err
+		}
+		printTracks(&b, ts, monday(o.Now), *links)
+	} else if *isNew {
 		k := suggest.Kinds{From: o.Now.AddDate(0, 0, -*days), To: o.Now, Singles: *singles, Similar: *similar}
 		if *coming {
 			k.To = o.Now.AddDate(0, 0, suggest.Horizon)
@@ -211,6 +234,62 @@ func (o SuggestOptions) data(ctx context.Context, c config.Config, user string, 
 		}
 	}
 	return d, nil
+}
+
+// week returns this week's tracks: those from before, unless the settings
+// are others.
+func (o SuggestOptions) week(ctx context.Context, d suggest.Data, s suggest.Settings, user string, again bool) ([]suggest.Track, error) {
+	path := o.WeeksPath
+	if path == "" {
+		var err error
+		if path, err = statePath("weeks.json"); err != nil {
+			return nil, err
+		}
+	}
+	ws, err := loadWeeks(path, o.Now)
+	if err != nil {
+		return nil, err
+	}
+	this, before, artists := split(ws, o.Now)
+	what := fmt.Sprintf("%s\n%d %d %d %q", user, s.Taste, s.Fame, s.Count, s.Without)
+	if this != nil && this.For == what && !again {
+		return this.Tracks, nil
+	}
+	s.Skip = artists
+	fmt.Fprintln(o.Notes, "Choosing tracks …")
+	ts, err := d.Tracks(ctx, s, o.ListenBrainz.Tracks)
+	if err != nil || len(ts) == 0 {
+		return ts, err
+	}
+	b, err := json.Marshal(append(before, week{Monday: monday(o.Now).Format(time.DateOnly), For: what, Tracks: ts}))
+	if err == nil {
+		err = writeFile(path, b)
+	}
+	if err != nil {
+		fmt.Fprintf(o.Notes, "This week's list can't be kept: %v\n", err)
+	}
+	return ts, nil
+}
+
+func printTracks(b *strings.Builder, ts []suggest.Track, from time.Time, links bool) {
+	if len(ts) == 0 {
+		b.WriteString("Nothing found with these settings.\n")
+		return
+	}
+	fmt.Fprintf(b, "Tracks for the week of %s\n\n", from.Format("2 January"))
+	for i, t := range ts {
+		on := ""
+		if t.Album != "" {
+			on = " · " + t.Album
+			if t.Year > 0 {
+				on += fmt.Sprintf(" (%d)", t.Year)
+			}
+		}
+		fmt.Fprintf(b, "%3d  %s – %s%s\n     similar to %s\n", i+1, t.Artist, t.Title, on, because(t.Because, false))
+		if links && t.Qobuz != "" {
+			fmt.Fprintf(b, "     %s\n", t.Qobuz)
+		}
+	}
 }
 
 func printNew(b *strings.Builder, xs []suggest.Suggestion, links bool) {

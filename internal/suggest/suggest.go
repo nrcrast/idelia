@@ -58,6 +58,8 @@ type Settings struct {
 	Fame    int      // 1 for famous artists, to 5 for rare ones
 	Count   int      // of suggestions
 	Without []string // genres
+	// Skip has artists to leave out, by music.Fold of their names.
+	Skip map[string]bool
 }
 
 // Default has the settings to start with.
@@ -90,7 +92,7 @@ type Reason struct {
 
 // New returns artists the user neither owns nor knows.
 func (d Data) New(s Settings) []Suggestion {
-	all := d.score(s, func(k string) bool { return !d.Owned[k] && d.Plays[k] < known })
+	all := d.score(s, func(k string) bool { return !d.Owned[k] && d.Plays[k] < known && !s.Skip[k] })
 	var out []Suggestion
 	lead := map[string]int{}
 	for _, x := range all {

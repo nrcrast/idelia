@@ -38,6 +38,7 @@ The settings (`s`) say which copy plays:
     idelia suggest --user NAME   # your ListenBrainz user name, only the first time
     idelia suggest               # artists you may like and don't have
     idelia suggest --new         # new releases by artists you like, and similar ones
+    idelia suggest --tracks      # 25 tracks for this week, by artists you don't know
 
 This needs an account at [ListenBrainz](https://listenbrainz.org) that your plays
 go to; Navidrome can send them there. No token is needed. ListenBrainz learns the

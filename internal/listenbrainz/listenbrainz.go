@@ -4,6 +4,7 @@ package listenbrainz
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -238,6 +240,69 @@ func (c *Client) About(ctx context.Context, artistIDs []string) (map[string]Abou
 		}
 		return nil
 	})
+}
+
+// Track is a recording by an artist.
+type Track struct {
+	ID, Title, Album string
+	Year             int // the earliest known; 0 when unknown
+	Plays            int // by everybody on ListenBrainz
+}
+
+// Tracks returns some of the most played tracks of an artist, the most
+// played first.
+func (c *Client) Tracks(ctx context.Context, artistID string) ([]Track, error) {
+	const enough = 10
+	type found struct {
+		ID    string `json:"recording_mbid"`
+		Plays int    `json:"total_listen_count"`
+	}
+	var some []found
+	for _, from := range []string{"80", "0"} { // the top fifth, or any
+		r := map[string][]found{}
+		q := url.Values{"mode": {"easy"}, "max_similar_artists": {"0"}, "max_recordings_per_artist": {"30"}, "pop_begin": {from}, "pop_end": {"100"}}
+		if err := c.get(ctx, c.api+"/1/lb-radio/artist/"+url.PathEscape(artistID)+"?"+q.Encode(), &r); err != nil {
+			return nil, err
+		}
+		if some = r[artistID]; len(some) > 0 {
+			break
+		}
+	}
+	if len(some) == 0 {
+		return nil, nil
+	}
+	slices.SortFunc(some, func(a, b found) int { return cmp.Or(cmp.Compare(b.Plays, a.Plays), strings.Compare(a.ID, b.ID)) })
+	some = some[:min(enough, len(some))]
+	ids := make([]string, len(some))
+	for i, s := range some {
+		ids[i] = s.ID
+	}
+	var about map[string]struct {
+		Recording struct {
+			Name  string `json:"name"`
+			First string `json:"first_release_date"` // 1970, or with month and day
+		} `json:"recording"`
+		Release struct {
+			Name string `json:"name"`
+			Year int    `json:"year"`
+		} `json:"release"`
+	}
+	q := url.Values{"recording_mbids": {strings.Join(ids, ",")}, "inc": {"release"}}
+	if err := c.get(ctx, c.api+"/1/metadata/recording/?"+q.Encode(), &about); err != nil {
+		return nil, err
+	}
+	var out []Track
+	for _, s := range some {
+		if a := about[s.ID]; a.Recording.Name != "" {
+			year, _ := strconv.Atoi(strings.SplitN(a.Recording.First, "-", 2)[0])
+			if y := a.Release.Year; y > 0 && (year == 0 || y < year) { // either may be a later edition's
+				year = y
+			}
+			out = append(out, Track{ID: s.ID, Title: music.Printable(a.Recording.Name), Album: music.Printable(a.Release.Name),
+				Year: year, Plays: s.Plays})
+		}
+	}
+	return out, nil
 }
 
 // Release is an album, EP or single with its date.

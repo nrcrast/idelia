@@ -61,6 +61,13 @@ func (z *brainz) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case p == "/1/metadata/artist/":
 		v = []any{map[string]any{"artist_mbid": "new", "rels": map[string]string{"streaming": "https://www.qobuz.com/new"},
 			"tag": map[string]any{"artist": []any{map[string]any{"tag": "slowcore", "genre_mbid": "g"}}}}}
+	case p == "/1/lb-radio/artist/new":
+		v = map[string]any{"new": []any{map[string]any{"recording_mbid": "r1", "total_listen_count": 5}, map[string]any{"recording_mbid": "r2", "total_listen_count": 9}}}
+	case p == "/1/metadata/recording/":
+		rec := func(title string) map[string]any {
+			return map[string]any{"recording": map[string]any{"name": title, "first_release_date": "1970-11-09"}, "release": map[string]any{"name": "Debut", "year": 1992}}
+		}
+		v = map[string]any{"r1": rec("Second Song"), "r2": rec("Hit")}
 	case p == "/1/explore/fresh-releases/":
 		rel := func(id, artist, title string, days int) map[string]any {
 			return map[string]any{"release_group_mbid": title, "artist_mbids": []string{id}, "artist_credit_name": artist, "release_name": title,
@@ -90,7 +97,7 @@ func TestSuggest(t *testing.T) {
 	now := z.now
 	run := func(args ...string) (string, string, error) {
 		var out, notes bytes.Buffer
-		err := Suggest(context.Background(), SuggestOptions{ConfigPath: path, CacheDir: dir, Now: now, Out: &out, Notes: &notes,
+		err := Suggest(context.Background(), SuggestOptions{ConfigPath: path, CacheDir: dir, WeeksPath: filepath.Join(dir, "weeks.json"), Now: now, Out: &out, Notes: &notes,
 			ListenBrainz: listenbrainz.At(lb.URL, lb.URL, "test")}, args)
 		return out.String(), notes.String(), err
 	}
@@ -141,6 +148,29 @@ func TestSuggest(t *testing.T) {
 	if i, err := os.Stat(filepath.Join(dir, "suggest.json")); err != nil || i.Mode().Perm() != 0o600 {
 		t.Errorf("%v %v", i, err)
 	}
+
+	// A week's tracks stay, and their artists then stay away for four weeks.
+	list, _, err := run("--tracks")
+	if err != nil || !strings.Contains(list, "week of 18 May") || !strings.Contains(list, "1  Newcomers – Hit · Debut (1970)") || !strings.Contains(list, "2  Newcomers – Second Song") {
+		t.Fatalf("%v\n%s", err, list)
+	}
+	asked = z.asked.Load()
+	if again, _, _ := run("--tracks"); again != list || z.asked.Load() != asked {
+		t.Errorf("not the same list:\n%s", again)
+	}
+	if one, _, _ := run("--tracks", "--count", "1"); strings.Contains(one, "Second Song") || !strings.Contains(one, "Hit") {
+		t.Errorf("one track:\n%s", one)
+	}
+	for weeks, there := range map[int]bool{1: false, 4: false, 5: true} {
+		now = z.now.AddDate(0, 0, 7*weeks)
+		keep, _ := os.ReadFile(filepath.Join(dir, "weeks.json"))
+		got, _, err := run("--tracks")
+		if err != nil || strings.Contains(got, "Newcomers") != there {
+			t.Errorf("after %d weeks: %v\n%s", weeks, err, got)
+		}
+		_ = os.WriteFile(filepath.Join(dir, "weeks.json"), keep, 0o600)
+	}
+	now = z.now
 
 	// A server that is gone doesn't lead to a list of music the user has.
 	sv.SetDown(true)

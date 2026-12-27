@@ -11,7 +11,9 @@ import (
 
 // queuePath returns $XDG_STATE_HOME/idelia/queue.json, or
 // ~/.local/state/idelia/queue.json.
-func queuePath() (string, error) {
+func queuePath() (string, error) { return statePath("queue.json") }
+
+func statePath(name string) (string, error) {
 	dir := os.Getenv("XDG_STATE_HOME")
 	if dir == "" {
 		home, err := os.UserHomeDir()
@@ -20,7 +22,7 @@ func queuePath() (string, error) {
 		}
 		dir = filepath.Join(home, ".local", "state")
 	}
-	return filepath.Join(dir, "idelia", "queue.json"), nil
+	return filepath.Join(dir, "idelia", name), nil
 }
 
 // loadQueue returns what was saved, or an empty queue at full volume.
