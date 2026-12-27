@@ -18,6 +18,10 @@ type menu struct {
 	title string
 	row   string // under the cursor when it was opened
 	list  treelist.Model
+	// plain is for a choice that isn't about a row and has no keys. back leads
+	// to the one before, if any.
+	plain bool
+	back  func()
 }
 
 // menuItem is a line of the menu. Without a run function it does what its key
@@ -143,6 +147,10 @@ func (a *App) itemMenu() (name, kind string, items []menuItem) {
 			add("c", "use another copy of the album")
 		}
 		return x.Title, "Album", items
+	case music.Station:
+		add("enter", "play")
+		add("x", "remove; asks again")
+		return x.Name(), "Station", items
 	case music.Artist:
 		add("enter", "show the albums")
 		add("S", "shuffle everything by the artist")
@@ -201,6 +209,7 @@ func (a *App) listMenu() []menuItem {
 	switch {
 	case a.tab == tabHome:
 		add("S", "shuffle everything")
+		add("N", "new station: a genre and years")
 	case a.tab == tabPlaylists && a.pl.open == "":
 		add("N", "new playlist")
 	case a.tab == tabPlaylists:
@@ -240,6 +249,14 @@ func (a *App) anywhereMenu() []menuItem {
 	if s := a.player.State(); s.Playing {
 		items = append(items, menuItem{label: "go on with music like what plays (" + a.artistOf(s.Track) + ")", run: a.radioLikeThis})
 	}
+	if st := a.player.State().Mix.Station; st.Is() && !slices.Contains(a.o.Stations, st) {
+		items = append(items, menuItem{label: "keep on Home: " + st.Name(), run: func() tea.Cmd {
+			if cmd := a.keepStation(st); cmd != nil {
+				return cmd
+			}
+			return a.say(st.Name()+" is on Home now", false)
+		}})
+	}
 	items = append(items, menuItem{key: "L", label: "change repeat, now " + repeat})
 	if len(a.shelves) > 1 {
 		items = append(items, menuItem{key: "v", label: "show another library, or all"})
@@ -261,6 +278,9 @@ func (a *App) menuKey(msg tea.KeyMsg) tea.Cmd {
 	switch k := msg.String(); k {
 	case "esc", ".", "q", "left", "h":
 		a.menu = nil
+		if m.back != nil {
+			m.back()
+		}
 	case "up", "k":
 		m.list.Up()
 	case "down", "j":
@@ -287,7 +307,7 @@ func (a *App) menuKey(msg tea.KeyMsg) tea.Cmd {
 			k = "right"
 		}
 		for _, r := range m.list.Rows() {
-			if x := r.Data.(menuItem); x.key == k {
+			if x := r.Data.(menuItem); !m.plain && x.key == k {
 				return a.runMenu(x)
 			}
 		}
@@ -296,9 +316,9 @@ func (a *App) menuKey(msg tea.KeyMsg) tea.Cmd {
 }
 
 func (a *App) runMenu(x menuItem) tea.Cmd {
-	row := a.menu.row
-	a.menu = nil
-	if a.rowID() != row {
+	m := a.menu
+	a.menu, a.lastMenu = nil, m
+	if !m.plain && a.rowID() != m.row {
 		return a.say("The list has changed meanwhile; nothing was done", false)
 	}
 	if x.run != nil {

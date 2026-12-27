@@ -280,3 +280,20 @@ func TestUnreadableFolder(t *testing.T) {
 		t.Errorf("%d albums, %v", n, err)
 	}
 }
+
+func TestGenres(t *testing.T) {
+	dir := t.TempDir()
+	add(t, dir, "a/1.wav", "TITLE=1", "ALBUM=A", "ALBUMARTIST=X", "TRACKNUMBER=1", "GENRE=Folk")
+	add(t, dir, "a/2.wav", "TITLE=2", "ALBUM=A", "ALBUMARTIST=X", "TRACKNUMBER=2", "GENRE=Country")
+	add(t, dir, "a/3.wav", "TITLE=3", "ALBUM=A", "ALBUMARTIST=X", "TRACKNUMBER=3", "GENRE=Folk")
+	cache := t.TempDir()
+	for range 2 { // the second time from the index
+		var got []music.Album
+		if err := New("L", dir, cache).Albums(ctx, func(as []music.Album) { got = as }); err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != 1 || strings.Join(got[0].Genres, ", ") != "Folk, Country" {
+			t.Errorf("%+v", got)
+		}
+	}
+}

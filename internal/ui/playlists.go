@@ -781,6 +781,9 @@ type prompt struct {
 	title string
 	in    textinput.Model
 	done  func(string) tea.Cmd
+	label string
+	// note says what the text means, and whether it will do; it may be nil.
+	note func(string) (string, bool)
 }
 
 func (a *App) askName(title, text string, done func(string) tea.Cmd) tea.Cmd {
@@ -790,7 +793,7 @@ func (a *App) askName(title, text string, done func(string) tea.Cmd) tea.Cmd {
 		in.Cursor.SetMode(cursor.CursorStatic)
 	}
 	in.SetValue(text)
-	a.prompt = &prompt{title, in, done}
+	a.prompt = &prompt{title: title, in: in, done: done, label: "Name: "}
 	return a.prompt.in.Focus()
 }
 
@@ -803,6 +806,11 @@ func (a *App) promptKey(msg tea.KeyMsg) tea.Cmd {
 		text := strings.TrimSpace(a.prompt.in.Value())
 		if text == "" {
 			return nil
+		}
+		if a.prompt.note != nil {
+			if _, ok := a.prompt.note(text); !ok {
+				return nil // the note says why
+			}
 		}
 		done := a.prompt.done
 		a.prompt = nil
@@ -818,8 +826,12 @@ func (a *App) promptKey(msg tea.KeyMsg) tea.Cmd {
 func (a *App) promptView(w, h int) string {
 	iw, _ := panel.Inner(w, h)
 	a.prompt.in.Width = max(min(iw-6, 60), 1)
-	return panel.Render(a.theme, panel.Opts{Title: a.prompt.title, Focused: true, Width: w, Height: h},
-		"\n "+a.fg(a.theme.Accent).Render("Name: ")+a.prompt.in.View())
+	body := "\n " + a.fg(a.theme.Accent).Render(a.prompt.label) + a.prompt.in.View()
+	if a.prompt.note != nil {
+		note, _ := a.prompt.note(a.prompt.in.Value())
+		body += "\n\n " + a.fg(a.theme.Muted).Render(note)
+	}
+	return panel.Render(a.theme, panel.Opts{Title: a.prompt.title, Focused: true, Width: w, Height: h}, body)
 }
 
 func (a *App) pickerView(w, h int) string {
@@ -939,6 +951,9 @@ func (a *App) hint() string {
 		return " enter save  esc cancel"
 	}
 	if a.menu != nil && a.picker == nil {
+		if a.menu.plain {
+			return " enter choose  ↑↓ move  esc back"
+		}
 		return " enter do it  ↑↓ move  esc back  or press the key"
 	}
 	return " enter add  ↑↓ move  esc cancel"

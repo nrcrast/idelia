@@ -29,6 +29,7 @@ const User, Password = "listener", "correct horse"
 type Album struct {
 	ID, Title, Artist string
 	Year              int
+	Genres            []string
 	Tracks            []string // titles
 	Suffix            string   // of its files; default "mp3"
 	Empty             bool     // listed, but its tracks are gone
@@ -307,6 +308,13 @@ func (s *Server) albumsJSON(as []Album) []map[string]any {
 	for _, a := range as {
 		x := map[string]any{"id": a.ID, "name": a.Title, "artist": a.Artist, "year": a.Year,
 			"songCount": len(a.Tracks), "duration": len(a.Tracks) * int(s.length.Seconds())}
+		if len(a.Genres) > 0 {
+			gs := []map[string]string{}
+			for _, g := range a.Genres {
+				gs = append(gs, map[string]string{"name": g})
+			}
+			x["genre"], x["genres"] = a.Genres[0], gs
+		}
 		if !a.Created.IsZero() {
 			x["created"] = a.Created.Format(time.RFC3339Nano)
 		}

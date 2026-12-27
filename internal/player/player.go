@@ -102,11 +102,11 @@ type Saved struct {
 	// Position is where the current track goes on, Counted whether it has
 	// been reported as played, and Over whether the queue was played to its
 	// end.
-	Position time.Duration `json:"position,omitempty"`
-	Counted  bool          `json:"counted,omitempty"`
-	Over     bool          `json:"over,omitempty"`
-	Mix      []string      `json:"mix,omitempty"`
-	Like     string        `json:"like,omitempty"`
+	Position      time.Duration `json:"position,omitempty"`
+	Counted       bool          `json:"counted,omitempty"`
+	Over          bool          `json:"over,omitempty"`
+	Mix           []string      `json:"mix,omitempty"`
+	music.Station               // that plays, if any
 }
 
 // item is a track in the queue. The same track can be there twice.
@@ -173,7 +173,7 @@ func New(o Options, from Saved) *Player {
 		p.cur = p.queue[from.Index]
 		p.state.Position = max(from.Position, 0)
 		p.meter.counted, p.over = from.Counted, from.Over
-		p.state.Mix = Mix{from.Mix, from.Like}
+		p.state.Mix = Mix{from.Mix, from.Station}
 	}
 	if from.Repeat == RepeatAll || from.Repeat == RepeatOne {
 		p.state.Repeat = from.Repeat
@@ -255,7 +255,7 @@ func (p *Player) Saved() Saved {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	s := Saved{Queue: p.tracks(), Index: max(p.index(p.cur), 0), Volume: p.state.Volume, Repeat: p.state.Repeat,
-		Position: p.state.Position, Counted: p.meter.counted, Over: p.over && !p.state.Playing, Mix: p.state.Mix.Libraries, Like: p.state.Mix.Like}
+		Position: p.state.Position, Counted: p.meter.counted, Over: p.over && !p.state.Playing, Mix: p.state.Mix.Libraries, Station: p.state.Mix.Station}
 	for i, it := range p.queue {
 		if it.mine {
 			s.Added = append(s.Added, i)
@@ -291,10 +291,10 @@ func (p *Player) notify() {
 // was added by hand and is still to come: that plays after the first track.
 func (p *Player) Play(queue []music.Track, start int) error { return p.play(queue, start, Mix{}) }
 
-// Mix is music without an end: a shuffle of whole libraries, or a radio.
+// Mix is music without an end: a shuffle of whole libraries, or a station.
 type Mix struct {
-	Libraries []string // none if there is no mix
-	Like      string   // the artist that a radio is like
+	Libraries     []string // none if there is no mix
+	music.Station          // that plays from them, if it isn't all of them
 }
 
 // Follow makes a mix of what comes after the current track and Up next.

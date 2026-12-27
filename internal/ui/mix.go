@@ -44,9 +44,9 @@ type mixMsg struct {
 	wish   int
 	first  bool // it starts the music
 	from   []string
-	like   string // for a radio
+	of     music.Station // that plays, if it isn't everything
 	tracks []music.Track
-	// station is what a radio plays from.
+	// station is what a station plays from.
 	station station
 	err     error // some library can't be read
 }
@@ -70,8 +70,8 @@ func (a *App) moreMix(s player.State) tea.Cmd {
 	}
 	a.mixing, a.mixAt = true, s.Index
 	n := max(a.batch(), a.ahead()-left)
-	if s.Mix.Like != "" {
-		return a.drawRadio(s.Mix, n, a.player.Queue())
+	if s.Mix.Is() {
+		return a.drawStation(s.Mix.Libraries, s.Mix.Station, n, false, a.player.Queue())
 	}
 	return a.draw(s.Mix.Libraries, n, false, a.player.Queue())
 }
@@ -186,14 +186,28 @@ func (a *App) gotMix(m mixMsg) tea.Cmd {
 	}
 	ts := a.withTwins(m.tracks)
 	switch {
-	case m.like != "":
-		if m.station.like != "" {
+	case m.of.Is():
+		if m.station.of.Is() {
 			a.station = m.station
 		}
-		a.player.Extend(ts)
+		switch {
+		case !m.first:
+			a.player.Extend(ts)
+		case len(ts) > 0:
+			a.mixAt = -1
+			if err := a.player.PlayMix(ts, player.Mix{Libraries: m.from, Station: m.of}); err != nil {
+				return a.say(err.Error(), true)
+			}
+		case m.err == nil:
+			return a.say("There is nothing to play for "+m.of.Name(), true)
+		}
 		switch {
 		case m.err != nil:
-			return a.say("The radio can't go on: "+m.err.Error(), true)
+			what := "station"
+			if m.of.Like != "" {
+				what = "radio"
+			}
+			return a.say("The "+what+" can't go on: "+m.err.Error(), true)
 		case m.station.news != "":
 			return a.say(m.station.news, false)
 		}

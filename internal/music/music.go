@@ -19,7 +19,8 @@ type Album struct {
 	ID     string // unique in its library
 	Title  string
 	Artist string
-	Year   int // 0 when unknown
+	Year   int      // 0 when unknown
+	Genres []string // as in the tags
 	Tracks int
 	Length time.Duration
 	Added  time.Time // to the library; zero when unknown

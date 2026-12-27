@@ -79,6 +79,9 @@ type Options struct {
 	// Similar returns the names of artists similar to one, by its MusicBrainz
 	// ID, from a service outside. It may be nil.
 	Similar func(ctx context.Context, mbid string) ([]string, error)
+	// Stations are those on Home, and SaveStations keeps them.
+	Stations     []music.Station
+	SaveStations func([]music.Station) error
 	// CheckEvery is how often servers are asked for changes; default a minute.
 	CheckEvery time.Duration
 	// Static stops cursors blinking, for tests.
@@ -195,26 +198,30 @@ type App struct {
 	prompt   *prompt // the same
 	quitting bool    // once playlists are saved
 
-	picks      picks
-	station    station // of the radio that plays
-	mixing     bool    // more tracks for a mix are on their way
-	mixAt      int     // the place in the queue where they were last asked for
-	homeLate   bool    // Home has waited long enough
-	pane       pane
-	homeList   treelist.Model
-	artistList treelist.Model
-	foundList  treelist.Model
-	queueList  treelist.Model
-	albumList  treelist.Model
-	trackList  treelist.Model
-	shown      music.Album // whose tracks are listed; without an ID if none
-	settleSeq  int
-	gen        int                  // changes when the tracks are forgotten
-	tracks     map[string]tracklist // by trackKey
-	asked      map[string]bool      // on their way, by trackKey
-	forced     map[string]int       // copies the user picked, by album ID
-	trackErr   error
-	when       map[string][]use // what to do with tracks on their way, by trackKey
+	picks        picks
+	station      station             // that plays
+	dropping     music.Station       // to remove when x is pressed again
+	genres       map[string][]string // of the albums shown; nil until needed
+	stationNotes map[music.Station]string
+	lastMenu     *menu // the one before a choice from it
+	mixing       bool  // more tracks for a mix are on their way
+	mixAt        int   // the place in the queue where they were last asked for
+	homeLate     bool  // Home has waited long enough
+	pane         pane
+	homeList     treelist.Model
+	artistList   treelist.Model
+	foundList    treelist.Model
+	queueList    treelist.Model
+	albumList    treelist.Model
+	trackList    treelist.Model
+	shown        music.Album // whose tracks are listed; without an ID if none
+	settleSeq    int
+	gen          int                  // changes when the tracks are forgotten
+	tracks       map[string]tracklist // by trackKey
+	asked        map[string]bool      // on their way, by trackKey
+	forced       map[string]int       // copies the user picked, by album ID
+	trackErr     error
+	when         map[string][]use // what to do with tracks on their way, by trackKey
 
 	notice   string
 	isErr    bool
@@ -560,6 +567,7 @@ func (a *App) arrange() {
 		lists = append(lists, music.List{Library: sh.name(), Albums: sh.albums})
 	}
 	a.albums = music.Merge(lists...)
+	a.genres, a.stationNotes = nil, nil
 	in := make([]string, len(a.albums))
 	for i, al := range a.albums {
 		in[i] = place(librariesOf(al))
@@ -856,6 +864,10 @@ func (a *App) enter() tea.Cmd {
 		return nil
 	}
 	switch x := a.under().(type) {
+	case music.Station:
+		return a.playStation(x)
+	case newStation:
+		return a.askStation()
 	case music.Artist:
 		return a.openArtist(x.ID, "")
 	case music.Album:
@@ -1049,6 +1061,17 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 	if a.tab == tabPlaylists {
 		if ok, cmd := a.playlistKeyPress(k); ok {
 			return cmd
+		}
+	}
+	if a.tab == tabHome {
+		if k != "x" {
+			a.dropping = music.Station{}
+		}
+		switch k {
+		case "x":
+			return a.removeStation()
+		case "N":
+			return a.askStation()
 		}
 	}
 	list := a.focused()
@@ -1461,6 +1484,8 @@ func (a *App) nowView() string {
 		what := "shuffling " + strings.Join(s.Mix.Libraries, " + ")
 		if s.Mix.Like != "" {
 			what = "radio like " + s.Mix.Like
+		} else if s.Mix.Is() {
+			what = "station " + s.Mix.Name()
 		}
 		o.Counter = fmt.Sprintf("%s · %s %s", what, s.Track.Library, s.Track.Format)
 	}

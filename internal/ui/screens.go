@@ -109,6 +109,12 @@ func (a *App) under() any {
 // dataOf returns the album, artist, playlist or track of a row, or nil.
 func dataOf(r treelist.Row) any {
 	if h, ok := r.Data.(homeRow); ok {
+		switch {
+		case h.isNew:
+			return newStation{}
+		case h.station.Is():
+			return h.station
+		}
 		if h.album.ID == "" {
 			return nil
 		}
@@ -602,6 +608,8 @@ var helpKeys = [][2]string{
 	{"→  ←", "to the tracks, and back (or tab)"},
 	{"S", "shuffle the album, artist or playlist; on Home, everything"},
 	{"R", "radio: music like it, without an end"},
+	{"N", "new station: a genre and years (on Home)"},
+	{"x", "remove a station (on Home)"},
 	{"P", "add to a playlist"},
 	{"m  M", "mark this one, all of the list; again: unmark"},
 	{"", "a, A and P then add everything marked"},

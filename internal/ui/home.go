@@ -38,6 +38,9 @@ type homeRow struct {
 	album music.Album
 	note  string // why it is here
 	goOn  bool   // it is where the music stopped
+
+	station music.Station // instead of an album
+	isNew   bool          // it makes a station
 }
 
 // pick chooses the albums on Home, once they are loaded. Until then, what is
@@ -67,10 +70,13 @@ func (a *App) showHome() {
 	add := func(id string, r homeRow) { gs = append(gs, treelist.Group{ID: id, Data: r}) }
 	now := time.Now()
 	if s := a.player.State(); s.Count > 0 && !s.Playing && !s.Over {
-		add("continue", homeRow{"Continue", a.albumOf(s.Track), s.Track.Title + ", at " + clock(s.Position), true})
+		add("continue", homeRow{part: "Continue", album: a.albumOf(s.Track), note: s.Track.Title + ", at " + clock(s.Position), goOn: true})
 	}
 	for _, al := range a.picks.rediscover {
 		add("rediscover "+al.ID, homeRow{part: "Rediscover", album: al, note: rediscoverNote(al, now)})
+	}
+	for _, r := range a.stationRows() {
+		add("station "+r.station.Name(), r)
 	}
 	for _, al := range a.picks.changed {
 		add("changed "+al.ID, homeRow{part: "Recently changed", album: al, note: changedNote(al, now)})
@@ -178,6 +184,12 @@ func (a *App) homeRow(r treelist.Row, w int) string {
 	}
 	note := min(36, w*2/5)
 	rest := max(w-1-2-2-note-1, 2)
+	switch {
+	case x.isNew:
+		return part + " " + col("+ New station", rest+2) + "  " + col(x.note, note) + " "
+	case x.station.Is():
+		return part + " " + col(x.station.Name(), rest+2) + "  " + col(x.note, note) + " "
+	}
 	artist := rest * 2 / 5
 	return part + " " + col(x.album.Artist, artist) + "  " + a.withPlace(x.album.Title, librariesOf(x.album), rest-artist) + "  " + col(x.note, note) + " "
 }

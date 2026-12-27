@@ -33,7 +33,7 @@ const (
 	// showEvery is how often a first scan shows what it has found.
 	showEvery = time.Second
 
-	indexVersion = 1
+	indexVersion = 2 // since genres are read
 )
 
 var extensions = map[string]bool{".flac": true, ".mp3": true, ".m4a": true, ".ogg": true, ".oga": true, ".opus": true, ".wav": true}
@@ -63,6 +63,7 @@ type file struct {
 	Release     string        `json:"release,omitempty"` // MusicBrainz's ID
 	Compilation bool          `json:"compilation,omitempty"`
 	Year        int           `json:"year,omitempty"`
+	Genres      []string      `json:"genres,omitempty"`
 	Disc        int           `json:"disc,omitempty"`
 	Number      int           `json:"number,omitempty"`
 	Length      time.Duration `json:"length,omitempty"`
@@ -409,6 +410,11 @@ func (f *file) read(path string) {
 	f.AlbumArtist, f.Release = get(taglib.AlbumArtist, "ALBUM ARTIST"), get(taglib.MusicBrainzAlbumID)
 	f.Compilation = get(taglib.Compilation) == "1"
 	f.Disc, f.Number = number(get(taglib.DiscNumber)), number(get(taglib.TrackNumber))
+	for _, g := range tags[taglib.Genre] {
+		if g = strings.TrimSpace(music.Printable(g)); g != "" {
+			f.Genres = append(f.Genres, g)
+		}
+	}
 	if y := get("ORIGINALDATE", "ORIGINALYEAR", taglib.Date, "YEAR"); len(y) >= 4 {
 		f.Year = number(y[:4])
 	}
@@ -517,6 +523,11 @@ func (l *Library) album(id string, es []entry) (music.Album, []music.Track) {
 		al.Length += e.Length
 		if m := time.Unix(0, e.Mod); m.After(al.Added) {
 			al.Added = m
+		}
+		for _, g := range e.Genres {
+			if !slices.Contains(al.Genres, g) {
+				al.Genres = append(al.Genres, g)
+			}
 		}
 		if al.Year == 0 {
 			al.Year = e.Year

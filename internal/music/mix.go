@@ -57,6 +57,11 @@ func Merge(lists ...List) []Album {
 				k = a.ID
 			} else if i, ok := at[k]; ok {
 				out[i].Copies = append(out[i].Copies, c)
+				for _, g := range a.Genres {
+					if !slices.Contains(out[i].Genres, g) {
+						out[i].Genres = append(slices.Clip(out[i].Genres), g)
+					}
+				}
 				out[i].Added = later(out[i].Added, a.Added)
 				out[i].Changed = later(out[i].Changed, a.Changed)
 				out[i].Plays, out[i].Played = max(out[i].Plays, a.Plays), later(out[i].Played, a.Played)

@@ -55,13 +55,13 @@ func TestHome(t *testing.T) {
 	s := startHome(t, 118, 30, o)
 	s.sees("Rediscover", "last played in", "never played", "Recently changed", "added yesterday")
 	rows := strings.Split(s.now(), "\n")[2:]
-	for i, want := range []string{"Loved", "Unheard", "Daily", "Fresh"} {
+	for i, want := range []string{"Loved", "Unheard", "+ New station", "Daily", "Fresh"} {
 		if !strings.Contains(rows[i], want) {
 			t.Errorf("row %d isn't %s:\n%s", i, want, s.now())
 		}
 	}
-	if !strings.Contains(rows[2], "changed yesterday") { // after Fresh was added
-		t.Errorf("row %q", rows[2])
+	if !strings.Contains(rows[3], "changed yesterday") { // after Fresh was added
+		t.Errorf("row %q", rows[3])
 	}
 
 	// Enter plays, and the next start goes on there.

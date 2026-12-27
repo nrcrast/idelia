@@ -24,3 +24,17 @@ ListenBrainz SHALL only get the MusicBrainz ID of the artist, when a radio start
 #### Scenario: Unknown artist
 - **WHEN** no server knows the artist
 - **THEN** idelia says so, and the track that was chosen plays
+
+### Requirement: Stations
+The user SHALL be able to make a station from a genre group and years, seeing how many albums it has before it starts. It SHALL play albums of the libraries shown without an end, with the same rules for repeats as a radio. Stations SHALL stay on Home until removed, which asks first. A radio that plays SHALL be able to stay there, too. Christmas music and comedy SHALL only play in their own stations.
+
+#### Scenario: Years without music
+- **WHEN** the user types years from which there is nothing
+- **THEN** idelia says so and doesn't start a station
+
+### Requirement: Genre groups
+Genres SHALL come from the tags alone, with their spellings sorted into groups. An album whose tags say little SHALL also get the groups that at least a third of the artist's other tagged albums have.
+
+#### Scenario: One odd tag
+- **WHEN** one of an artist's many albums is tagged as metal
+- **THEN** the artist's untagged albums don't play in a metal station

@@ -172,7 +172,7 @@ func TestFromFirstStartToMusic(t *testing.T) {
 		t.Error("saved before the sign-in worked")
 	}
 	s.press(subsonictest.Password, "enter")
-	s.sees("─ Home ", "nothing to suggest yet")
+	s.sees("─ Home ", "+ New station")
 	s.press("2")
 	s.sees("● Navidrome", "The Examples", "Élan", "2 albums", "Nothing playing")
 	b, err := os.ReadFile(path)

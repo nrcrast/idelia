@@ -96,6 +96,24 @@ radio or go on with one after a new start. Without it, your server's answer is u
 alone. An artist your server doesn't know, such as one that is only in a folder, can't
 have a radio.
 
+## Stations
+
+A station plays a genre, and years if you like, without an end. On Home, press `N` or
+choose "New station", then a genre and a decade, any time, or years of your own, such
+as `1978-1986`, `1990-` or `80s`. idelia shows how many albums each has. The station
+plays and stays on Home: Enter plays it again, and `x` twice removes it.
+
+To keep a radio there, too, open the menu (`.`) while it plays and choose "keep on
+Home".
+
+- **Genres** come from the tags in your files, sorted into 26 groups: "Hip Hop",
+  "Hip-Hop" and "Rap" are one. An album can be in several.
+- An album that only says "Rock" or "Pop", or nothing, also gets the genres that at
+  least a third of the artist's other albums have.
+- Christmas music and comedy only play in their own stations.
+- Albums without a year aren't in stations with years.
+- Stations use the libraries that are shown, and nothing is sent anywhere.
+
 ## Playlists
 
 These are the playlists of your server, so other apps see your changes. Folders

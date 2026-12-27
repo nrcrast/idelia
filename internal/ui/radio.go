@@ -31,7 +31,7 @@ type knower interface {
 
 // station is the artists of a radio.
 type station struct {
-	like    string
+	of      music.Station
 	artists []radio.Artist
 	news    string // to tell once
 }
@@ -59,13 +59,9 @@ func (a *App) radio() tea.Cmd {
 	case music.Album:
 		return a.radioOf([]music.Album{x}, "")
 	case music.Artist:
-		var as []music.Album
-		for _, al := range a.albums {
-			if music.ArtistID(al.Artist) == x.ID {
-				as = append(as, al)
-			}
-		}
-		return a.radioOf(as, x.Name)
+		return a.radioOf(a.albumsBy(x.ID), x.Name)
+	case music.Station:
+		return a.playStation(x)
 	}
 	return a.radioLikeThis()
 }
@@ -137,19 +133,19 @@ func (a *App) gotRadio(m radioMsg) tea.Cmd {
 	a.station = station{}
 	s := a.player.State()
 	if s.Playing && s.Track.ID == m.track.ID && s.Track.Library == m.track.Library {
-		a.player.Follow(player.Mix{Libraries: m.from, Like: m.like})
-	} else if err := a.player.PlayMix(a.withTwins([]music.Track{m.track}), player.Mix{Libraries: m.from, Like: m.like}); err != nil {
+		a.player.Follow(player.Mix{Libraries: m.from, Station: music.Station{Like: m.like}})
+	} else if err := a.player.PlayMix(a.withTwins([]music.Track{m.track}), player.Mix{Libraries: m.from, Station: music.Station{Like: m.like}}); err != nil {
 		return a.say(err.Error(), true)
 	}
 	return tea.Batch(a.say("Looking for music like "+m.like+"…", false), a.moreMix(a.player.State()))
 }
 
-// drawRadio chooses the next n tracks of a radio.
-func (a *App) drawRadio(mix player.Mix, n int, had []music.Track) tea.Cmd {
+// drawStation chooses the next n tracks of a station.
+func (a *App) drawStation(from []string, of music.Station, n int, first bool, had []music.Track) tea.Cmd {
 	var lists []music.List
 	var servers []knower
 	for _, sh := range a.shelves {
-		if slices.Contains(mix.Libraries, sh.name()) {
+		if slices.Contains(from, sh.name()) {
 			lists = append(lists, music.List{Library: sh.name(), Albums: sh.albums})
 		}
 		if k, ok := sh.lib.(knower); ok {
@@ -157,21 +153,32 @@ func (a *App) drawRadio(mix player.Mix, n int, had []music.Track) tea.Cmd {
 		}
 	}
 	st := a.station
-	if st.like != mix.Like {
-		st = station{like: mix.Like}
+	if st.of != of {
+		st = station{of: of}
 	}
 	st.news = ""
 	wish, libs, prefer, least, outside := a.wish, a.libraries(), a.prefer(), a.shortest(), a.o.Similar
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), stationMax)
 		defer cancel()
-		m := mixMsg{wish: wish, from: mix.Libraries, like: mix.Like}
+		m := mixMsg{wish: wish, first: first, from: from, of: of}
 		albums := map[string][]music.Album{}
-		for _, al := range music.Merge(lists...) {
+		all := music.Merge(lists...)
+		var groups map[string][]string
+		if of.Genre != "" {
+			groups = music.Genres(all)
+		}
+		for _, al := range all {
+			if of.Genre != "" && !of.Has(al, groups[al.ID]) {
+				continue
+			}
 			k := music.ArtistID(al.Artist)
 			albums[k] = append(albums[k], al)
 		}
-		if len(st.artists) == 0 {
+		switch {
+		case of.Genre != "": // new albums count, too
+			st.artists = weigh(albums)
+		case len(st.artists) == 0:
 			if m.err = st.find(ctx, servers, outside, func(k string) bool { return len(albums[k]) > 0 }); m.err != nil {
 				return m
 			}
@@ -197,7 +204,7 @@ func (st *station) find(ctx context.Context, servers []knower, outside func(cont
 			failed = err
 			continue
 		}
-		id := ids[music.Fold(st.like)]
+		id := ids[music.Fold(st.of.Like)]
 		if id == "" {
 			continue
 		}
@@ -216,7 +223,7 @@ func (st *station) find(ctx context.Context, servers []knower, outside func(cont
 				missing = "; ListenBrainz didn't answer"
 			}
 		}
-		st.artists = radio.Artists(st.like, l, has)
+		st.artists = radio.Artists(st.of.Like, l, has)
 		if len(st.artists) <= radio.Enough {
 			for _, ar := range st.artists[min(1, len(st.artists)):] {
 				for name, id := range ids {
@@ -228,7 +235,7 @@ func (st *station) find(ctx context.Context, servers []knower, outside func(cont
 					}
 				}
 			}
-			st.artists = radio.Artists(st.like, l, has)
+			st.artists = radio.Artists(st.of.Like, l, has)
 		}
 		break
 	}
@@ -236,13 +243,13 @@ func (st *station) find(ctx context.Context, servers []knower, outside func(cont
 		if failed != nil {
 			return failed
 		}
-		return fmt.Errorf("no server here knows %s", st.like)
+		return fmt.Errorf("no server here knows %s", st.of.Like)
 	}
 	switch n := len(st.artists) - 1; {
 	case n <= 0:
-		st.news = "You have nothing by artists known to be similar to " + st.like + missing
+		st.news = "You have nothing by artists known to be similar to " + st.of.Like + missing
 	default:
-		st.news = "Radio like " + st.like + ", with " + plural(n, "similar artist") + " of yours" + missing
+		st.news = "Radio like " + st.of.Like + ", with " + plural(n, "similar artist") + " of yours" + missing
 	}
 	return nil
 }
