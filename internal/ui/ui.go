@@ -176,6 +176,7 @@ type App struct {
 	pl       playlists
 	plList   treelist.Model
 	plTracks treelist.Model
+	marks    marks
 	picker   *picker // nil when not shown
 	prompt   *prompt // the same
 	quitting bool    // once playlists are saved
@@ -223,6 +224,7 @@ func New(o Options) (*App, error) {
 	a.homeList, a.plList, a.plTracks = treelist.New(a.homeRow), treelist.New(a.playlistRow), treelist.New(a.playlistTrackRow)
 	for _, l := range []*treelist.Model{&a.albumList, &a.trackList, &a.artistList, &a.foundList, &a.queueList, &a.homeList, &a.plList, &a.plTracks} {
 		l.Flat = true
+		l.IsChosen = func(r treelist.Row) bool { return len(a.marks.items) > 0 && a.marks.has(dataOf(r)) }
 	}
 	a.edit = o.Player.State().Edit
 	for _, l := range o.Config.Libraries {
@@ -359,6 +361,8 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case mixMsg:
 		return a, a.gotMix(msg)
+	case marksMsg:
+		return a, a.gotMarks(msg)
 	case playlistsMsg:
 		return a, a.gotPlaylists(msg)
 	case playlistMsg:
@@ -971,7 +975,19 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 		a.player.ChangeVolume(volumeStep)
 		return nil
 	case "P": // on the queue, too
-		return a.addToPlaylist()
+		if !a.help && a.settings == nil {
+			return a.addToPlaylist()
+		}
+	case "m":
+		if !a.help && a.settings == nil {
+			return a.mark()
+		}
+	case "M":
+		if !a.help && a.settings == nil {
+			return a.markAll()
+		}
+	case "U":
+		return a.unmark()
 	case "L":
 		return a.repeat()
 	case "1", "2", "3", "4", "5", "6":
@@ -993,10 +1009,7 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 			return cmd
 		}
 	}
-	list := a.list()
-	if a.pane == paneTracks {
-		list = &a.trackList
-	}
+	list := a.focused()
 	switch k {
 	case "tab":
 		switch {
@@ -1091,7 +1104,12 @@ func (a *App) actions() []actionbar.Action {
 		if a.tab == tabHome {
 			all = "shuffle everything"
 		}
-		acts = append(acts, act("a", "add to queue", func() tea.Cmd { return a.add(false) }), act("A", "play next", func() tea.Cmd { return a.add(true) }), act("S", all, a.shuffle), act("P", "to playlist", a.addToPlaylist))
+		if n := len(a.marks.items); n > 0 {
+			acts = append(acts, act("P", fmt.Sprintf("%d marked to playlist", n), a.addToPlaylist), act("a", "to queue", func() tea.Cmd { return a.add(false) }),
+				act("A", "play them next", func() tea.Cmd { return a.add(true) }), act("m", "mark", a.mark), act("U", "unmark all", a.unmark), act("S", all, a.shuffle))
+		} else {
+			acts = append(acts, act("a", "add to queue", func() tea.Cmd { return a.add(false) }), act("A", "play next", func() tea.Cmd { return a.add(true) }), act("S", all, a.shuffle), act("P", "to playlist", a.addToPlaylist), act("m", "mark", a.mark))
+		}
 		label := "filter"
 		if a.tab == tabSearch || a.tab == tabHome {
 			label = "search"
@@ -1222,6 +1240,10 @@ func (a *App) header() string {
 		if on {
 			few = append(few, text)
 		}
+	}
+	if n := len(a.marks.items); n > 0 {
+		text := a.fg(a.theme.Marked).Render("* " + describe(a.marks.items) + " marked")
+		names, few = append(names, text), append(few, text)
 	}
 	if len(a.shelves) > 1 {
 		name("All", len(shown) > 1, false)

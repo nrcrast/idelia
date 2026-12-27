@@ -24,3 +24,14 @@ The user SHALL be able to add an album or a track to a playlist from any screen.
 #### Scenario: Copy in a folder
 - **WHEN** the user adds a folder's track whose album is also on the server
 - **THEN** the server's track is added
+
+### Requirement: Several at once
+The user SHALL be able to mark albums and tracks in any list, and to add everything marked to one playlist or to the queue, in the order it was marked. Marks SHALL stay when another list is shown, until what is marked was added or the user removes them.
+
+#### Scenario: From several albums
+- **WHEN** the user marks two tracks of one album and another whole album, and adds them to a playlist
+- **THEN** the playlist gets the two tracks and all tracks of the other album
+
+#### Scenario: Failure
+- **WHEN** an album's tracks can't be read
+- **THEN** nothing is added, and the marks stay

@@ -2,7 +2,6 @@ package ui
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -28,18 +27,19 @@ const (
 // playlists is the state of the playlist screen. Playlists are known by
 // playlistKey.
 type playlists struct {
-	lists   map[string][]music.Playlist // by library
-	failed  map[string]error
-	waiting map[string]bool
-	open    string // whose tracks are listed; empty for the list of playlists
-	tracks  map[string][]music.Track
-	asked   map[string]int  // changes when an answer with tracks is out of date
-	trust   map[string]bool // changed by idelia itself, so what is here is right
-	edits   map[string]*playlistEdit
-	agreed  map[string]bool // the user knows that tracks without a file get lost
-	confirm string          // what the same key does when pressed again
-	undo    []music.Track   // of the open one, before the last change
-	canUndo bool
+	lists    map[string][]music.Playlist // by library
+	failed   map[string]error
+	waiting  map[string]bool
+	open     string // whose tracks are listed; empty for the list of playlists
+	tracks   map[string][]music.Track
+	asked    map[string]int  // changes when an answer with tracks is out of date
+	trust    map[string]bool // changed by idelia itself, so what is here is right
+	edits    map[string]*playlistEdit
+	agreed   map[string]bool // the user knows that tracks without a file get lost
+	changing int             // other changes on their way
+	confirm  string          // what the same key does when pressed again
+	undo     []music.Track   // of the open one, before the last change
+	canUndo  bool
 }
 
 // playlistEdit is a change on its way to the server.
@@ -84,6 +84,7 @@ type (
 	playlistDoneMsg struct {
 		library, text string
 		err           error
+		items         []any // that were added
 	}
 	quitMsg struct{}
 )
@@ -92,6 +93,9 @@ func newPlaylists() playlists {
 	return playlists{lists: map[string][]music.Playlist{}, failed: map[string]error{}, waiting: map[string]bool{}, tracks: map[string][]music.Track{},
 		asked: map[string]int{}, trust: map[string]bool{}, edits: map[string]*playlistEdit{}, agreed: map[string]bool{}}
 }
+
+// saved reports whether no change is on its way.
+func (p *playlists) saved() bool { return len(p.edits) == 0 && p.changing == 0 }
 
 func playlistKey(p music.Playlist) string { return p.Library + "\x00" + p.ID }
 
@@ -427,6 +431,17 @@ func ids(ts []music.Track) []string {
 	return out
 }
 
+// unique leaves out what comes again, such as a track that was marked in the
+// folder and on the server.
+func unique(ids []string) []string {
+	seen := map[string]bool{}
+	return slices.DeleteFunc(ids, func(id string) bool {
+		again := seen[id]
+		seen[id] = true
+		return again
+	})
+}
+
 // changeTracks changes the tracks of a playlist here at once, and on the
 // server after a moment without another change.
 func (a *App) changeTracks(key string, p music.Playlist, now []music.Track) tea.Cmd {
@@ -493,7 +508,7 @@ func (a *App) savedPlaylist(m savedPlaylistMsg) tea.Cmd {
 			}
 		}
 	}
-	if a.quitting && len(a.pl.edits) == 0 {
+	if a.quitting && a.pl.saved() {
 		return tea.Quit
 	}
 	return tea.Batch(cmds...)
@@ -501,7 +516,7 @@ func (a *App) savedPlaylist(m savedPlaylistMsg) tea.Cmd {
 
 // quit ends idelia, after changes to playlists are saved.
 func (a *App) quit() tea.Cmd {
-	if a.quitting || len(a.pl.edits) == 0 {
+	if a.quitting || a.pl.saved() {
 		return tea.Quit
 	}
 	a.quitting = true
@@ -518,14 +533,48 @@ func (a *App) change(library, text string, do func(context.Context, music.Playli
 	if l == nil {
 		return a.say(library+" is gone", true)
 	}
+	a.pl.changing++
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), playlistTime)
 		defer cancel()
-		return playlistDoneMsg{library, text, do(ctx, l)}
+		return playlistDoneMsg{library, text, do(ctx, l), nil}
 	}
 }
 
+// changeWith reads the IDs of what was picked, and then does something with
+// them.
+func (a *App) changeWith(pk *picker, text string, do func(context.Context, music.Playlists, []string) error) tea.Cmd {
+	l := a.keeper(pk.library)
+	if l == nil {
+		return a.say(pk.library+" is gone", true)
+	}
+	reads := map[string]func(context.Context) ([]music.Track, error){}
+	for _, x := range pk.from {
+		reads[markKey(x)] = a.onServer(l, x)
+	}
+	if left := len(pk.items) - len(pk.from); left > 0 {
+		text += fmt.Sprintf("; %d only in a folder %s left out and still marked", left, isAre(left))
+	}
+	a.pl.changing++
+	return tea.Batch(a.say("Adding "+pk.what+"…", false), func() tea.Msg {
+		ts, err := gather(pk.from, func(ctx context.Context, x any) ([]music.Track, error) { return reads[markKey(x)](ctx) })
+		if err == nil {
+			ctx, cancel := context.WithTimeout(context.Background(), playlistTime)
+			defer cancel()
+			err = do(ctx, l, unique(ids(ts)))
+		}
+		return playlistDoneMsg{pk.library, text, err, pk.from}
+	})
+}
+
 func (a *App) playlistDone(m playlistDoneMsg) tea.Cmd {
+	a.pl.changing--
+	if m.err == nil {
+		a.marks.remove(m.items...)
+	}
+	if a.quitting && a.pl.saved() {
+		return tea.Quit
+	}
 	say := a.say(m.text, false)
 	if m.err != nil {
 		say = a.say("That didn't work: "+m.err.Error(), true)
@@ -539,64 +588,44 @@ func (a *App) playlistDone(m playlistDoneMsg) tea.Cmd {
 type picker struct {
 	library string
 	what    string // is added, such as a title
-	ids     func(context.Context) ([]string, error)
+	items   []any
+	from    []any // of the items, those the library has
 	list    treelist.Model
 }
 
-// addToPlaylist asks which playlist gets what is under the cursor.
+// addToPlaylist asks which playlist gets what is marked or under the cursor.
 func (a *App) addToPlaylist() tea.Cmd {
-	var data any
-	switch {
-	case a.onAlbums() && a.pane == paneAlbums:
-		if a.shown.ID != "" {
-			data = a.shown
-		}
-	case a.pane == paneTracks:
-		if r, ok := a.trackList.Current(); ok {
-			data = r.Data
-		}
-	default:
-		data = a.under()
-	}
-	pk := &picker{}
-	switch x := data.(type) {
-	case music.Album:
-		pk.what = x.Title
-		for _, c := range x.Copies {
-			if l := a.keeper(c.Library); l != nil {
-				pk.library, pk.ids = c.Library, func(ctx context.Context) ([]string, error) {
-					ts, err := l.Tracks(ctx, c.ID)
-					return ids(ts), err
-				}
-				break
-			}
-		}
-	case music.Track:
-		pk.what = x.Title
-		if a.keeper(x.Library) != nil {
-			pk.library, pk.ids = x.Library, func(context.Context) ([]string, error) { return []string{x.ID}, nil }
-			break
-		}
-		for _, c := range a.twins[music.Copy{Library: x.Library, ID: x.AlbumID}] {
-			if l := a.keeper(c.Library); l != nil {
-				pk.library, pk.ids = c.Library, func(ctx context.Context) ([]string, error) {
-					ts, err := l.Tracks(ctx, c.ID)
-					if err != nil {
-						return nil, err
-					}
-					if i := music.SameTrack(x, ts); i >= 0 {
-						return []string{ts[i].ID}, nil
-					}
-					return nil, errors.New("the server doesn't have that track")
-				}
-				break
-			}
-		}
-	default:
+	items := a.chosen()
+	if len(items) == 0 {
 		return a.say("Only albums and tracks can be added to a playlist", false)
 	}
-	if pk.ids == nil {
+	pk := &picker{items: items}
+	for _, sh := range a.shelves { // the server that has most of it
+		l := a.keeper(sh.name())
+		if l == nil {
+			continue
+		}
+		var from []any
+		for _, x := range items {
+			if a.onServer(l, x) != nil {
+				from = append(from, x)
+			}
+		}
+		if len(from) > len(pk.from) {
+			pk.library, pk.from = sh.name(), from
+		}
+	}
+	if len(pk.from) == 0 {
 		return a.say("That is only in a folder. Playlists are on the server, and can only have its music.", false)
+	}
+	pk.what = describe(pk.from)
+	if len(items) == 1 {
+		switch x := items[0].(type) {
+		case music.Album:
+			pk.what = x.Title
+		case music.Track:
+			pk.what = x.Title
+		}
 	}
 	pk.list = treelist.New(func(r treelist.Row, w int) string {
 		p, ok := r.Data.(music.Playlist)
@@ -654,11 +683,7 @@ func (a *App) pickerKey(k string) tea.Cmd {
 		if a.pl.edits[playlistKey(p)] != nil {
 			return a.say(p.Name+" is still being saved; try again in a moment", false)
 		}
-		return a.change(p.Library, pk.what+" is added to "+p.Name, func(ctx context.Context, l music.Playlists) error {
-			ts, err := pk.ids(ctx)
-			if err != nil {
-				return err
-			}
+		return a.changeWith(pk, "Added "+pk.what+" to "+p.Name, func(ctx context.Context, l music.Playlists, ts []string) error {
 			return l.AddToPlaylist(ctx, p.ID, ts)
 		})
 	}
@@ -683,16 +708,13 @@ func (a *App) newPlaylist(pk *picker) tea.Cmd {
 		return a.say("Playlists need a server", false)
 	}
 	return a.askName("Name of the new playlist on "+library, "", func(name string) tea.Cmd {
-		return a.change(library, name+" is on "+library+" now", func(ctx context.Context, l music.Playlists) error {
-			var ts []string
-			if pk != nil {
-				var err error
-				if ts, err = pk.ids(ctx); err != nil {
-					return err
-				}
-			}
-			return l.CreatePlaylist(ctx, name, ts)
-		})
+		text := name + " is on " + library + " now"
+		if pk != nil {
+			return a.changeWith(pk, text+", with "+pk.what, func(ctx context.Context, l music.Playlists, ts []string) error {
+				return l.CreatePlaylist(ctx, name, ts)
+			})
+		}
+		return a.change(library, text, func(ctx context.Context, l music.Playlists) error { return l.CreatePlaylist(ctx, name, nil) })
 	})
 }
 

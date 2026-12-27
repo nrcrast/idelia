@@ -69,6 +69,9 @@ type Model struct {
 	// Flat leaves out the mark and expander columns, for a plain list
 	// whose rows the render function draws whole.
 	Flat bool
+
+	// IsChosen marks rows from outside, in addition to the list's own marks.
+	IsChosen func(Row) bool
 }
 
 // New returns an empty list that renders rows with render.
@@ -503,6 +506,7 @@ func (m Model) View(th theme.Theme, width int, focused bool) string {
 	end := min(m.offset+m.height, len(m.rows))
 	for i := m.offset; i < end; i++ {
 		r := m.rows[i]
+		r.Marked = r.Marked || m.IsChosen != nil && m.IsChosen(r)
 		mark := " "
 		if r.Marked {
 			mark = "*"
@@ -521,6 +525,9 @@ func (m Model) View(th theme.Theme, width int, focused bool) string {
 		}
 		r.Styled = !r.Marked && i != m.cursor
 		text := prefix + m.render(r, max(width-lipgloss.Width(prefix), 0))
+		if m.Flat && r.Marked { // in the first free cell
+			text = strings.Replace(text, " ", "*", 1)
+		}
 		text = lipgloss.NewStyle().MaxWidth(width).Render(text)
 		pad := strings.Repeat(" ", max(width-lipgloss.Width(text), 0))
 

@@ -88,6 +88,23 @@ have none.
 If you have the album in a folder and on the server, the server's copy is added.
 Music that is only in a folder can't be added.
 
+### Several at once
+
+| Key | |
+| --- | --- |
+| `m` | mark the album or track and go to the next row; on a marked one, unmark it |
+| `M` | mark everything in the list; if all of it is marked, unmark it |
+| `U` | take all marks away |
+
+Marked rows have a `*`, and the top line says how many there are. Marks stay when
+you go to another album, filter, search or change the screen, so you can collect
+from everywhere. `P` then adds everything marked to one playlist, in the order you
+marked it, and `a` and `A` add it to the queue. After that the marks are gone; if
+something fails, they stay.
+
+Marking an album marks its tracks. To leave some out, unmark them in its list of
+tracks.
+
 Playlists marked "read-only" are made by the server from rules, or belong to
 someone else. They can only be played.
 

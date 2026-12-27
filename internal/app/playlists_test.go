@@ -117,7 +117,7 @@ func TestPlaylists(t *testing.T) {
 	s.press("esc", "/", "n", "e", "a", "r", "enter", "P")
 	s.sees("That is only in a folder")
 	s.press("esc", "/", "a", "l", "b", "u", "m", "enter")
-	s.sees("Two")
+	s.sees("1 of 3 albums", " 2  Two")
 	s.press("right", "down", "P", "enter")
 	s.sees("Name of the new playlist")
 	s.press("z", "enter")
@@ -173,4 +173,66 @@ func TestLongPlaylist(t *testing.T) {
 	if f := s.now(); strings.Contains(f, "Track 1 ") && strings.Contains(f, "Track 2 ") {
 		t.Error("not shuffled")
 	}
+}
+
+// Albums and tracks are marked across lists and added together.
+func TestMarks(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	both := subsonictest.Album{ID: "b", Title: "Both", Artist: "Bee", Tracks: []string{"Shared"}}
+	srv := subsonictest.New(t, time.Minute, subsonictest.Album{ID: "a", Title: "Album", Artist: "Ann", Tracks: []string{"One", "Two", "Three"}}, both,
+		subsonictest.Album{ID: "c", Title: "Last", Artist: "Cat", Tracks: []string{"Four", "Five"}})
+	srv.SetPlaylists(subsonictest.Playlist{ID: "p", Name: "Mine"})
+	s := start(t, 140, 30, withServer(t, srv, folder(t, time.Minute, both, subsonictest.Album{Title: "Near", Artist: "Dan", Tracks: []string{"Here"}})))
+	s.sees("4 albums", "Three")
+
+	// Two tracks of the first album, then two albums, one of them a folder's.
+	s.press("right", "down", "m", "m")
+	s.sees("2 tracks marked", "*    2  Two", "P 2 marked to playlist")
+	s.press("left", "down", "m")
+	s.sees("1 album and 2 tracks marked", "*Bee")
+	s.press("G", "m")
+	s.sees("2 albums and 2 tracks marked")
+	s.press("P")
+	s.sees("Add 1 album and 2 tracks to", "Mine")
+	s.press("down", "enter")
+	has(t, srv, "p", "Mine", "a-2", "a-3", "b-1")
+	s.sees("1 only in a folder is left out", "1 album marked")
+	s.press("U")
+	s.loses("1 album marked")
+
+	// A whole album, without one track.
+	s.press("g", "m")
+	s.sees("1 album marked")
+	s.press("up")
+	s.sees("Three")
+	s.press("right", "g")
+	s.sees("*    1  One")
+	s.press("m")
+	s.sees("2 tracks marked")
+	s.press("M")
+	s.sees("3 tracks marked")
+	s.press("M")
+	s.loses(" marked")
+
+	// They stay while searching, and a failure loses none.
+	s.press("M", "5")
+	s.press("f", "i", "v", "e")
+	s.sees("1 result")
+	s.press("tab", "m")
+	s.sees("4 tracks marked")
+	s.press("a")
+	s.sees("4 tracks added to Up next")
+	s.loses(" marked")
+	s.press("m")
+	s.sees("1 track marked")
+	s.press("P", "enter")
+	s.sees("Name of the new playlist")
+	srv.SetDown(true)
+	s.press("z", "enter")
+	s.sees("That didn't work", "1 track marked")
+	srv.SetDown(false)
+	s.press("P", "enter", "z", "enter")
+	s.sees("z is on Far now, with Five")
+	has(t, srv, "new1", "z", "c-2")
 }

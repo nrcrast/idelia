@@ -103,6 +103,11 @@ func (a *App) under() any {
 	if !ok {
 		return nil
 	}
+	return dataOf(r)
+}
+
+// dataOf returns the album, artist, playlist or track of a row, or nil.
+func dataOf(r treelist.Row) any {
 	if h, ok := r.Data.(homeRow); ok {
 		if h.album.ID == "" {
 			return nil
@@ -379,6 +384,9 @@ func (a *App) add(next bool) tea.Cmd {
 	if next {
 		what = addNext
 	}
+	if len(a.marks.items) > 0 {
+		return a.queueMarks(what)
+	}
 	if a.onAlbums() && a.pane == paneAlbums {
 		return a.withAlbum(what)
 	}
@@ -592,6 +600,9 @@ var helpKeys = [][2]string{
 	{"→  ←", "to the tracks, and back (or tab)"},
 	{"S", "shuffle the album, artist or playlist; on Home, everything"},
 	{"P", "add to a playlist"},
+	{"m  M", "mark this one, all of the list; again: unmark"},
+	{"", "a, A and P then add everything marked"},
+	{"U", "take all marks away"},
 	{"c", "another copy of the album"},
 	{"o", "order of the albums"},
 	{"/", "filter; esc clears it"},
