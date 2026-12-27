@@ -142,9 +142,63 @@ to a minute, in the background.
 | `t` | settings: lately or in the past, famous or rare, genres to leave out, kinds of releases |
 | `r` | ask the services again now |
 
+A track of the week that is in a library already is marked, and Enter plays it.
+
 Changing the settings chooses this week's tracks anew. They count for `idelia suggest`
 as well. For another country's Qobuz, put for example `qobuz_store: gb-en` in the
 config file.
+
+### Music to try, apart from yours
+
+A library can be kept apart, for music you only want to try:
+
+```yaml
+libraries:
+  - name: Navidrome
+    folder: Main        # one of the libraries on the server
+    # type, url, user, salt and token as before
+  - name: To try
+    folder: New
+    apart: true
+    # the same type, url, user, salt and token
+```
+
+It isn't in lists with other music, on Home, in searches, or in what is shuffled, and
+its albums don't count as yours. `v` shows it by itself. If you like something there,
+`w` puts its album on the wishlist. `folder` names a library as the server's web page
+shows it; without it, all of them are read.
+
+### Handing suggestions over
+
+idelia can give the week's tracks and your wishlist to a program of yours, for example
+to note them down or to use them on another computer:
+
+```yaml
+suggestions:
+  hand_over: [ssh, my-server, my-script]
+```
+
+The command runs when something has changed, without a shell, and gets this on its
+input. Lists are always complete. If it fails or takes longer than 30 seconds, idelia
+says so and tries again later.
+
+```json
+{
+  "version": 1,
+  "week": "2026-12-21",
+  "tracks": [{"artist": "…", "title": "…", "album": "…", "year": 1996, "seconds": 262, "recording": "MusicBrainz ID"}],
+  "wishes": [{"artist": "…", "album": "…", "date": "2027-01-22"}],
+  "hidden": ["artist"],
+  "owned": [{"artist": "…", "title": "…", "album": "…"}]
+}
+```
+
+- **tracks:** without those you own by now, also on compilations.
+- **wishes:** `album` is missing if you want anything by the artist, `date` unless it
+  is a new release.
+- **hidden:** artists you aren't interested in, in lower case, without accents and
+  punctuation.
+- **owned:** tracks in a library kept apart whose album is in another one by now.
 
 ## Playlists
 
@@ -281,5 +335,5 @@ libraries that is for.
 | Where | What |
 | --- | --- |
 | `~/.config/idelia/config.yaml` | settings; gives access to your music |
-| `~/.local/state/idelia/` | the queue and your place in it, plays not yet counted, stations, weekly track lists, your wishlist and what you said about suggestions |
+| `~/.local/state/idelia/` | the queue and your place in it, plays not yet counted, stations, weekly track lists, your wishlist and what you said about suggestions, what was handed over last |
 | `~/.cache/idelia/` | what was read from folders; can be deleted |

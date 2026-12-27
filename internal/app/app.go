@@ -115,7 +115,11 @@ func open(l config.Library, cacheDir string) (music.Library, error) {
 	if l.Type == config.TypeFolder {
 		return local.New(l.Name, l.Path, cacheDir), nil
 	}
-	return subsonic.New(l.Name, l.URL, subsonic.Credentials{User: l.User, Salt: l.Salt, Token: l.Token})
+	c, err := subsonic.New(l.Name, l.URL, subsonic.Credentials{User: l.User, Salt: l.Salt, Token: l.Token})
+	if err != nil {
+		return nil, err
+	}
+	return c.In(l.Folder), nil
 }
 
 // New returns the program's model, and a function that ends the music.
@@ -169,6 +173,7 @@ func New(o Options) (*ui.App, func(), error) {
 		Reactions:     reactions,
 		SaveReactions: saveReactions,
 		OpenLink:      o.OpenLink,
+		HandOver:      handOver(filepath.Join(filepath.Dir(o.QueuePath), "handed.json")),
 		Similar:       similar,
 		Stations:      stations,
 		SaveStations:  saveStations,

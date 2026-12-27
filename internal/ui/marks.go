@@ -279,16 +279,16 @@ func (a *App) onServer(l music.Library, x any) func(context.Context) ([]music.Tr
 	switch x := x.(type) {
 	case music.Album:
 		for _, c := range x.Copies {
-			if c.Library == l.Name() {
+			if a.together(c.Library, l.Name()) {
 				return func(ctx context.Context) ([]music.Track, error) { return l.Tracks(ctx, c.ID) }
 			}
 		}
 	case music.Track:
-		if x.Library == l.Name() {
+		if a.together(x.Library, l.Name()) {
 			return func(context.Context) ([]music.Track, error) { return []music.Track{x}, nil }
 		}
 		for _, c := range a.twins[albumOf(x)] {
-			if c.Library == l.Name() {
+			if a.together(c.Library, l.Name()) {
 				return func(ctx context.Context) ([]music.Track, error) {
 					ts, err := l.Tracks(ctx, c.ID)
 					if err != nil {

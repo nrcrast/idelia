@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/nrcrast/idelia/internal/music"
@@ -56,6 +57,10 @@ type Client struct {
 	base string
 	cred Credentials
 	http *http.Client
+
+	folder string // the name of one of the server's libraries; empty for all
+	mu     sync.Mutex
+	id     string // the folder's, once known
 }
 
 var _ music.Library = (*Client)(nil)
@@ -68,6 +73,47 @@ func New(name, address string, cred Credentials) (*Client, error) {
 		return nil, err
 	}
 	return &Client{name: name, base: base, cred: cred, http: &http.Client{Timeout: timeout}}, nil
+}
+
+// In returns a client for only one of the server's libraries.
+func (c *Client) In(folder string) *Client {
+	return &Client{name: c.name, base: c.base, cred: c.cred, http: c.http, folder: folder}
+}
+
+// list is get for methods whose answers can be limited to one of the server's
+// libraries. A server ignores an ID that it doesn't have, so the name is
+// checked first.
+func (c *Client) list(ctx context.Context, method string, q url.Values) (response, error) {
+	if c.folder == "" {
+		return c.get(ctx, method, q)
+	}
+	c.mu.Lock()
+	id := c.id
+	c.mu.Unlock()
+	if id == "" {
+		r, err := c.get(ctx, "getMusicFolders", nil)
+		if err != nil {
+			return response{}, err
+		}
+		var names []string
+		for _, f := range r.Folders.Folder {
+			if f.Name == c.folder {
+				id = strings.Trim(string(f.ID), `"`)
+			}
+			names = append(names, music.Printable(f.Name))
+		}
+		if id == "" {
+			return response{}, fmt.Errorf("the server has no library %q for your user; it has: %s", c.folder, strings.Join(names, ", "))
+		}
+		c.mu.Lock()
+		c.id = id
+		c.mu.Unlock()
+	}
+	if q == nil {
+		q = url.Values{}
+	}
+	q.Set("musicFolderId", id)
+	return c.get(ctx, method, q)
 }
 
 // CleanAddress returns the server's base address for what a user may type:
@@ -141,7 +187,7 @@ func (c *Client) Local() bool { return false }
 func (c *Client) Albums(ctx context.Context, show func([]music.Album)) error {
 	var all []music.Album
 	for offset := 0; ; offset += pageSize {
-		r, err := c.get(ctx, "getAlbumList2", url.Values{
+		r, err := c.list(ctx, "getAlbumList2", url.Values{
 			"type": {"alphabeticalByArtist"}, "size": {strconv.Itoa(pageSize)}, "offset": {strconv.Itoa(offset)}})
 		if err != nil {
 			return err
@@ -165,7 +211,7 @@ func (c *Client) Albums(ctx context.Context, show func([]music.Album)) error {
 // guess at the date, but it is the server's order. Only the first page
 // matters: nobody looks further back.
 func (c *Client) changed(ctx context.Context, all []music.Album) ([]music.Album, bool) {
-	r, err := c.get(ctx, "getAlbumList2", url.Values{"type": {"newest"}, "size": {strconv.Itoa(pageSize)}, "offset": {"0"}})
+	r, err := c.list(ctx, "getAlbumList2", url.Values{"type": {"newest"}, "size": {strconv.Itoa(pageSize)}, "offset": {"0"}})
 	if err != nil {
 		return nil, false // the order by date is a little worse
 	}
@@ -197,13 +243,13 @@ func (c *Client) Tracks(ctx context.Context, albumID string) ([]music.Track, err
 
 // Search returns tracks that match a text.
 func (c *Client) Search(ctx context.Context, text string) ([]music.Track, error) {
-	r, err := c.get(ctx, "search3", url.Values{"query": {text}, "artistCount": {"0"}, "albumCount": {"0"}, "songCount": {"100"}})
+	r, err := c.list(ctx, "search3", url.Values{"query": {text}, "artistCount": {"0"}, "albumCount": {"0"}, "songCount": {"100"}})
 	return c.tracks(r.SearchResult.Song), err
 }
 
 // Random returns up to n tracks chosen by chance.
 func (c *Client) Random(ctx context.Context, n int) ([]music.Track, error) {
-	r, err := c.get(ctx, "getRandomSongs", url.Values{"size": {strconv.Itoa(min(n, pageSize))}})
+	r, err := c.list(ctx, "getRandomSongs", url.Values{"size": {strconv.Itoa(min(n, pageSize))}})
 	return c.tracks(r.Random.Song), err
 }
 
@@ -211,7 +257,7 @@ func (c *Client) Random(ctx context.Context, n int) ([]music.Track, error) {
 // music.Fold gives them. If several have the same, such as "R.E.M." and "REM",
 // it is the one with the most albums.
 func (c *Client) ArtistIDs(ctx context.Context) (map[string]string, error) {
-	r, err := c.get(ctx, "getArtists", nil)
+	r, err := c.list(ctx, "getArtists", nil)
 	if err != nil {
 		return nil, err
 	}
@@ -320,6 +366,12 @@ type (
 		Random   struct {
 			Song []songJSON `json:"song"`
 		} `json:"randomSongs"`
+		Folders struct {
+			Folder []struct {
+				ID   json.RawMessage `json:"id"` // a number, or a text
+				Name string          `json:"name"`
+			} `json:"musicFolder"`
+		} `json:"musicFolders"`
 		Artists struct {
 			Index []struct {
 				Artist []artistJSON `json:"artist"`

@@ -114,6 +114,11 @@ func (a *App) itemMenu() (name, kind string, items []menuItem) {
 			add("m", "mark")
 		}
 	}
+	want := func(x any) {
+		if _, ok := a.toTry(x); ok {
+			add("w", "want the whole album: on the wishlist, or off it")
+		}
+	}
 	album := func(t music.Track) {
 		if al, ok := a.albumWith(t); ok {
 			items = append(items, menuItem{label: "show its album, " + al.Title, run: func() tea.Cmd { return a.openArtist(music.ArtistID(al.Artist), al.ID) }})
@@ -136,6 +141,7 @@ func (a *App) itemMenu() (name, kind string, items []menuItem) {
 			add("right", "show it with the artist's other albums")
 		}
 		collect(x)
+		want(x)
 		if a.tab == tabHome { // S has everything there
 			items = append(items, menuItem{label: "shuffle this album", run: func() tea.Cmd { return a.fetch(x, shuffleIt) }})
 		} else {
@@ -150,7 +156,7 @@ func (a *App) itemMenu() (name, kind string, items []menuItem) {
 		}
 		return x.Title, "Album", items
 	case newRow:
-		add("enter", "open in Qobuz, or play if it is in your library now")
+		add("enter", "open in Qobuz, or play if it is there")
 		add("w", "on the wishlist, or off it")
 		if x.part != partWishes {
 			add("y", "I know "+x.artist+" already")
@@ -181,6 +187,7 @@ func (a *App) itemMenu() (name, kind string, items []menuItem) {
 		}
 		return x.Name, "Playlist", items
 	case music.Track:
+		defer want(x)
 		defer func() { items = append(items, menuItem{key: "R", label: "radio: music like " + a.artistOf(x)}) }()
 		switch {
 		case a.tab == tabQueue:

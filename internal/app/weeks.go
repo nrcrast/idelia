@@ -21,11 +21,7 @@ type week struct {
 	Tracks []suggest.Track
 }
 
-func monday(t time.Time) time.Time {
-	y, m, d := t.Date()
-	back := (int(t.Weekday()) + 6) % 7
-	return time.Date(y, m, d-back, 0, 0, 0, 0, time.UTC)
-}
+func monday(t time.Time) time.Time { return suggest.Monday(t) }
 
 // loadWeeks returns the lists that still matter, without a damaged file's.
 func loadWeeks(path string, now time.Time) ([]week, error) {

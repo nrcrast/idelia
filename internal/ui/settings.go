@@ -344,6 +344,9 @@ func (a *App) settingsView(w, h int) string {
 		default:
 			text += plural(len(sh.albums), "album")
 		}
+		if sh.cfg.Apart && s.remove != sh.name() {
+			text += ", kept apart"
+		}
 		if s.row == i+rowLibraries {
 			selected = len(lines)
 		}

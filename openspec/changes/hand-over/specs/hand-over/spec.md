@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Hand suggestions over
-If the config names a command, idelia SHALL run it when the week's list, the wishlist or the hidden artists have changed, and write all of them to its input as JSON. It SHALL NOT use a shell. Without a command, nothing SHALL be run. If a hub is used, only the hub SHALL run its command.
+If the config names a command, idelia SHALL run it when the week's list, the wishlist or the hidden artists have changed, and write all of them to its input as JSON. It SHALL NOT use a shell. Without a command, nothing SHALL be run.
 
 #### Scenario: A wish
 - **WHEN** the user puts an album on the wishlist
@@ -11,12 +11,8 @@ If the config names a command, idelia SHALL run it when the week's list, the wis
 - **WHEN** the user marks five suggestions in a row
 - **THEN** the command is run once with all of them
 
-#### Scenario: With a hub
-- **WHEN** a computer that uses a hub has a command in its own config as well
-- **THEN** that command isn't run, and idelia says so in the settings
-
 ### Requirement: Nothing that is owned
-Tracks and albums that are in a library not kept apart SHALL be left out of what is handed over, checked anew each time, with tracks on compilations. Tracks that are in a library kept apart and in another one SHALL be named as owned. If a library can't be read, nothing SHALL be handed over until it can.
+Tracks and albums that are in a library not kept apart SHALL be left out of what is handed over, checked anew each time, with tracks on compilations. Tracks in a library kept apart whose album is in another one SHALL be named as owned. If a library can't be read, nothing SHALL be handed over until it can.
 
 #### Scenario: Added since Monday
 - **WHEN** the user adds an album to their library after the week's list was made

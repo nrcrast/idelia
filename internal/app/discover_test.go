@@ -63,7 +63,7 @@ func (z *services) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case p == "/1/metadata/recording/":
 		out := m{}
 		for i := range 6 {
-			out[fmt.Sprintf("n%d-hit", i)] = m{"recording": m{"name": fmt.Sprint("Hit ", i), "first_release_date": "1990-01-01"}, "release": m{"name": fmt.Sprint("Debut ", i), "year": 1990}}
+			out[fmt.Sprintf("n%d-hit", i)] = m{"recording": m{"name": fmt.Sprint("Hit ", i), "first_release_date": "1990-01-01", "length": 200400}, "release": m{"name": fmt.Sprint("Debut ", i), "year": 1990}}
 		}
 		v = out
 	case p == "/1/explore/fresh-releases/":

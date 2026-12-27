@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -27,11 +28,14 @@ type scannedMsg struct {
 func (a *App) scan() tea.Cmd {
 	var cmds []tea.Cmd
 	var names []string
-	for _, sh := range a.view() {
+	for i, sh := range a.view() {
 		l, ok := sh.lib.(scanner)
 		if !ok {
 			cmds = append(cmds, a.again(sh))
 			continue
+		}
+		if slices.ContainsFunc(a.view()[:i], func(x *shelf) bool { return a.home(x) == a.home(sh) }) {
+			continue // the server is already asked, and tells when it is done
 		}
 		names = append(names, sh.name())
 		if sh.scanning {

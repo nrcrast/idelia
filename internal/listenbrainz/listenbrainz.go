@@ -247,6 +247,7 @@ type Track struct {
 	ID, Title, Album string
 	Year             int // the earliest known; 0 when unknown
 	Plays            int // by everybody on ListenBrainz
+	Seconds          int `json:",omitempty"` // 0 when unknown
 }
 
 // Tracks returns some of the most played tracks of an artist, the most
@@ -281,6 +282,7 @@ func (c *Client) Tracks(ctx context.Context, artistID string) ([]Track, error) {
 		Recording struct {
 			Name  string `json:"name"`
 			First string `json:"first_release_date"` // 1970, or with month and day
+			MS    int    `json:"length"`
 		} `json:"recording"`
 		Release struct {
 			Name string `json:"name"`
@@ -299,7 +301,7 @@ func (c *Client) Tracks(ctx context.Context, artistID string) ([]Track, error) {
 				year = y
 			}
 			out = append(out, Track{ID: s.ID, Title: music.Printable(a.Recording.Name), Album: music.Printable(a.Release.Name),
-				Year: year, Plays: s.Plays})
+				Year: year, Plays: s.Plays, Seconds: (max(a.Recording.MS, 0) + 500) / 1000})
 		}
 	}
 	return out, nil

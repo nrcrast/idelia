@@ -125,7 +125,7 @@ func (a *App) playlist(key string) (music.Playlist, bool) {
 // loadPlaylists reads the names of the playlists again.
 func (a *App) loadPlaylists(libraries ...string) tea.Cmd {
 	var cmds []tea.Cmd
-	for _, name := range libraries {
+	for _, name := range a.homes(libraries) {
 		l := a.keeper(name)
 		if l == nil {
 			continue
@@ -277,7 +277,7 @@ func (a *App) showPlaylists() {
 		a.plTracks.SetGroups(gs)
 		return
 	}
-	for _, name := range a.viewNames() {
+	for _, name := range a.homes(a.viewNames()) {
 		for _, p := range a.pl.lists[name] {
 			if music.Matches(words, p.Name) {
 				gs = append(gs, treelist.Group{ID: playlistKey(p), Data: p})
@@ -636,7 +636,7 @@ func (a *App) addToPlaylist() tea.Cmd {
 	pk := &picker{items: items}
 	for _, sh := range a.shelves { // the server that has most of it
 		l := a.keeper(sh.name())
-		if l == nil {
+		if l == nil || a.home(sh) != sh {
 			continue
 		}
 		var from []any
@@ -755,7 +755,7 @@ func (a *App) newPlaylist(pk *picker) tea.Cmd {
 	if pk != nil {
 		library = pk.library
 	} else {
-		for _, name := range a.viewNames() {
+		for _, name := range a.homes(a.viewNames()) {
 			if a.keeper(name) != nil {
 				library = name
 				break
@@ -849,7 +849,7 @@ func (a *App) playlistsView(w, h int) string {
 	iw, ih := panel.Inner(w, h)
 	waiting, keepers := false, 0
 	var failed error
-	for _, name := range a.viewNames() {
+	for _, name := range a.homes(a.viewNames()) {
 		if a.keeper(name) != nil {
 			keepers++
 		}

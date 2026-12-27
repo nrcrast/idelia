@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -288,5 +289,38 @@ func TestArtistsOfTheSameName(t *testing.T) {
 	c, _ := client(t, s.URL, subsonictest.Password)
 	if ids, err := c.ArtistIDs(ctx); err != nil || ids["rem"] != "ar-R.E.M." {
 		t.Errorf("%v %v", ids, err)
+	}
+}
+
+func TestOneFolder(t *testing.T) {
+	srv := subsonictest.New(t, time.Second,
+		subsonictest.Album{ID: "a", Title: "Kept", Artist: "Aaa", Tracks: []string{"Song"}},
+		subsonictest.Album{ID: "b", Title: "Tried", Artist: "Bbb", Tracks: []string{"Song"}, Folder: "New"})
+	c, err := subsonic.New("Home", srv.URL, subsonic.NewCredentials(subsonictest.User, subsonictest.Password))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	for folder, want := range map[string][]string{"": {"Kept", "Tried"}, "Main": {"Kept"}, "New": {"Tried"}} {
+		c := c.In(folder)
+		var got []string
+		if err := c.Albums(ctx, func(as []music.Album) {
+			got = nil
+			for _, a := range as {
+				got = append(got, a.Title)
+			}
+		}); err != nil || !slices.Equal(got, want) {
+			t.Errorf("%q has %v, %v", folder, got, err)
+		}
+		found, err1 := c.Search(ctx, "song")
+		drawn, err2 := c.Random(ctx, 9)
+		ids, err3 := c.ArtistIDs(ctx)
+		if err := errors.Join(err1, err2, err3); err != nil || len(found) != len(want) || len(drawn) != len(want) || len(ids) != len(want) {
+			t.Errorf("%q: found %v, drew %v, artists %v, %v", folder, found, drawn, ids, err)
+		}
+	}
+	err = c.In("Nwe").Albums(ctx, func([]music.Album) { t.Error("shows albums of other libraries") })
+	if err == nil || !strings.Contains(err.Error(), `"Nwe"`) || !strings.Contains(err.Error(), "Main, New") {
+		t.Errorf("a wrong name: %v", err)
 	}
 }

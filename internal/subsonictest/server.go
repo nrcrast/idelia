@@ -37,6 +37,8 @@ type Album struct {
 	Changed           time.Time // default: Created
 	Plays             int
 	Played            time.Time
+	Folder            string // the library it is in; default "Main"
+	By                string // its tracks' artist; default Artist
 }
 
 // Server is a fake server.
@@ -146,6 +148,28 @@ func (s *Server) Hold(albumID string) (release func()) {
 // HoldLists makes lists of albums arrive only once release is called.
 func (s *Server) HoldLists() (release func()) { return s.Hold("") }
 
+// folders returns the names of the server's libraries; their IDs count from 1.
+func (s *Server) folders() []string {
+	out := []string{"Main"}
+	for _, a := range s.albums {
+		if a.Folder != "" && !slices.Contains(out, a.Folder) {
+			out = append(out, a.Folder)
+		}
+	}
+	return out
+}
+
+// in returns the albums in the library that a request asks for. Like
+// Navidrome, it ignores one that doesn't exist.
+func (s *Server) in(id string) []Album {
+	names := s.folders()
+	n, err := strconv.Atoi(id)
+	if err != nil || n < 1 || n > len(names) {
+		return slices.Clone(s.albums)
+	}
+	return slices.DeleteFunc(slices.Clone(s.albums), func(a Album) bool { return a.Folder != names[n-1] && (a.Folder != "" || n > 1) })
+}
+
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	hold := s.held[r.URL.Query().Get("id")] // requests for lists have none
@@ -189,7 +213,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	case "/rest/getAlbumList2.view":
 		size, _ := strconv.Atoi(q.Get("size"))
 		offset, _ := strconv.Atoi(q.Get("offset"))
-		as := slices.Clone(s.albums)
+		as := s.in(q.Get("musicFolderId"))
 		if q.Get("type") == "newest" { // like Navidrome with RecentlyAddedByModTime
 			when := func(a Album) time.Time {
 				if a.Changed.IsZero() {
@@ -209,10 +233,16 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		answer(w, "failed", map[string]any{"error": map[string]any{"code": 70, "message": "Album not found"}})
+	case "/rest/getMusicFolders.view":
+		var fs []any
+		for i, n := range s.folders() {
+			fs = append(fs, map[string]any{"id": i + 1, "name": n})
+		}
+		answer(w, "ok", map[string]any{"musicFolders": map[string]any{"musicFolder": fs}})
 	case "/rest/getArtists.view":
 		n := map[string]int{}
 		var names []string
-		for _, a := range s.albums {
+		for _, a := range s.in(q.Get("musicFolderId")) {
 			if n[a.Artist]++; n[a.Artist] == 1 {
 				names = append(names, a.Artist)
 			}
@@ -230,7 +260,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		answer(w, "ok", map[string]any{"artistInfo2": map[string]any{"similarArtist": as, "musicBrainzId": "mb-" + strings.TrimPrefix(q.Get("id"), "ar-")}})
 	case "/rest/getRandomSongs.view":
 		songs := []map[string]any{}
-		for _, a := range s.albums {
+		for _, a := range s.in(q.Get("musicFolderId")) {
 			songs = append(songs, s.songs(a)...)
 		}
 		rand.Shuffle(len(songs), func(i, j int) { songs[i], songs[j] = songs[j], songs[i] })
@@ -254,7 +284,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		answer(w, "ok", map[string]any{"scanStatus": map[string]any{"scanning": s.scan == 1 || s.scan == 2, "lastScan": fmt.Sprint("scan ", s.scans)}})
 	case "/rest/search3.view":
 		songs := []map[string]any{}
-		for _, a := range s.albums {
+		for _, a := range s.in(q.Get("musicFolderId")) {
 			for _, x := range s.songs(a) {
 				// Like Navidrome: every word is somewhere in the names.
 				text, found := strings.ToLower(fmt.Sprint(x["title"], " ", x["artist"], " ", x["album"])), true
@@ -335,8 +365,12 @@ func (s *Server) songs(a Album) []map[string]any {
 	if suffix == "" {
 		suffix = "mp3"
 	}
+	by := a.By
+	if by == "" {
+		by = a.Artist
+	}
 	for i, t := range a.Tracks {
-		out = append(out, map[string]any{"id": fmt.Sprintf("%s-%d", a.ID, i+1), "title": t, "artist": a.Artist, "album": a.Title, "albumId": a.ID,
+		out = append(out, map[string]any{"id": fmt.Sprintf("%s-%d", a.ID, i+1), "title": t, "artist": by, "album": a.Title, "albumId": a.ID,
 			"track": i + 1, "discNumber": 1, "suffix": suffix, "bitRate": 256, "duration": int(s.length.Seconds())})
 	}
 	return out

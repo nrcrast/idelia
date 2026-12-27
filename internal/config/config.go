@@ -26,6 +26,9 @@ type Suggestions struct {
 	OnlyOut   bool     `yaml:"only_out,omitempty"`
 	OnlyLiked bool     `yaml:"only_liked,omitempty"`
 	Singles   bool     `yaml:"singles,omitempty"`
+	// HandOver is a command with its arguments that gets the week's tracks and
+	// the wishlist on its input, as JSON.
+	HandOver []string `yaml:"hand_over,omitempty,flow"`
 }
 
 // Library is one place with music.
@@ -38,9 +41,15 @@ type Library struct {
 	User  string `yaml:"user,omitempty"`
 	Salt  string `yaml:"salt,omitempty"`
 	Token string `yaml:"token,omitempty"`
+	// Folder is the name of one of the server's own libraries; empty for all.
+	Folder string `yaml:"folder,omitempty"`
 
 	// For TypeFolder.
 	Path string `yaml:"path,omitempty"`
+
+	// Apart keeps the library out of everything mixed. What is in it is to be
+	// tried, and doesn't count as owned.
+	Apart bool `yaml:"apart,omitempty"`
 }
 
 // Config is the config file.

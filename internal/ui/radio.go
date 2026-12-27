@@ -150,7 +150,7 @@ func (a *App) drawStation(from []string, of music.Station, n int, first bool, ha
 		if slices.Contains(from, sh.name()) {
 			lists = append(lists, music.List{Library: sh.name(), Albums: sh.albums})
 		}
-		if k, ok := sh.lib.(knower); ok {
+		if k, ok := sh.lib.(knower); ok && (slices.Contains(from, sh.name()) || slices.Contains(a.mixed(), sh)) {
 			servers = append(servers, k)
 		}
 	}

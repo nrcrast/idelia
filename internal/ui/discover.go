@@ -63,7 +63,8 @@ type newRow struct {
 	wish                suggest.Wish
 	release             string // its ID, for a new release
 	because             []suggest.Reason
-	about               [][2]string // more to tell
+	about               [][2]string  // more to tell
+	track               *music.Track // where it is, if it is there
 }
 
 func (a *App) canDiscover() bool { return a.o.Discover != nil && a.o.Config.ListenBrainz != "" }
@@ -78,7 +79,7 @@ func (a *App) discover(again bool) tea.Cmd {
 		return nil
 	}
 	q := Question{Config: a.o.Config, Whole: true, Reactions: a.o.Reactions, Again: again}
-	for _, sh := range a.shelves {
+	for _, sh := range a.mixed() {
 		if sh.loading {
 			return nil // comes back when it is done
 		}
@@ -108,12 +109,12 @@ func (a *App) discoverLater() tea.Cmd {
 // settled follows up when albums were read: with wishes that came true, and
 // the lists of new music.
 func (a *App) settled() tea.Cmd {
-	for _, sh := range a.shelves {
+	for _, sh := range a.mixed() {
 		if sh.loading || sh.err != nil {
 			return a.discoverLater() // from what is known
 		}
 	}
-	return tea.Batch(a.granted(), a.discoverLater())
+	return tea.Batch(a.granted(), a.discoverLater(), a.look())
 }
 
 func (a *App) gotLists(m listsMsg) tea.Cmd {
@@ -130,10 +131,11 @@ func (a *App) gotLists(m listsMsg) tea.Cmd {
 		a.disc.again = false
 		return a.discover(false)
 	}
+	cmd := a.look()
 	if a.tab == tabNew && m.err == nil && m.lists.Note != "" {
-		return a.say(m.lists.Note, true)
+		cmd = tea.Batch(cmd, a.say(m.lists.Note, true))
 	}
-	return nil
+	return cmd
 }
 
 // newRows returns everything new, by part.
@@ -167,7 +169,13 @@ func (a *App) newRows() []newRow {
 			}
 			x.about = append(x.about, [2]string{"Album", on})
 		}
-		if a.disc.owned.Album(t.Artist, t.Album) {
+		if at, ok := a.looked.found[t.ID]; ok {
+			x.track = &at
+			x.note = "to try, in " + at.Library + " · " + x.note
+			if !a.isApart(at.Library) {
+				x.note = "in your library"
+			}
+		} else if a.disc.owned.Album(t.Artist, t.Album) {
 			x.note = "in your library now"
 		}
 		add(x)
@@ -340,7 +348,7 @@ func (a *App) react(r suggest.Reactions, text string) tea.Cmd {
 			return a.say("That can't be saved: "+err.Error(), true)
 		}
 	}
-	return a.say(text, false)
+	return tea.Batch(a.say(text, false), a.handLater())
 }
 
 // wishFor puts something on the wishlist, or takes it off.
@@ -350,7 +358,12 @@ func (a *App) wishFor(x newRow) tea.Cmd {
 	if x.wish.Title != "" || x.wish.Album != "" {
 		what += " – " + x.title
 	}
-	if i := slices.IndexFunc(r.Wishes, func(w suggest.Wish) bool { return same(w, x.wish) }); i >= 0 {
+	if i := slices.IndexFunc(r.Wishes, func(w suggest.Wish) bool {
+		if x.wish.Title == "" && x.wish.Album != "" {
+			w.Title = "" // a wish for a track is for its album
+		}
+		return same(w, x.wish)
+	}); i >= 0 {
 		r.Wishes = slices.Delete(slices.Clone(r.Wishes), i, i+1)
 		return a.react(r, what+" is off your wishlist")
 	}
@@ -414,6 +427,9 @@ func (a *App) link(w suggest.Wish) string {
 
 // openNew plays it if it is in the library, or else shows it in the browser.
 func (a *App) openNew(x newRow) tea.Cmd {
+	if x.track != nil {
+		return a.playFound(*x.track)
+	}
 	if x.wish.Album != "" && a.disc.owned.Album(x.wish.Artist, x.wish.Album) {
 		for _, al := range a.albums {
 			if music.Fold(al.Artist) == music.Fold(x.wish.Artist) && music.Fold(al.Title) == music.Fold(x.wish.Album) {

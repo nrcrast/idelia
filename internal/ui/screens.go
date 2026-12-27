@@ -615,7 +615,7 @@ var helpKeys = [][2]string{
 	{"R", "radio: music like it, without an end"},
 	{"N", "new station: a genre and years (on Home)"},
 	{"x", "remove a station (on Home)"},
-	{"w", "new music: on the wishlist, or off it"},
+	{"w", "new music, and music to try: album on the wishlist, or off it"},
 	{"y", "new music: I know that artist already"},
 	{"x", "new music: not interested"},
 	{"i", "new music: why it is suggested"},

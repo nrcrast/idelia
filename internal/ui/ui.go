@@ -90,6 +90,8 @@ type Options struct {
 	SaveReactions func(suggest.Reactions) error
 	// OpenLink shows a page in the browser.
 	OpenLink func(string) error
+	// HandOver gives a message to a command, unless it had the same before.
+	HandOver func(ctx context.Context, command []string, m suggest.Message) error
 	// CheckEvery is how often servers are asked for changes; default a minute.
 	CheckEvery time.Duration
 	// Static stops cursors blinking, for tests.
@@ -209,6 +211,9 @@ type App struct {
 	picks        picks
 	station      station // that plays
 	disc         discovery
+	looked       looked
+	handing      handing
+	apart        map[music.Copy]music.Album // of libraries kept apart
 	newList      treelist.Model
 	dropping     music.Station       // to remove when x is pressed again
 	genres       map[string][]string // of the albums shown; nil until needed
@@ -406,7 +411,13 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case mixMsg:
 		return a, a.gotMix(msg)
 	case checkMsg:
-		return a, tea.Batch(a.check(), a.checkLater(), a.discoverLater())
+		return a, tea.Batch(a.check(), a.checkLater(), a.discoverLater(), a.handAgain())
+	case lookedMsg:
+		return a, a.gotLook(msg)
+	case handMsg:
+		return a, a.hand(msg)
+	case handedMsg:
+		return a, a.handed(msg)
 	case checkedScanMsg:
 		return a, a.checked(msg)
 	case scannedMsg:
@@ -542,26 +553,20 @@ func (a *App) gotAlbums(m albumsMsg) tea.Cmd {
 	return tea.Batch(cmd, a.moved(), a.settled())
 }
 
-// view returns the shelves shown.
+// view returns the shelves shown: one, or those that are mixed.
 func (a *App) view() []*shelf {
 	for _, sh := range a.shelves {
 		if sh.name() == a.o.Config.View {
 			return []*shelf{sh}
 		}
 	}
-	return a.shelves
+	return a.mixed()
 }
 
 // changeView shows the next library, or all of them.
 func (a *App) changeView(by int) tea.Cmd {
-	names := []string{""}
-	at := 0
-	for i, sh := range a.shelves {
-		names = append(names, sh.name())
-		if sh.name() == a.o.Config.View {
-			at = i + 1
-		}
-	}
+	names := a.views()
+	at := max(slices.Index(names, a.o.Config.View), 0)
 	c := a.o.Config
 	c.View = names[(at+by+len(names))%len(names)]
 	_, cmd := a.save(c)
@@ -601,7 +606,12 @@ func (a *App) arrange() {
 		all = music.Merge(lists...)
 	}
 	a.twins = music.Twins(all, a.libraries())
-	a.disc.owned = suggest.NewOwned(all)
+	var own []music.Album
+	for _, sh := range a.mixed() {
+		own = append(own, sh.albums...)
+	}
+	a.disc.owned = suggest.NewOwned(own)
+	a.noteApart()
 	a.showNew()
 	a.refilter()
 	a.showFound()
@@ -1185,6 +1195,9 @@ func (a *App) actions() []actionbar.Action {
 			acts = append(acts, act(x[0], x[1], func() tea.Cmd { _, cmd := a.playlistKeyPress(x[0]); return cmd }))
 		}
 	}
+	if x, ok := a.toTry(a.underCursor()); ok {
+		acts = append(acts, act("w", "want the album", func() tea.Cmd { return a.wishFor(x) }))
+	}
 	if a.tab == tabQueue {
 		run := func(k string) func() tea.Cmd { return func() tea.Cmd { _, cmd := a.queueKey(k); return cmd } }
 		if a.queueList.Len() > 0 {
@@ -1348,7 +1361,7 @@ func (a *App) header() string {
 		text := a.fg(a.theme.Marked).Render("* " + describe(a.marks.items) + " marked")
 		names, few = append(names, text), append(few, text)
 	}
-	if len(a.shelves) > 1 {
+	if len(a.mixed()) > 1 {
 		name("All", len(shown) > 1, false)
 	}
 	for _, sh := range a.shelves {

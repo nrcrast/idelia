@@ -47,6 +47,13 @@ When a computer uses a hub for the first time, its wishes, reactions and station
 - **WHEN** the hub can't read what is owned
 - **THEN** no list is made that suggests owned music, and the next run tries again
 
+### Requirement: The hub hands over
+If a hub is used, only the hub SHALL run its command for handing suggestions over.
+
+#### Scenario: With a hub
+- **WHEN** a computer that uses a hub has a command in its own config as well
+- **THEN** that command isn't run, and idelia says so in the settings
+
 ### Requirement: Nothing listens
 The hub SHALL only work when started, SHALL NOT open a network port, and SHALL NOT show logins in output or errors.
 

@@ -210,7 +210,7 @@ func (o SuggestOptions) data(ctx context.Context, c config.Config, user string, 
 	return o.answers(ctx, c, user, again, func() (suggest.Sources, bool, error) {
 		from := suggest.Sources{ListenBrainz: o.ListenBrainz, User: user, Now: o.Now}
 		whole, read := true, 0
-		for _, l := range c.Libraries {
+		for _, l := range mixed(c.Libraries) {
 			lib, err := open(l, o.CacheDir)
 			if err == nil {
 				var as []music.Album
@@ -238,13 +238,24 @@ func (o SuggestOptions) data(ctx context.Context, c config.Config, user string, 
 	})
 }
 
+// mixed leaves out libraries kept apart, unless there are no others.
+func mixed(ls []config.Library) []config.Library {
+	if m := slices.DeleteFunc(slices.Clone(ls), func(l config.Library) bool { return l.Apart }); len(m) > 0 {
+		return m
+	}
+	return ls
+}
+
 // answers returns the services' answers of the last day, or asks again with
 // what sources returns, and whether that is everything.
 func (o *SuggestOptions) answers(ctx context.Context, c config.Config, user string, again bool, sources func() (suggest.Sources, bool, error)) (suggest.Data, error) {
 	path := filepath.Join(o.CacheDir, "suggest.json")
 	what := []string{user}
-	for _, l := range c.Libraries {
+	for _, l := range mixed(c.Libraries) {
 		what = append(what, l.Type, l.URL, l.User, l.Path)
+		if l.Folder != "" {
+			what = append(what, l.Folder)
+		}
 	}
 	k := kept{}
 	b, err := os.ReadFile(path)

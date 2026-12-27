@@ -32,7 +32,7 @@ suggestions:
 }
 ```
 
-`hidden` has the artists the user isn't interested in, in lower case without accents and punctuation. Those they know already aren't in it. `owned` has tracks that are in a library kept apart and in another one as well.
+`hidden` has the artists the user isn't interested in, in lower case without accents and punctuation. Those they know already aren't in it. `owned` has tracks in a library kept apart whose album is in another one.
 
 ## Risks
 
