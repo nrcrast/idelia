@@ -6,6 +6,8 @@ each library by itself, or all of them as one.
 
 It is at an early stage.
 
+How it is built, with diagrams: [cra.st/idelia](https://cra.st/idelia/).
+
 ## Install
 
 idelia runs on Linux and macOS, and needs [mpv](https://mpv.io) to play.
