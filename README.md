@@ -39,6 +39,7 @@ The settings (`s`) say which copy plays:
     idelia suggest               # artists you may like and don't have
     idelia suggest --new         # new releases by artists you like, and similar ones
     idelia suggest --tracks      # 25 tracks for this week, by artists you don't know
+    idelia suggest --tracks --last-week   # last week's again
 
 This needs an account at [ListenBrainz](https://listenbrainz.org) that your plays
 go to; Navidrome can send them there. No token is needed. ListenBrainz learns the
@@ -51,17 +52,9 @@ lists the rest. [How it works](https://cra.st/idelia/recommendations).
 
 ## Keys
 
-| Key | |
-| --- | --- |
-| Enter | play the album, or the album from this track |
-| → ← | to the tracks and back |
-| Space, n, p | pause, next, previous |
-| v | show the next library, or all |
-| c | another copy of the album |
-| / | filter the albums |
-| s | settings; add and remove libraries |
-| r | reload |
-| q | quit |
+Enter plays, Space pauses, `a` adds to the queue, `/` filters, `1` to `4` change
+the screen, and `?` shows all keys. [Using idelia](https://cra.st/idelia/usage)
+explains the rest.
 
 ## Licence
 

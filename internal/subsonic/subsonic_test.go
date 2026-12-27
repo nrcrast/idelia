@@ -57,7 +57,7 @@ func TestAlbumsInPages(t *testing.T) {
 	if err := c.Albums(ctx, func(p []music.Album) { sizes = append(sizes, len(p)); got = p }); err != nil {
 		t.Fatal(err)
 	}
-	if fmt.Sprint(sizes) != "[500 1000 1203]" {
+	if fmt.Sprint(sizes) != "[500 1000 1203 1203]" {
 		t.Errorf("shown %v", sizes)
 	}
 	if want := (music.Album{ID: "1202", Title: "Album[2J 1202", Artist: "A", Year: 1999, Tracks: 2, Length: 4 * time.Second}); !reflect.DeepEqual(got[1202], want) {
@@ -88,7 +88,7 @@ func TestTracksAndSearch(t *testing.T) {
 func TestReportPlays(t *testing.T) {
 	s := subsonictest.New(t, time.Second)
 	c, _ := client(t, s.URL, subsonictest.Password)
-	if err := errors.Join(c.Playing(ctx, "a-1"), c.Played(ctx, "a-1")); err != nil {
+	if err := errors.Join(c.Playing(ctx, "a-1"), c.Played(ctx, "a-1", time.UnixMilli(1700000000123))); err != nil {
 		t.Fatal(err)
 	}
 	for i, want := range []string{"false", "true"} {
@@ -170,5 +170,50 @@ func TestExposed(t *testing.T) {
 		if got := subsonic.Exposed(in); got != want {
 			t.Errorf("%s: %v", in, got)
 		}
+	}
+}
+
+func TestLastPlayedAndCheck(t *testing.T) {
+	s := subsonictest.New(t, time.Second)
+	c, _ := client(t, s.URL, subsonictest.Password)
+	at := time.UnixMilli(1700000000123)
+	if err := c.Played(ctx, "a-1", at); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := c.LastPlayed(ctx, "a-1"); err != nil || !got.Equal(at) {
+		t.Errorf("last played %s %v", got, err)
+	}
+	if err := c.Check(ctx); err != nil {
+		t.Error(err)
+	}
+	wrong, _ := client(t, s.URL, "wrong")
+	if err := wrong.Check(ctx); !errors.Is(err, music.ErrRefused) {
+		t.Errorf("wrong password: %v", err)
+	}
+	s.SetDown(true)
+	if err := c.Check(ctx); !errors.Is(err, music.ErrUnreachable) {
+		t.Errorf("down: %v", err)
+	}
+}
+
+// An album whose files were replaced is where the server's list has it.
+func TestChanged(t *testing.T) {
+	day := func(d int) time.Time { return time.Date(2026, 12, d, 12, 0, 0, 0, time.UTC) }
+	s := subsonictest.New(t, time.Second,
+		subsonictest.Album{ID: "old", Title: "Old", Created: day(1)},
+		subsonictest.Album{ID: "better", Title: "Better", Created: day(2), Changed: day(20)},
+		subsonictest.Album{ID: "retagged", Title: "Retagged", Created: day(3), Changed: day(19)},
+		subsonictest.Album{ID: "new", Title: "New", Created: day(18)})
+	c, _ := client(t, s.URL, subsonictest.Password)
+	var as []music.Album
+	if err := c.Albums(ctx, func(x []music.Album) { as = x }); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, a := range music.Sort(music.Merge(music.List{Library: "s", Albums: as}, music.List{Library: "f", Albums: []music.Album{{ID: "f", Title: "Folder", Added: day(10)}}}), music.ByChanged) {
+		got = append(got, a.Title)
+	}
+	if want := "[Better Retagged New Folder Old]"; fmt.Sprint(got) != want {
+		t.Errorf("%v, want %s", got, want)
 	}
 }

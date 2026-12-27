@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -101,7 +102,7 @@ func Check(ctx context.Context, dir string) (string, error) {
 		return "", err
 	}
 	found := errors.New("found")
-	err = walk(ctx, dir, func(string, fs.DirEntry) error { return found })
+	err = walk(ctx, dir, func(string, fs.DirEntry) error { return found }, func(string) {})
 	switch {
 	case errors.Is(err, found):
 		return dir, nil
@@ -127,8 +128,8 @@ func isDir(dir string) error {
 
 // walk calls f with the path below dir of every music file. Hidden folders,
 // the ones a NAS makes for itself, and folders that can't be read are left
-// out.
-func walk(ctx context.Context, dir string, f func(rel string, d fs.DirEntry) error) error {
+// out; lost is called with the path of each that can't be read.
+func walk(ctx context.Context, dir string, f func(rel string, d fs.DirEntry) error, lost func(rel string)) error {
 	root, err := filepath.EvalSymlinks(dir)
 	if err != nil {
 		return err
@@ -140,6 +141,9 @@ func walk(ctx context.Context, dir string, f func(rel string, d fs.DirEntry) err
 		if err != nil {
 			if path == root {
 				return err
+			}
+			if rel, err := filepath.Rel(root, path); err == nil {
+				lost(rel)
 			}
 			return nil
 		}
@@ -202,10 +206,41 @@ func (l *Library) Source(t music.Track) (string, error) {
 		return "", errors.New("that file isn't in the folder")
 	}
 	path := filepath.Join(l.dir, t.ID)
-	if _, err := os.Stat(path); err != nil {
+	switch _, err := os.Stat(path); {
+	case errors.Is(err, fs.ErrNotExist):
+		if err := l.Check(context.Background()); err != nil {
+			return "", err
+		}
 		return "", errors.New("the file is gone")
+	case errors.Is(err, fs.ErrPermission):
+		return "", errors.New("the file can't be opened: permission denied")
+	case err != nil:
+		return "", music.Unreachable("the folder can't be read")
 	}
 	return path, nil
+}
+
+// errEmpty is about a folder that had music. An unmounted drive leaves an
+// empty one behind.
+var errEmpty = music.Unreachable("the folder is empty; is its drive connected?")
+
+// Check returns why the folder can't be used, or nil.
+func (l *Library) Check(context.Context) error {
+	if err := isDir(l.dir); err != nil {
+		return music.Unreachable(err.Error())
+	}
+	d, err := os.Open(l.dir)
+	if err != nil {
+		return music.Unreachable("the folder can't be read")
+	}
+	defer d.Close()
+	switch _, err := d.Readdirnames(1); {
+	case errors.Is(err, io.EOF):
+		return errEmpty
+	case err != nil:
+		return music.Unreachable("the folder can't be read")
+	}
+	return nil
 }
 
 // Albums shows what is known from last time at once, then reads the files
@@ -222,6 +257,7 @@ func (l *Library) Albums(ctx context.Context, show func([]music.Album)) error {
 	show(l.group())
 
 	seen := map[string]bool{}
+	var unread []string // folders and files that are there but can't be read
 	type job struct {
 		rel string
 		file
@@ -229,6 +265,9 @@ func (l *Library) Albums(ctx context.Context, show func([]music.Album)) error {
 	var jobs []job
 	err := walk(ctx, l.dir, func(rel string, d fs.DirEntry) error {
 		i, err := os.Stat(filepath.Join(l.dir, rel)) // d may be a link
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			unread = append(unread, rel)
+		}
 		if err != nil || !i.Mode().IsRegular() {
 			return nil
 		}
@@ -238,13 +277,21 @@ func (l *Library) Albums(ctx context.Context, show func([]music.Album)) error {
 			jobs = append(jobs, job{rel, f})
 		}
 		return nil
-	})
+	}, func(rel string) { unread = append(unread, rel) })
 	if err != nil {
 		return err
 	}
+	if len(seen) == 0 && len(l.files) > 0 {
+		return errEmpty // what is known of it stays for when it is back
+	}
+	below := func(rel string) bool {
+		return slices.ContainsFunc(unread, func(d string) bool {
+			return rel == d || strings.HasPrefix(rel, d+string(filepath.Separator))
+		})
+	}
 	changed := len(jobs) > 0
 	for rel := range l.files {
-		if !seen[rel] {
+		if !seen[rel] && !below(rel) {
 			delete(l.files, rel)
 			changed = true
 		}

@@ -57,9 +57,8 @@ func Merge(lists ...List) []Album {
 				k = a.ID
 			} else if i, ok := at[k]; ok {
 				out[i].Copies = append(out[i].Copies, c)
-				if a.Added.After(out[i].Added) {
-					out[i].Added = a.Added
-				}
+				out[i].Added = later(out[i].Added, a.Added)
+				out[i].Changed = later(out[i].Changed, a.Changed)
 				continue
 			}
 			at[k] = len(out)
@@ -78,6 +77,13 @@ func Merge(lists ...List) []Album {
 	return as
 }
 
+func later(a, b time.Time) time.Time {
+	if b.After(a) {
+		return b
+	}
+	return a
+}
+
 // Order is how albums are listed.
 type Order string
 
@@ -86,6 +92,9 @@ const (
 	ByTitle  Order = "title"
 	ByYear   Order = "year"  // newest first
 	ByAdded  Order = "added" // newest first
+	// ByChanged has what was added or changed last first, such as an album
+	// that was replaced with a better copy.
+	ByChanged Order = "changed"
 )
 
 // Sort returns albums, which Merge has made, in another order.
@@ -102,6 +111,8 @@ func Sort(as []Album, by Order) []Album {
 		slices.SortStableFunc(as, func(a, b Album) int { return cmp.Compare(b.Year, a.Year) })
 	case ByAdded:
 		slices.SortStableFunc(as, func(a, b Album) int { return b.Added.Compare(a.Added) })
+	case ByChanged:
+		slices.SortStableFunc(as, func(a, b Album) int { return later(b.Added, b.Changed).Compare(later(a.Added, a.Changed)) })
 	}
 	return as
 }
@@ -211,11 +222,23 @@ func Pick(ctx context.Context, libs map[string]Library, copies []Copy, prefer Pr
 	}
 	slices.SortStableFunc(order, func(a, b int) int { return first(a) - first(b) })
 
+	remote := ctx // for asking libraries elsewhere
+	if len(order) > 0 && libs[copies[order[len(order)-1]].Library].Local() {
+		// The last resort is on this machine, so don't wait long for others.
+		var cancel context.CancelFunc
+		remote, cancel = context.WithTimeout(ctx, patience)
+		defer cancel()
+	}
+
 	var best []Track
 	var bestErr error
 	which := 0
 	for _, i := range order {
-		ts, err := libs[copies[i].Library].Tracks(ctx, copies[i].ID)
+		lib, asking := libs[copies[i].Library], ctx
+		if !lib.Local() {
+			asking = remote
+		}
+		ts, err := lib.Tracks(asking, copies[i].ID)
 		if err != nil {
 			if bestErr == nil {
 				bestErr = err
@@ -232,7 +255,7 @@ func Pick(ctx context.Context, libs map[string]Library, copies []Copy, prefer Pr
 		if best == nil {
 			best, which = ts, i
 			var cancel context.CancelFunc
-			ctx, cancel = context.WithTimeout(ctx, patience)
+			remote, cancel = context.WithTimeout(ctx, patience)
 			defer cancel()
 		}
 	}

@@ -9,8 +9,9 @@ A music player for the terminal. It plays from
 [Navidrome](https://www.navidrome.org) and other servers with the Subsonic API,
 and from folders on your computer.
 
-It is at an early stage. How to install and use it is in the
-[README](https://github.com/nrcrast/idelia#readme).
+It is at an early stage. How to install it is in the
+[README](https://github.com/nrcrast/idelia#readme), and
+[Using idelia](usage.md) has all keys.
 
 ## How it is built
 

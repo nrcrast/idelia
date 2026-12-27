@@ -98,6 +98,7 @@ func startMPV(command string, extra []string) (*process, error) {
 		"--no-config", "--load-scripts=no", "--ytdl=no", "--no-terminal",
 		"--idle=yes", "--no-video", "--audio-display=no",
 		"--gapless-audio=weak", "--prefetch-playlist=yes",
+		"--network-timeout=15", // a silent server; the default is 60 seconds
 		"--audio-client-name=idelia",
 		"--input-ipc-client=fd://3", // the first of ExtraFiles
 	}, extra...)

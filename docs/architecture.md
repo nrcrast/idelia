@@ -1,6 +1,6 @@
 ---
 title: Architecture proposal
-nav_order: 4
+nav_order: 5
 ---
 
 # Architecture: a small core, plugins and a replaceable sound engine
@@ -76,9 +76,8 @@ someone wants to write one: a public interface is hard to change afterwards.
 
 ## When something fails
 
-Today every failure looks like a bad track, so idelia tries the next one and
-gives up after three. Failures get a kind instead, from the plugin or the
-engine, and the kind decides:
+Failures have a kind, from the library or the engine, and the kind decides. This
+is built, except where it says otherwise:
 
 | What happened | What idelia does |
 | --- | --- |
@@ -90,11 +89,12 @@ engine, and the kind decides:
 
 - **A stream that is cut off is not a finished track.** mpv reports a normal
   end in that case (checked with 0.40). So the player compares the position
-  with the track's length, and treats an early end as "can't be reached".
+  with the track's length. After an early end it asks the library whether it
+  works. If not, it stops there. If so, it tries once more from the same place.
 - **Another copy may help.** If the same album is also in a library that can be
-  reached, idelia offers it but doesn't switch by itself.
-- mpv waits 60 seconds for a silent server. 15 seconds is the first value to
-  try; a NAS waking its disks may need more.
+  reached, idelia offers it but doesn't switch by itself. (Not built yet.)
+- mpv would wait 60 seconds for a silent server. idelia makes that 15; a NAS
+  waking its disks may need more.
 
 ## Sound engine
 
@@ -117,7 +117,7 @@ pause · seek · volume · stop · close.
 
 Answers that belong to an earlier track are dropped inside the engine. The
 address of a track is looked up before the engine is called, never while the
-player is locked: today a network drive that hangs can freeze the screen.
+player is locked, so a network drive that hangs can't freeze the screen.
 
 If idelia is paused for a long time, the next track is prepared again before
 playing goes on, in case its address has expired.
@@ -173,18 +173,15 @@ place in the interface when it is planned.
 **Catalogue.** Today the screen code loads the libraries, merges them, picks
 copies and searches. Radio and suggestions would have to ask a screen for an
 album. The catalogue does this work instead, and the screens show its results.
-Only the latest wish to play something counts, so an album that loads late
-can't replace newer music.
 
 **Plays.** Which server counts a local track is decided today when the track is
 queued. If the server's list isn't there yet, the play is lost. In future, one
-place gets "this track was heard" and finds the server then. Plays that can't
-be sent are kept on disk with their time and sent later, because suggestions
-depend on this history.
+place gets "this track was heard" and finds the server then.
 
-Open question: if a server counts a play but its answer gets lost, sending it
-again may count it twice. Whether Navidrome recognises a repeat with the same
-time has to be tried.
+Plays that can't be sent are kept on disk with their time and sent later, because
+suggestions depend on this history. If a server counted a play but its answer got
+lost, sending it again would count it twice. So before a second try, idelia asks
+when the track was last played, and leaves it at that if the time is the same.
 
 ## What has to be added for the planned features
 
@@ -210,10 +207,8 @@ time has to be tried.
 
 ## Order
 
-1. **Small bugs:** late albums that replace newer music, keys that reach the
-   settings behind the help, a folder index wiped when a drive isn't mounted,
-   and a 30-second wait for a silent server when a local copy exists.
-2. **Engine interface** with mpv behind it, and the kinds of failure.
+1. **Small bugs, the kinds of failure, and the queue in two parts.** Done.
+2. **Engine interface** with mpv behind it.
 3. **Plays and catalogue** move out of the screens. The table of library kinds.
 4. **Home and playlists**, then radio, then new music, as already planned.
 

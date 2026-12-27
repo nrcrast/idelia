@@ -1,6 +1,6 @@
 ---
 title: Components today
-nav_order: 2
+nav_order: 3
 ---
 
 # Components today
@@ -81,7 +81,7 @@ classDiagram
         +State() / Queue() / Changed()
     }
     class Player["player.Player"] {
-        -queue: list of item
+        -queue: list of item, some added by hand
         -cur: item
         -entries: item by mpv's ID
         -meter: how much was heard
@@ -97,7 +97,14 @@ classDiagram
         app package
         -libs: Library by name
         -source(track) string
-        -report(track, played) error
+        -check(track) error
+        -onServer(track) server, id
+    }
+    class plays {
+        app package
+        -pending: plays not counted yet
+        -report(track, played, at) error
+        -send(ctx) error
     }
     class Library["music.Library"] {
         <<interface>>
@@ -106,11 +113,13 @@ classDiagram
         +Tracks(ctx, albumID) list
         +Search(ctx, text) list
         +Source(track) string
+        +Check(ctx) error
     }
     class Client["subsonic.Client"] {
         +Ping(ctx)
         +Playing(ctx, trackID) error
-        +Played(ctx, trackID) error
+        +Played(ctx, trackID, at) error
+        +LastPlayed(ctx, trackID) time
     }
     class Folder["local.Library"] {
         -files: index
@@ -124,12 +133,14 @@ classDiagram
     Library <|.. Client
     Library <|.. Folder
     Player "1" *-- "0..1" process
-    Player --> sources : functions Source and Report
+    Player --> sources : functions Source and Check
+    Player --> plays : function Report
+    plays --> sources : finds the server
     sources --> Library
 ```
 
 - The screens and `sources` each keep their own list of libraries.
-- `player` knows nothing about libraries. `app` gives it two functions.
+- `player` knows nothing about libraries. `app` gives it three functions.
 
 ## What runs at the same time
 
@@ -182,7 +193,7 @@ sequenceDiagram
     Lib-->>P: path or address
     P->>M: loadfile, replace
     M-->>P: start-file
-    P->>Lib: Source(track 2)
+    P->>Lib: Source(track 2), without waiting
     P->>M: loadfile, append-play
     M-->>P: playback-restart
     P->>R: track 1 is playing
@@ -201,13 +212,20 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    e["mpv: end-file, error"] --> f["count it as a failed track"]
-    s["no path or address"] --> f
-    f --> q{"third in a row?"}
-    q -- no --> n["say so, go on with the next track"]
-    q -- yes --> stop["stop at this track"]
-    c["stream cut off"] --> eof["mpv: end-file, eof"] --> next["treated as finished:<br/>next track, no message"]
+    e["mpv: end-file, error"] --> out{"sound output?"}
+    out -- yes --> stop["stop here,<br/>keep track and position"]
+    out -- no --> ask{"does its library work?"}
+    c["mpv: end-file, eof,<br/>long before the end"] --> ask
+    s["no path or address"] --> kind{"library gone<br/>or login refused?"}
+    kind -- yes --> stop
+    kind -- no --> bad
+    ask -- no --> stop
+    ask -- "yes, cut off" --> once["try once more<br/>from the same place"]
+    ask -- "yes, error" --> bad["count it as a failed track"]
+    bad --> q{"third in a row?"}
+    q -- no --> n["say so, play the next track"]
+    q -- yes --> halt["stop"]
 ```
 
-A server that is down and a broken sound output look the same as a damaged
-file here. That is the main thing the plan changes.
+Looking up a track and asking its library happen beside the player, with a time
+limit. An answer that comes after the user chose something else is dropped.

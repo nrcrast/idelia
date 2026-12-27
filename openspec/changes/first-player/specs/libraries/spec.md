@@ -12,7 +12,7 @@ The user SHALL be able to show all libraries together or any one of them, and sw
 
 #### Scenario: Mixed
 - **WHEN** all libraries are shown
-- **THEN** their artists and albums are in one sorted list, and each album shows which library it is in
+- **THEN** their artists and albums are in one sorted list, and albums show which library they are in, unless nearly all are in the same one
 
 #### Scenario: One library
 - **WHEN** the user switches to a local folder while a server album plays
@@ -59,7 +59,7 @@ Which copy is used SHALL be a setting with these choices, changed in the app and
 - **THEN** the mixed view lists the album once and plays a copy that has tracks
 
 ### Requirement: Local folders
-idelia SHALL find FLAC, MP3, M4A, Ogg, Opus and WAV files in a folder and those below it, and group them into albums by their tags. It SHALL remember what it read, and on later starts read only new and changed files. It SHALL NOT change any music file. Scanning SHALL NOT hold up the rest of the app.
+idelia SHALL find FLAC, MP3, M4A, Ogg, Opus and WAV files in a folder and those below it, and group them into albums by their tags. It SHALL remember what it read, and on later starts read only new and changed files. It SHALL NOT change any music file. Scanning SHALL NOT hold up the rest of the app. A folder that is empty or can't be read SHALL NOT make it forget what it read.
 
 #### Scenario: Files without tags
 - **WHEN** a file has no tags

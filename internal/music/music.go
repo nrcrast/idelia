@@ -4,9 +4,11 @@ package music
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
 )
@@ -20,6 +22,9 @@ type Album struct {
 	Tracks int
 	Length time.Duration
 	Added  time.Time // to the library; zero when unknown
+	// Changed is when it was added or one of its files last changed, or about
+	// then; zero when unknown.
+	Changed time.Time
 
 	// Copies says where the album is. Merge fills it in.
 	Copies []Copy
@@ -66,9 +71,33 @@ type Library interface {
 	// Source returns the file or address the player opens for a track. It
 	// may hold credentials: never show it.
 	Source(t Track) (string, error)
+	// Check returns why the library can't be used now, or nil. The error is
+	// ErrUnreachable or ErrRefused.
+	Check(ctx context.Context) error
 }
 
-// Fold returns s for comparing: without case, accents and punctuation.
+// Why a library can't be used. Errors that wrap them say more.
+var (
+	ErrUnreachable = errors.New("can't be reached")
+	ErrRefused     = errors.New("the login was refused")
+)
+
+type failure struct {
+	kind error
+	text string
+}
+
+func (f failure) Error() string { return f.text }
+func (f failure) Unwrap() error { return f.kind }
+
+// Unreachable returns an ErrUnreachable that reads as text.
+func Unreachable(text string) error { return failure{ErrUnreachable, text} }
+
+// Refused returns an ErrRefused that reads as text.
+func Refused(text string) error { return failure{ErrRefused, text} }
+
+// Fold returns s for comparing: without case, accents and punctuation. Single
+// letters in a row become one word, so that "R.E.M." is "rem".
 func Fold(s string) string {
 	var b strings.Builder
 	space := false
@@ -86,6 +115,21 @@ func Fold(s string) string {
 			space = true
 		}
 	}
+	return initials(b.String())
+}
+
+func initials(s string) string {
+	var b strings.Builder
+	was := false // the word before is a single letter
+	for i, w := range strings.Fields(s) {
+		r, n := utf8.DecodeRuneInString(w)
+		is := n == len(w) && unicode.IsLetter(r)
+		if i > 0 && !(is && was) {
+			b.WriteByte(' ')
+		}
+		b.WriteString(w)
+		was = is
+	}
 	return b.String()
 }
 
@@ -99,6 +143,21 @@ func Matches(words []string, texts ...string) bool {
 		}
 	}
 	return true
+}
+
+// Closeness says how well a name fits the words, which Fold has made: 0 if it
+// is the same, 1 if each of them begins a word of it, and 2 otherwise.
+func Closeness(words []string, name string) int {
+	in := Fold(name)
+	if in == strings.Join(words, " ") {
+		return 0
+	}
+	for _, w := range words {
+		if !strings.Contains(" "+in, " "+w) {
+			return 2
+		}
+	}
+	return 1
 }
 
 // Printable returns s without control characters, which could otherwise

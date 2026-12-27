@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -29,6 +30,8 @@ type Album struct {
 	Tracks            []string // titles
 	Suffix            string   // of its files; default "mp3"
 	Empty             bool     // listed, but its tracks are gone
+	Created           time.Time
+	Changed           time.Time // default: Created
 }
 
 // Server is a fake server.
@@ -40,12 +43,17 @@ type Server struct {
 	missing  map[string]bool
 	down     bool
 	similar  map[string][]string
+	played   map[string]time.Time
+	counts   map[string]int
+	held     map[string]chan struct{}
+	mute     bool
+	cut      bool
 	requests []*http.Request
 }
 
 // New starts a server with albums whose tracks last length each.
 func New(t testing.TB, length time.Duration, albums ...Album) *Server {
-	s := &Server{albums: albums, length: length, missing: map[string]bool{}}
+	s := &Server{albums: albums, length: length, missing: map[string]bool{}, played: map[string]time.Time{}, counts: map[string]int{}, held: map[string]chan struct{}{}}
 	s.Server = httptest.NewServer(http.HandlerFunc(s.serve))
 	t.Cleanup(s.Close)
 	return s
@@ -68,6 +76,19 @@ func (s *Server) SetSimilar(artist string, similar ...string) {
 // SetDown makes every request fail, or work again.
 func (s *Server) SetDown(v bool) { s.mu.Lock(); s.down = v; s.mu.Unlock() }
 
+// SetMute makes the server count plays but fail to answer, or work again.
+func (s *Server) SetMute(v bool) { s.mu.Lock(); s.mute = v; s.mu.Unlock() }
+
+// CutNext makes the server break off the next file early and go down.
+func (s *Server) CutNext() { s.mu.Lock(); s.cut = true; s.mu.Unlock() }
+
+// Count returns how often a track was counted as played.
+func (s *Server) Count(trackID string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.counts[trackID]
+}
+
 // Requests returns the requests for a method such as "stream".
 func (s *Server) Requests(method string) []*http.Request {
 	s.mu.Lock()
@@ -81,7 +102,22 @@ func (s *Server) Requests(method string) []*http.Request {
 	return out
 }
 
+// Hold makes the tracks of an album arrive only once release is called.
+func (s *Server) Hold(albumID string) (release func()) {
+	ch := make(chan struct{})
+	s.mu.Lock()
+	s.held[albumID] = ch
+	s.mu.Unlock()
+	return sync.OnceFunc(func() { close(ch) })
+}
+
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	hold := s.held[r.URL.Query().Get("id")]
+	s.mu.Unlock()
+	if hold != nil {
+		<-hold
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.requests = append(s.requests, r)
@@ -96,13 +132,39 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch r.URL.Path {
-	case "/rest/ping.view", "/rest/scrobble.view":
+	case "/rest/ping.view":
 		answer(w, "ok", nil)
+	case "/rest/scrobble.view":
+		if ms, err := strconv.ParseInt(q.Get("time"), 10, 64); err == nil && q.Get("submission") == "true" {
+			s.played[q.Get("id")] = time.UnixMilli(ms)
+			s.counts[q.Get("id")]++
+		}
+		if s.mute {
+			w.WriteHeader(http.StatusGatewayTimeout)
+			return
+		}
+		answer(w, "ok", nil)
+	case "/rest/getSong.view":
+		x := map[string]any{"id": q.Get("id")}
+		if at, ok := s.played[q.Get("id")]; ok {
+			x["played"] = at.UTC().Format(time.RFC3339Nano)
+		}
+		answer(w, "ok", map[string]any{"song": x})
 	case "/rest/getAlbumList2.view":
 		size, _ := strconv.Atoi(q.Get("size"))
 		offset, _ := strconv.Atoi(q.Get("offset"))
-		from := min(offset, len(s.albums))
-		answer(w, "ok", map[string]any{"albumList2": map[string]any{"album": s.albumsJSON(s.albums[from:min(from+size, len(s.albums))])}})
+		as := slices.Clone(s.albums)
+		if q.Get("type") == "newest" { // like Navidrome with RecentlyAddedByModTime
+			when := func(a Album) time.Time {
+				if a.Changed.IsZero() {
+					return a.Created
+				}
+				return a.Changed
+			}
+			slices.SortStableFunc(as, func(a, b Album) int { return when(b).Compare(when(a)) })
+		}
+		from := min(offset, len(as))
+		answer(w, "ok", map[string]any{"albumList2": map[string]any{"album": s.albumsJSON(as[from:min(from+size, len(as))])}})
 	case "/rest/getAlbum.view":
 		for _, a := range s.albums {
 			if a.ID == q.Get("id") {
@@ -144,7 +206,16 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		http.ServeContent(w, r, "x.wav", time.Time{}, bytes.NewReader(Silence(s.length)))
+		music := Silence(s.length)
+		if s.cut && r.Header.Get("Range") == "" || s.cut && r.Header.Get("Range") == "bytes=0-" {
+			// The connection breaks in the middle, and the server is gone.
+			s.down, s.cut = true, false
+			w.Header().Set("Content-Length", strconv.Itoa(len(music)))
+			w.Header().Set("Accept-Ranges", "bytes")
+			_, _ = w.Write(music[:len(music)/20])
+			return
+		}
+		http.ServeContent(w, r, "x.wav", time.Time{}, bytes.NewReader(music))
 	default:
 		http.NotFound(w, r)
 	}
@@ -153,8 +224,12 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 func (s *Server) albumsJSON(as []Album) []map[string]any {
 	out := []map[string]any{}
 	for _, a := range as {
-		out = append(out, map[string]any{"id": a.ID, "name": a.Title, "artist": a.Artist, "year": a.Year,
-			"songCount": len(a.Tracks), "duration": len(a.Tracks) * int(s.length.Seconds())})
+		x := map[string]any{"id": a.ID, "name": a.Title, "artist": a.Artist, "year": a.Year,
+			"songCount": len(a.Tracks), "duration": len(a.Tracks) * int(s.length.Seconds())}
+		if !a.Created.IsZero() {
+			x["created"] = a.Created.Format(time.RFC3339Nano)
+		}
+		out = append(out, x)
 	}
 	return out
 }

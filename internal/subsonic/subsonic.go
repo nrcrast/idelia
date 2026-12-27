@@ -47,7 +47,7 @@ func NewCredentials(user, password string) Credentials {
 }
 
 // ErrRefused means the server didn't accept the user name or password.
-var ErrRefused = errors.New("the server refused the user name or password")
+var ErrRefused = music.Refused("the server refused the user name or password")
 
 // Client is one account on one server. It is safe for concurrent use, and a
 // music.Library.
@@ -125,6 +125,15 @@ func (c *Client) Ping(ctx context.Context) (kind string, err error) {
 	return music.Printable(r.Type), err
 }
 
+// Check returns why the server can't be used, or nil.
+func (c *Client) Check(ctx context.Context) error {
+	_, err := c.Ping(ctx)
+	if err == nil || errors.Is(err, music.ErrRefused) {
+		return err
+	}
+	return music.Unreachable(err.Error())
+}
+
 // Local reports that the music is elsewhere.
 func (c *Client) Local() bool { return false }
 
@@ -141,9 +150,40 @@ func (c *Client) Albums(ctx context.Context, show func([]music.Album)) error {
 		all = append(all, as...)
 		show(slices.Clip(all))
 		if len(as) < pageSize {
-			return nil
+			break
 		}
 	}
+	if as, ok := c.changed(ctx, all); ok {
+		show(as)
+	}
+	return ctx.Err()
+}
+
+// changed fills in when albums changed. The API doesn't say, but Navidrome can
+// be set to list albums as newest whose files changed last. An album listed
+// before one that was added later must have changed after that. This is a
+// guess at the date, but it is the server's order. Only the first page
+// matters: nobody looks further back.
+func (c *Client) changed(ctx context.Context, all []music.Album) ([]music.Album, bool) {
+	r, err := c.get(ctx, "getAlbumList2", url.Values{"type": {"newest"}, "size": {strconv.Itoa(pageSize)}, "offset": {"0"}})
+	if err != nil {
+		return nil, false // the order by date is a little worse
+	}
+	at := map[string]time.Time{}
+	var last time.Time
+	for _, a := range slices.Backward(albums(r.AlbumList.Album)) {
+		if a.Added.After(last) {
+			last = a.Added
+		} else if !last.IsZero() {
+			last = last.Add(1)
+		}
+		at[a.ID] = last
+	}
+	all = slices.Clone(all)
+	for i, a := range all {
+		all[i].Changed = at[a.ID]
+	}
+	return all, true
 }
 
 // Tracks returns the tracks of an album, by disc and number.
@@ -191,19 +231,29 @@ func (c *Client) SimilarArtists(ctx context.Context, artistID string) ([]string,
 	return out, nil
 }
 
-// Playing tells the server that a track is playing now. Played counts it as
-// played.
+// Playing tells the server that a track is playing now.
 func (c *Client) Playing(ctx context.Context, trackID string) error {
-	return c.scrobble(ctx, trackID, false)
+	return c.scrobble(ctx, url.Values{"id": {trackID}, "submission": {"false"}})
 }
 
-// Played counts a track as played.
-func (c *Client) Played(ctx context.Context, trackID string) error {
-	return c.scrobble(ctx, trackID, true)
+// Played counts a track as played at a time.
+func (c *Client) Played(ctx context.Context, trackID string, at time.Time) error {
+	return c.scrobble(ctx, url.Values{"id": {trackID}, "submission": {"true"}, "time": {strconv.FormatInt(at.UnixMilli(), 10)}})
 }
 
-func (c *Client) scrobble(ctx context.Context, id string, played bool) error {
-	_, err := c.get(ctx, "scrobble", url.Values{"id": {id}, "submission": {strconv.FormatBool(played)}})
+// LastPlayed returns when a track was last played, or zero if never or
+// unknown.
+func (c *Client) LastPlayed(ctx context.Context, trackID string) (time.Time, error) {
+	r, err := c.get(ctx, "getSong", url.Values{"id": {trackID}})
+	if err != nil {
+		return time.Time{}, err
+	}
+	at, _ := time.Parse(time.RFC3339, r.Song.Played)
+	return at, nil
+}
+
+func (c *Client) scrobble(ctx context.Context, q url.Values) error {
+	_, err := c.get(ctx, "scrobble", q)
 	return err
 }
 
@@ -236,6 +286,9 @@ type (
 		Album struct {
 			Song []songJSON `json:"song"`
 		} `json:"album"`
+		Song struct {
+			Played string `json:"played"`
+		} `json:"song"`
 		SearchResult struct {
 			Song []songJSON `json:"song"`
 		} `json:"searchResult3"`
@@ -324,7 +377,7 @@ func (c *Client) get(ctx context.Context, method string, q url.Values) (response
 		return none, ErrRefused
 	}
 	if resp.StatusCode != http.StatusOK {
-		return none, fmt.Errorf("the server answered %s", music.Printable(resp.Status))
+		return none, music.Unreachable("the server answered " + music.Printable(resp.Status))
 	}
 	var body struct {
 		Response *response `json:"subsonic-response"`
@@ -350,12 +403,12 @@ func withoutAddress(err error) error {
 	var ue *url.Error
 	if errors.As(err, &ue) {
 		if ue.Timeout() {
-			return errors.New("the server didn't answer in time")
+			return music.Unreachable("the server didn't answer in time")
 		}
 		err = ue.Err
 	}
 	if errors.Is(err, context.Canceled) {
 		return err
 	}
-	return fmt.Errorf("can't reach the server: %w", err)
+	return music.Unreachable("can't reach the server: " + err.Error())
 }

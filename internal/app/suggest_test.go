@@ -161,6 +161,17 @@ func TestSuggest(t *testing.T) {
 	if one, _, _ := run("--tracks", "--count", "1"); strings.Contains(one, "Second Song") || !strings.Contains(one, "Hit") {
 		t.Errorf("one track:\n%s", one)
 	}
+	now = z.now.AddDate(0, 0, 7)
+	if got, _, err := run("--tracks", "--last-week"); err != nil || !strings.Contains(got, "week of 18 May") || !strings.Contains(got, "Newcomers") {
+		t.Errorf("last week: %v\n%s", err, got)
+	}
+	now = z.now
+	if got, _, err := run("--tracks", "--last-week"); err != nil || !strings.Contains(got, "No tracks were chosen in the week of 11 May") {
+		t.Errorf("no list last week: %v\n%s", err, got)
+	}
+	if _, _, err := run("--last-week"); err == nil {
+		t.Error("--last-week alone")
+	}
 	for weeks, there := range map[int]bool{1: false, 4: false, 5: true} {
 		now = z.now.AddDate(0, 0, 7*weeks)
 		keep, _ := os.ReadFile(filepath.Join(dir, "weeks.json"))

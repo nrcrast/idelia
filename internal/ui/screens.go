@@ -9,6 +9,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/ui/panel"
@@ -42,6 +43,7 @@ var orders = []struct {
 	{music.ByTitle, "by title"},
 	{music.ByYear, "newest first"},
 	{music.ByAdded, "recently added"},
+	{music.ByChanged, "recently changed"},
 }
 
 type (
@@ -67,7 +69,6 @@ type search struct {
 	waiting map[string]bool
 	tracks  map[string][]music.Track // by library
 	failed  map[string]error
-	playSeq int
 }
 
 // list returns the main list of the screen.
@@ -95,6 +96,9 @@ func (a *App) changeTab(to tab) tea.Cmd {
 		if al, ok := a.album(); ok {
 			a.albumWas = al.ID
 		}
+	}
+	if to == tabSearch && a.tab != tabSearch {
+		a.tabWas = a.tab
 	}
 	a.tab, a.pane, a.settings, a.help = to, paneAlbums, nil, false
 	a.artist = music.Artist{}
@@ -226,19 +230,13 @@ func (a *App) showFound() {
 	words := strings.Fields(music.Fold(a.search.text))
 	var gs []treelist.Group
 	if len(words) > 0 {
-		n := 0
-		for _, ar := range music.Artists(a.albums) {
-			if n < maxArtists && music.Matches(words, ar.Name) {
-				gs = append(gs, treelist.Group{ID: "artist " + ar.ID, Data: ar})
-				n++
-			}
+		artists := closest(music.Artists(a.albums), maxArtists, words, func(ar music.Artist) []string { return []string{ar.Name} })
+		for _, ar := range artists {
+			gs = append(gs, treelist.Group{ID: "artist " + ar.ID, Data: ar})
 		}
-		n = 0
-		for _, al := range a.albums {
-			if n < maxAlbums && music.Matches(words, al.Title, al.Artist) {
-				gs = append(gs, treelist.Group{ID: "album " + al.ID, Data: al})
-				n++
-			}
+		albums := closest(a.albums, maxAlbums, words, func(al music.Album) []string { return []string{al.Title, al.Artist} })
+		for _, al := range albums {
+			gs = append(gs, treelist.Group{ID: "album " + al.ID, Data: al})
 		}
 		for _, sh := range a.view() {
 			for _, t := range a.search.tracks[sh.name()] {
@@ -253,10 +251,28 @@ func (a *App) showFound() {
 	}
 }
 
+// closest returns up to n of a list that match the words by one of their names
+// or by all together, the best ones first.
+func closest[T any](list []T, n int, words []string, names func(T) []string) []T {
+	var found [4][]T
+	for _, x := range list {
+		ns := names(x)
+		if !music.Matches(words, ns...) {
+			continue
+		}
+		best := 3
+		for _, name := range ns {
+			best = min(best, music.Closeness(words, name))
+		}
+		found[best] = append(found[best], x)
+	}
+	out := slices.Concat(found[:]...)
+	return out[:min(len(out), n)]
+}
+
 // playFound plays a track that was found and the rest of its album.
 func (a *App) playFound(t music.Track) tea.Cmd {
-	a.search.playSeq++
-	seq := a.search.playSeq
+	seq := a.newWish()
 	var lib music.Library
 	for _, sh := range a.shelves {
 		if sh.name() == t.Library {
@@ -281,6 +297,13 @@ func queueID(i int) string { return fmt.Sprint(i) }
 
 func (a *App) showQueue() {
 	ts := a.player.Queue()
+	s := a.player.State()
+	a.queueParts = [2]int{s.NextFrom, s.NextTo}
+	var in []string
+	for _, t := range ts {
+		in = append(in, t.Library)
+	}
+	a.usualInQueue = usual(in)
 	gs := make([]treelist.Group, len(ts))
 	for i, t := range ts {
 		gs[i] = treelist.Group{ID: queueID(i), Data: t}
@@ -361,8 +384,7 @@ func (a *App) tabs(all bool) string {
 
 func (a *App) artistRow(r treelist.Row, w int) string {
 	ar := r.Data.(music.Artist)
-	where, whereW := a.where(ar.Libraries, w)
-	return " " + col(ar.Name, max(w-1-2-10-whereW-1, 1)) + "  " + rcol(plural(ar.Albums, "album"), 10) + where + " "
+	return " " + a.withPlace(ar.Name, ar.Libraries, max(w-1-2-10-1, 1)) + "  " + rcol(plural(ar.Albums, "album"), 10) + " "
 }
 
 func (a *App) foundRow(r treelist.Row, w int) string {
@@ -376,9 +398,8 @@ func (a *App) foundRow(r treelist.Row, w int) string {
 	case music.Track:
 		kind, name, by, in = "Track", x.Title, x.Artist+" · "+x.Album, []string{x.Library}
 	}
-	where, whereW := a.where(in, w)
-	rest := max(w-1-6-2-2-whereW-1, 2)
-	return " " + col(kind, 6) + "  " + col(name, rest/2) + "  " + col(by, rest-rest/2) + where + " "
+	rest := max(w-1-6-2-2-1, 2)
+	return " " + col(kind, 6) + "  " + col(name, rest/2) + "  " + a.withPlace(by, in, rest-rest/2) + " "
 }
 
 func (a *App) queueRow(r treelist.Row, w int) string {
@@ -390,9 +411,20 @@ func (a *App) queueRow(r treelist.Row, w int) string {
 			mark = "▹ "
 		}
 	}
-	where, whereW := a.where([]string{t.Library}, w)
-	rest := max(w-2-2-2-7-whereW-1, 2)
-	return mark + col(t.Title, rest/2) + "  " + col(t.Artist+" · "+t.Album, rest-rest/2) + "  " + rcol(clock(t.Length), 7) + where + " "
+	if from, to := a.queueParts[0], a.queueParts[1]; from < to && w >= 50 {
+		// Name the parts beside their first tracks.
+		part := ""
+		switch r.ID {
+		case queueID(from):
+			part = "Up next"
+		case queueID(to):
+			part = "Then"
+		}
+		mark += col(part, 9)
+		w -= 9
+	}
+	rest := max(w-2-2-2-7-1, 2)
+	return mark + col(t.Title, rest/2) + "  " + a.withPlace(t.Artist+" · "+t.Album, []string{t.Library}, rest-rest/2) + "  " + rcol(clock(t.Length), 7) + " "
 }
 
 func librariesOf(al music.Album) []string {
@@ -405,23 +437,35 @@ func librariesOf(al music.Album) []string {
 	return in
 }
 
-// where is the column with the names of libraries, and its width. There is
-// none with a single library.
-func (a *App) where(in []string, w int) (string, int) {
-	if len(a.shelves) < 2 || len(a.view()) < 2 && a.tab != tabQueue {
-		return "", 0
+// usual returns the place that nearly all of a list have, or "": naming it on
+// every row would tell nothing.
+func usual(places []string) string {
+	n := map[string]int{}
+	for _, p := range places {
+		n[p]++
+		if n[p]*5 >= len(places)*4 {
+			return p
+		}
 	}
-	need, one := -3, 0
-	for _, sh := range a.shelves {
-		n := lipgloss.Width(sh.name())
-		need += 3 + n
-		one = max(one, n)
-	}
+	return ""
+}
+
+func place(in []string) string { return strings.Join(in, " + ") }
+
+// withPlace fits text into w cells, with the names of the libraries at the
+// end if they tell something: there are several, and it isn't where nearly
+// everything is.
+func (a *App) withPlace(text string, in []string, w int) string {
+	where, common := place(in), a.usual
 	if a.tab == tabQueue {
-		need = one
+		common = a.usualInQueue
 	}
-	n := min(need, w/3, 30)
-	return "  " + col(strings.Join(in, " + "), n), n + 2
+	if len(a.shelves) < 2 || len(a.view()) < 2 && a.tab != tabQueue || where == common {
+		return col(text, w)
+	}
+	room := w - min(lipgloss.Width(text), w/2) - 2 // half of it, or what the text leaves
+	where = ansi.Truncate(where, max(room, 1), "…")
+	return col(text, w-lipgloss.Width(where)-2) + "  " + where
 }
 
 func (a *App) artistsView(w, h int) string {
@@ -486,7 +530,11 @@ func (a *App) queueView(w, h int) string {
 		a.queueList.SetHeight(max(ih, 1))
 		body = a.queueList.View(a.theme, iw, true)
 	}
-	return panel.Render(a.theme, panel.Opts{Title: "Queue", Counter: plural(n, "track") + ", " + clock(length), Focused: true, Width: w, Height: h}, body)
+	counter := plural(n, "track") + ", " + clock(length)
+	if next := a.queueParts[1] - a.queueParts[0]; next > 0 && n > 0 {
+		counter += fmt.Sprintf(", %d up next", next)
+	}
+	return panel.Render(a.theme, panel.Opts{Title: "Queue", Counter: counter, Focused: true, Width: w, Height: h}, body)
 }
 
 // helpKeys are all keys, for the help screen.
@@ -499,18 +547,24 @@ var helpKeys = [][2]string{
 	{"", ""},
 	{"Albums and tracks", ""},
 	{"enter", "play it, and the rest of the album"},
-	{"a  A", "add to the end of the queue, or play next"},
-	{"→  ←", "to the tracks, and back"},
+	{"a  A", "add to Up next: at its end, or first"},
+	{"→  ←", "to the tracks, and back (or tab)"},
 	{"c", "another copy of the album"},
 	{"o", "order of the albums"},
 	{"/", "filter; esc clears it"},
 	{"", ""},
+	{"Search", ""},
+	{"tab", "from the field to the results, and back"},
+	{"esc", "to the results, then to the screen before"},
+	{"", ""},
 	{"Queue", ""},
+	{"", "Up next is what you added; it plays before the rest"},
 	{"enter", "play from here"},
 	{"J  K", "move down, up (or shift+↓ ↑)"},
 	{"x  X", "remove, remove everything"},
 	{"", ""},
 	{"Everywhere", ""},
+	{"↑↓ PgUp PgDn", "move; g and G go to the start and end"},
 	{"1 2 3 4", "albums, artists, search, queue"},
 	{"v", "next library, or all of them"},
 	{"s", "settings and libraries"},
@@ -527,12 +581,12 @@ func (a *App) helpView(w, h int) string {
 			lines = append(lines, " "+a.fg(a.theme.Accent).Bold(true).Render(k[0]))
 			continue
 		}
-		lines = append(lines, "   "+a.fg(a.theme.Fg).Render(col(k[0], 9))+a.fg(a.theme.Muted).Render(k[1]))
+		lines = append(lines, "   "+a.fg(a.theme.Fg).Render(col(k[0], 14))+a.fg(a.theme.Muted).Render(k[1]))
 	}
 	// In two columns if one is too short.
 	if len(lines) > ih && iw >= 100 {
 		half := (len(lines) + 1) / 2
-		for half < len(lines) && helpKeys[half-1][0] != "" {
+		for half < len(lines) && helpKeys[half-1] != [2]string{} {
 			half++
 		}
 		left := lipgloss.NewStyle().Width(iw / 2).Render(strings.Join(lines[:half], "\n"))

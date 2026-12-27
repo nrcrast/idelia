@@ -149,9 +149,9 @@ func TestPausedNextPlays(t *testing.T) {
 func TestMissingFilesAreSkipped(t *testing.T) {
 	t.Parallel()
 	p, dir := silent(t)
-	good := files(t, dir, 500*time.Millisecond, "a", "b")
+	good := files(t, dir, 700*time.Millisecond, "a", "b", "c")
 	bad := music.Track{ID: "gone", Title: "Gone"}
-	if err := p.Play([]music.Track{good[0], bad, {ID: "nosource", Title: "No source"}, good[1]}, 0); err != nil {
+	if err := p.Play([]music.Track{good[0], bad, good[1], {ID: "nosource", Title: "No source"}, good[2]}, 0); err != nil {
 		t.Fatal(err)
 	}
 	s := wait(t, p, "notice", func(s State) bool { return strings.Contains(s.Notice, `Can't play "Gone"`) })
@@ -159,6 +159,8 @@ func TestMissingFilesAreSkipped(t *testing.T) {
 		t.Errorf("the notice shows the path: %q", s.Notice)
 	}
 	wait(t, p, "b", on("b"))
+	wait(t, p, "notice", func(s State) bool { return strings.Contains(s.Notice, `Can't play "No source"`) })
+	wait(t, p, "c", on("c"))
 }
 
 func TestStopsAfterThreeFailures(t *testing.T) {
@@ -334,12 +336,15 @@ func TestEditingWhilePlaying(t *testing.T) {
 	time.Sleep(200 * time.Millisecond) // mpv has loaded b
 	p.Add(ts[2:3], true)
 	p.Add(ts[3:], false)
-	if got := ids(p); got != "a c b d" {
+	if got := ids(p); got != "a c d b" {
 		t.Fatalf("queue %s", got)
 	}
 	wait(t, p, "c after a", func(s State) bool { return s.Track.ID != "a" })
 	if s := p.State(); s.Track.ID != "c" || s.Index != 1 {
 		t.Fatalf("got %+v", s)
+	}
+	if to := p.Move(2, 1); to != 3 || ids(p) != "a c b d" {
+		t.Fatalf("moved to %d: %s", to, ids(p))
 	}
 	if to := p.Move(3, -1); to != 2 || ids(p) != "a c d b" {
 		t.Fatalf("moved to %d: %s", to, ids(p))
@@ -443,7 +448,7 @@ func TestSeekAndReports(t *testing.T) {
 	p, dir := silent(t)
 	var mu sync.Mutex
 	var got []string
-	p.o.Report = func(t music.Track, played bool) error {
+	p.o.Report = func(t music.Track, played bool, _ time.Time) error {
 		mu.Lock()
 		defer mu.Unlock()
 		got = append(got, fmt.Sprint(t.ID, played))
@@ -467,4 +472,209 @@ func TestSeekAndReports(t *testing.T) {
 	if want := "[longfalse shortfalse shorttrue]"; fmt.Sprint(got) != want {
 		t.Errorf("reports %v, want %s", got, want)
 	}
+}
+
+// up returns the queue with [ ] around what was added by hand and is still to
+// come.
+func up(p *Player) string {
+	s, out := p.State(), []string{}
+	for i, t := range p.Queue() {
+		x := t.ID
+		if i == s.NextFrom && i < s.NextTo {
+			x = "[" + x
+		}
+		if i == s.NextTo-1 && i >= s.NextFrom {
+			x += "]"
+		}
+		out = append(out, x)
+	}
+	return strings.Join(out, " ")
+}
+
+func TestWhatIsAddedByHandStays(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	ts := files(t, dir, time.Minute, "a", "b", "c", "x", "y", "d", "e")
+	is := func(want string) {
+		t.Helper()
+		if got := up(p); got != want {
+			t.Fatalf("queue %q, want %q", got, want)
+		}
+	}
+	play := func(from, to, start int) {
+		t.Helper()
+		if err := p.Play(ts[from:to], start); err != nil {
+			t.Fatal(err)
+		}
+	}
+	play(0, 3, 0)
+	p.Add(ts[3:4], false)
+	p.Add(ts[4:5], false)
+	is("a [x y] b c")
+	play(5, 7, 0) // another album
+	is("d [x y] e")
+	p.Next()
+	wait(t, p, "x", on("x"))
+	is("d x [y] e")
+	p.Previous()
+	is("d [x y] e")
+	p.Next()
+	play(0, 3, 1) // x was playing, so only y is left
+	is("a b [y] c")
+	if err := p.Jump(3); err != nil {
+		t.Fatal(err)
+	}
+	is("a b c [y]")
+	if err := p.Jump(0); err != nil {
+		t.Fatal(err)
+	}
+	is("a [y] b c")
+
+	// Moving between the parts.
+	p.Move(1, 1)
+	is("a b y c")
+	p.Add(ts[3:4], true)
+	is("a [x] b y c")
+	p.Move(2, -1)
+	is("a [b x] y c")
+
+	// A new start keeps it, and so does playing something else then.
+	q := New(p.o, p.Saved())
+	t.Cleanup(q.Close)
+	if got := up(q); got != "a [b x] y c" {
+		t.Errorf("restored %q", got)
+	}
+	if err := q.Play(ts[5:7], 0); err != nil || up(q) != "d [b x] e" {
+		t.Errorf("after a new start %q %v", up(q), err)
+	}
+
+	// Once everything has played there is nothing to keep.
+	for range 5 {
+		p.Next()
+	}
+	if s := p.State(); s.Playing {
+		t.Fatalf("still plays %+v", s)
+	}
+	is("a b x y c")
+	p.Add(ts[5:6], false) // comes first, not after the old album
+	is("[d] a b x y c")
+}
+
+func TestLibraryGoneStopsAndGoesOnThere(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	ts := files(t, dir, time.Minute, "a", "b")
+	var mu sync.Mutex
+	var gone error
+	set := func(err error) { mu.Lock(); gone = err; mu.Unlock() }
+	src := p.o.Source
+	p.o.Source = func(t music.Track) (string, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if gone != nil {
+			return "", gone
+		}
+		return src(t)
+	}
+	for _, c := range []struct {
+		err  error
+		says string
+	}{{music.Unreachable("no answer"), "can't be reached (no answer)"}, {music.Refused("wrong password"), "wrong password; add"}} {
+		set(nil)
+		if err := p.Play(ts, 0); err != nil {
+			t.Fatal(err)
+		}
+		wait(t, p, "a", on("a"))
+		set(c.err)
+		p.Next()
+		s := wait(t, p, "stop", func(s State) bool { return !s.Playing && strings.Contains(s.Notice, c.says) })
+		if s.Index != 1 {
+			t.Errorf("lost the place: %+v", s)
+		}
+		set(nil)
+		if err := p.TogglePause(); err != nil {
+			t.Fatal(err)
+		}
+		wait(t, p, "b", on("b"))
+	}
+}
+
+func TestNothingPlayable(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	bad := music.Track{ID: "nosource", Title: "Bad"}
+	good := files(t, dir, 300*time.Millisecond, "a")
+	if err := p.Play([]music.Track{good[0], bad, bad}, 0); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "a", on("a"))
+	wait(t, p, "end", func(s State) bool { return !s.Playing && strings.Contains(s.Notice, "Bad") })
+}
+
+// A folder on the network can hang for minutes.
+func TestHangingFolder(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	ts := files(t, dir, time.Minute, "a", "b")
+	free := make(chan struct{})
+	defer close(free)
+	src := p.o.Source
+	p.o.Source = func(t music.Track) (string, error) {
+		if t.ID == "b" {
+			<-free
+		}
+		return src(t)
+	}
+	begin := time.Now()
+	if err := p.Play(ts, 0); err != nil { // b is looked up in advance
+		t.Fatal(err)
+	}
+	wait(t, p, "a", on("a"))
+	p.Next()
+	if s := p.State(); !s.Loading || s.Track.ID != "b" {
+		t.Errorf("%+v", s)
+	}
+	p.Previous()
+	wait(t, p, "a again", on("a"))
+	if d := time.Since(begin); d > 5*time.Second {
+		t.Errorf("took %s", d)
+	}
+}
+
+func TestNoSoundOutput(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	p.o.Args = []string{"--ao=pcm", "--ao-pcm-file=" + dir + "/none/x.wav"}
+	p.o.Report = func(music.Track, bool, time.Time) error { t.Error("reported as playing"); return nil }
+	if err := p.Play(files(t, dir, time.Minute, "a", "b"), 0); err != nil {
+		t.Fatal(err)
+	}
+	s := wait(t, p, "stop", func(s State) bool { return !s.Playing && s.Notice != "" })
+	if s.Index != 0 || !strings.Contains(s.Notice, "sound output failed") {
+		t.Errorf("%+v", s)
+	}
+}
+
+// A file that ends early although its server works is played as far as it
+// goes, once.
+func TestShortFile(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	body := subsonictest.Silence(30 * time.Second)
+	web := http.NewServeMux()
+	web.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "audio/wav")
+		if r.URL.Path == "/short" {
+			_, _ = w.Write(body[:len(body)/20])
+			return
+		}
+		_, _ = w.Write(body)
+	})
+	s := serve(t, web)
+	p := New(Options{Args: []string{"--ao=null"}, Source: func(t music.Track) (string, error) { return s + "/" + t.ID, nil }}, Saved{Volume: 100})
+	t.Cleanup(p.Close)
+	if err := p.Play([]music.Track{{ID: "short", Length: 30 * time.Second}, {ID: "b"}}, 0); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "b", on("b"))
 }

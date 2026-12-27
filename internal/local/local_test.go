@@ -2,6 +2,7 @@ package local
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -223,5 +224,59 @@ func TestTenThousandFiles(t *testing.T) {
 		if n != 1000 {
 			t.Errorf("%d albums", n)
 		}
+	}
+}
+
+// An unmounted drive leaves an empty folder behind.
+func TestDriveGone(t *testing.T) {
+	dir, cache := t.TempDir(), t.TempDir()
+	music_ := filepath.Join(dir, "music")
+	add(t, music_, "a/1.wav", "TITLE=One", "ALBUM=A", "ALBUMARTIST=X")
+	scan(t, New("L", music_, cache))
+	if err := errors.Join(os.Rename(music_, dir+"/away"), os.Mkdir(music_, 0o700)); err != nil {
+		t.Fatal(err)
+	}
+	l := New("L", music_, cache)
+	before, err := os.ReadFile(l.index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := l.Albums(ctx, func([]music.Album) {}); !errors.Is(err, music.ErrUnreachable) {
+		t.Errorf("scan: %v", err)
+	}
+	if _, err := l.Source(music.Track{ID: "a/1.wav"}); !errors.Is(err, music.ErrUnreachable) {
+		t.Errorf("source: %v", err)
+	}
+	if after, _ := os.ReadFile(l.index); string(after) != string(before) {
+		t.Error("the index was changed")
+	}
+	if err := errors.Join(os.Remove(music_), os.Rename(dir+"/away", music_)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := l.Source(music.Track{ID: "a/1.wav"}); err != nil {
+		t.Errorf("back: %v", err)
+	}
+	if _, err := l.Source(music.Track{ID: "a/2.wav"}); err == nil || errors.Is(err, music.ErrUnreachable) {
+		t.Errorf("a single file gone: %v", err)
+	}
+}
+
+// A folder that can't be read keeps what is known of it.
+func TestUnreadableFolder(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root can read everything")
+	}
+	dir, cache := t.TempDir(), t.TempDir()
+	add(t, dir, "a/1.wav", "TITLE=One", "ALBUM=A", "ALBUMARTIST=X")
+	add(t, dir, "b/1.wav", "TITLE=Two", "ALBUM=B", "ALBUMARTIST=X")
+	l := New("L", dir, cache)
+	scan(t, l)
+	if err := os.Chmod(dir+"/b", 0); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(dir+"/b", 0o700) //nolint
+	n := 0
+	if err := l.Albums(ctx, func(as []music.Album) { n = len(as) }); err != nil || n != 2 {
+		t.Errorf("%d albums, %v", n, err)
 	}
 }

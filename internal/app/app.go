@@ -22,6 +22,7 @@ type Options struct {
 	ConfigPath string
 	CacheDir   string   // default: idelia in the user's cache folder
 	QueuePath  string   // default: idelia/queue.json in the user's state folder
+	PlaysPath  string   // default: plays.json beside the queue
 	MPV        string   // the mpv program; default "mpv"
 	MPVArgs    []string // added to mpv's arguments, for tests
 	Static     bool     // no blinking cursors, for tests
@@ -50,13 +51,24 @@ func (s *sources) source(t music.Track) (string, error) {
 	return l.Source(t)
 }
 
-// report tells a server what is played: from it, or from a local copy of an
-// album that it has too.
-func (s *sources) report(t music.Track, played bool) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+// check returns why the library of a track can't be used, or nil.
+func (s *sources) check(t music.Track) error {
+	s.mu.Lock()
+	l := s.libs[t.Library]
+	s.mu.Unlock()
+	if l == nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
 	defer cancel()
+	return l.Check(ctx)
+}
+
+// onServer finds the track that a play counts for: itself, or the same one on
+// a server if t is from a local copy of an album. Without one, server is nil.
+func (s *sources) onServer(ctx context.Context, t music.Track) (sv server, id string, err error) {
 	if sv := s.server(t.Library); sv != nil {
-		return tell(ctx, sv, t.ID, played)
+		return sv, t.ID, nil
 	}
 	var failed error
 	for _, c := range t.Twins {
@@ -70,16 +82,17 @@ func (s *sources) report(t music.Track, played bool) error {
 			continue
 		}
 		if i := music.SameTrack(t, ts); i >= 0 {
-			return tell(ctx, sv, ts[i].ID, played) // once is enough
+			return sv, ts[i].ID, nil // once is enough
 		}
 	}
-	return failed
+	return nil, "", failed
 }
 
 type server interface {
 	music.Library
 	Playing(ctx context.Context, trackID string) error
-	Played(ctx context.Context, trackID string) error
+	Played(ctx context.Context, trackID string, at time.Time) error
+	LastPlayed(ctx context.Context, trackID string) (time.Time, error)
 }
 
 // server returns the library with that name if it is a server, or nil.
@@ -88,13 +101,6 @@ func (s *sources) server(name string) server {
 	defer s.mu.Unlock()
 	sv, _ := s.libs[name].(server)
 	return sv
-}
-
-func tell(ctx context.Context, sv server, id string, played bool) error {
-	if played {
-		return sv.Played(ctx, id)
-	}
-	return sv.Playing(ctx, id)
 }
 
 func open(l config.Library, cacheDir string) (music.Library, error) {
@@ -123,7 +129,11 @@ func New(o Options) (*ui.App, func(), error) {
 			return nil, nil, err
 		}
 	}
-	p := player.New(player.Options{Source: from.source, Report: from.report, Command: o.MPV, Args: o.MPVArgs}, loadQueue(o.QueuePath))
+	if o.PlaysPath == "" {
+		o.PlaysPath = filepath.Join(filepath.Dir(o.QueuePath), "plays.json")
+	}
+	pl := newPlays(o.PlaysPath, from)
+	p := player.New(player.Options{Source: from.source, Check: from.check, Report: pl.report, Command: o.MPV, Args: o.MPVArgs}, loadQueue(o.QueuePath))
 	keep := func() error { return saveQueue(o.QueuePath, p.Saved()) }
 	a, err := ui.New(ui.Options{
 		Config: c,
@@ -140,9 +150,15 @@ func New(o Options) (*ui.App, func(), error) {
 			return lib, nil
 		},
 	})
+	if err != nil {
+		p.Close()
+		return nil, nil, err
+	}
+	stop := pl.start()
 	end := func() {
 		p.Close()
+		stop()
 		_ = keep()
 	}
-	return a, end, err
+	return a, end, nil
 }

@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os/exec"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -23,6 +24,16 @@ const maxFailures = 3
 // restartAfter is how far into a track Previous goes back to its start.
 const restartAfter = 3 * time.Second
 
+const (
+	// sourceTime is how long looking up a track's file or address may take, and
+	// checkTime how long asking its library whether it works may.
+	sourceTime = 10 * time.Second
+	checkTime  = 8 * time.Second
+	// early is how far before its end a track that stops was cut off. Lengths
+	// in files aren't exact.
+	early = 5 * time.Second
+)
+
 // ErrNoMPV means mpv isn't installed.
 var ErrNoMPV = errors.New("idelia needs mpv to play music: install it with your package manager, such as apt or brew")
 
@@ -33,9 +44,12 @@ const MaxVolume = 100
 type Options struct {
 	// Source returns what mpv opens for a track. Required.
 	Source func(music.Track) (string, error)
+	// Check is asked when a track fails: it returns why the track's library
+	// can't be used, or nil if the track itself must be the problem.
+	Check func(music.Track) error
 	// Report is told when a track starts, and again when it counts as
-	// played. It may take its time.
-	Report func(t music.Track, played bool) error
+	// played, with the time. It may take its time.
+	Report func(t music.Track, played bool, at time.Time) error
 	// Command is the mpv program; default "mpv".
 	Command string
 	// Args are added to mpv's arguments, for tests.
@@ -44,12 +58,16 @@ type Options struct {
 
 // State is what a Player is doing.
 type State struct {
-	Playing  bool // a track is loaded, paused or not
-	Paused   bool
-	Loading  bool        // waiting for the track's data
-	Track    music.Track // the current one, if Playing
-	Index    int         // in the queue, of the current track or the one to go on with
-	Count    int         // tracks in the queue
+	Playing bool // a track is loaded, paused or not
+	Paused  bool
+	Loading bool        // waiting for the track's data
+	Track   music.Track // the current one, or the one to go on with
+	Index   int         // in the queue, of the current track or the one to go on with
+	Count   int         // tracks in the queue
+	// NextFrom and NextTo are the part of the queue that was added by hand
+	// and is still to come. It plays before the rest.
+	NextFrom, NextTo int
+	// Position is where the track is, or would go on when not Playing.
 	Position time.Duration
 	Length   time.Duration
 	Volume   int
@@ -64,11 +82,15 @@ type State struct {
 type Saved struct {
 	Queue  []music.Track `json:"queue"`
 	Index  int           `json:"index"`
+	Added  []int         `json:"added,omitempty"` // those added by hand
 	Volume int           `json:"volume"`
 }
 
 // item is a track in the queue. The same track can be there twice.
-type item struct{ music.Track }
+type item struct {
+	music.Track
+	mine bool // added by hand, rather than with an album that was started
+}
 
 // Player plays one queue. It is safe for concurrent use.
 type Player struct {
@@ -86,12 +108,19 @@ type Player struct {
 	fails  int   // tracks failed in a row
 	meter  meter
 	told   bool // Report knows that the current track plays
+	over   bool // the queue was played to its end
+	// again is the last track that was cut off and tried again, and where.
+	again   *item
+	againAt time.Duration
 
 	// entries are the items mpv was given, by mpv's ID. gen changes when
 	// they are given up, so late replies are ignored.
 	entries map[int64]*item
 	gen     int
-	early   int64 // an entry that started before mpv said which it is
+	prep    int           // changes when another track is prepared
+	begun   bool          // mpv has begun with the current track
+	from    time.Duration // where the current track was told to start
+	early   int64         // an entry that started before mpv said which it is
 	// ending is set once the last track is read to its end; the rest of its
 	// sound still plays until mpv is idle.
 	ending bool
@@ -100,6 +129,7 @@ type Player struct {
 type report struct {
 	track  music.Track
 	played bool
+	at     time.Time
 }
 
 // New returns a player with what an earlier one saved. It doesn't play until
@@ -110,6 +140,11 @@ func New(o Options, from Saved) *Player {
 	}
 	p := &Player{o: o, changed: make(chan struct{}, 1), reports: make(chan report, 100), done: make(chan struct{})}
 	p.queue = items(from.Queue)
+	for _, i := range from.Added {
+		if i >= 0 && i < len(p.queue) {
+			p.queue[i].mine = true
+		}
+	}
 	if from.Index >= 0 && from.Index < len(p.queue) {
 		p.cur = p.queue[from.Index]
 	}
@@ -121,7 +156,7 @@ func New(o Options, from Saved) *Player {
 func items(ts []music.Track) []*item {
 	out := make([]*item, len(ts))
 	for i, t := range ts {
-		out[i] = &item{t}
+		out[i] = &item{Track: t}
 	}
 	return out
 }
@@ -133,11 +168,7 @@ func (p *Player) report() {
 		if p.o.Report == nil {
 			continue
 		}
-		err := p.o.Report(r.track, r.played)
-		for try := 1; err != nil && r.played && try < 3; try++ {
-			time.Sleep(time.Duration(try) * 500 * time.Millisecond)
-			err = p.o.Report(r.track, r.played)
-		}
+		err := p.o.Report(r.track, r.played, r.at)
 		if err != nil && r.played {
 			p.mu.Lock()
 			p.say(fmt.Sprintf("%q couldn't be counted as played: %s", r.track.Title, music.Printable(err.Error())))
@@ -152,7 +183,7 @@ func (p *Player) tell(t music.Track, played bool) {
 		return
 	}
 	select {
-	case p.reports <- report{t, played}:
+	case p.reports <- report{t, played, time.Now()}:
 	default: // far behind; dropping one is better than stopping the music
 	}
 }
@@ -166,7 +197,8 @@ func (p *Player) State() State {
 	defer p.mu.Unlock()
 	s := p.state
 	s.Index, s.Count = max(p.index(p.cur), 0), len(p.queue)
-	if s.Playing {
+	s.NextFrom, s.NextTo = p.waiting()
+	if p.cur != nil {
 		s.Track = p.cur.Track
 	}
 	return s
@@ -191,11 +223,30 @@ func (p *Player) tracks() []music.Track {
 func (p *Player) Saved() Saved {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return Saved{p.tracks(), max(p.index(p.cur), 0), p.state.Volume}
+	s := Saved{Queue: p.tracks(), Index: max(p.index(p.cur), 0), Volume: p.state.Volume}
+	for i, it := range p.queue {
+		if it.mine {
+			s.Added = append(s.Added, i)
+		}
+	}
+	return s
 }
 
 // index returns where an item is in the queue, or -1.
 func (p *Player) index(it *item) int { return slices.Index(p.queue, it) }
+
+// waiting returns the part of the queue that was added by hand and is still
+// to come. It is right after the current track, or begins with the one to go
+// on with.
+func (p *Player) waiting() (from, to int) {
+	from = p.index(p.cur)
+	if from < 0 || p.state.Playing || !p.cur.mine {
+		from++
+	}
+	for to = from; to < len(p.queue) && p.queue[to].mine; to++ {
+	}
+	return from, to
+}
 
 func (p *Player) notify() {
 	select {
@@ -204,7 +255,8 @@ func (p *Player) notify() {
 	}
 }
 
-// Play replaces the queue and plays it from index start.
+// Play plays tracks from index start. They replace the queue, except for what
+// was added by hand and is still to come: that plays after the first track.
 func (p *Player) Play(queue []music.Track, start int) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -214,12 +266,15 @@ func (p *Player) Play(queue []music.Track, start int) error {
 	if err := p.start(); err != nil {
 		return err
 	}
-	p.queue, p.fails = items(queue), 0
-	p.load(start)
+	from, to := p.waiting()
+	mine := slices.Clone(p.queue[from:to])
+	p.queue, p.fails = slices.Insert(items(queue), start+1, mine...), 0
+	p.load(start, 0)
 	return nil
 }
 
-// Jump plays the track at index i of the queue.
+// Jump plays the track at index i of the queue. What was added by hand still
+// comes next, unless the jump is to a track among it.
 func (p *Player) Jump(i int) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -230,8 +285,18 @@ func (p *Player) Jump(i int) error {
 		return err
 	}
 	p.fails = 0
-	p.load(i)
+	p.jump(i)
 	return nil
+}
+
+func (p *Player) jump(i int) {
+	it := p.queue[i]
+	if from, to := p.waiting(); i < from || i >= to {
+		mine := slices.Clone(p.queue[from:to])
+		p.queue = slices.Delete(p.queue, from, to)
+		p.queue = slices.Insert(p.queue, p.index(it)+1, mine...)
+	}
+	p.load(p.index(it), 0)
 }
 
 // start starts mpv unless it runs.
@@ -258,25 +323,35 @@ func (p *Player) start() error {
 	return nil
 }
 
-// Add puts tracks at the end of the queue, or after the current one.
+// Add puts tracks before the rest of the queue: after those added before, or
+// next of all.
 func (p *Player) Add(ts []music.Track, next bool) {
 	p.edit(func() {
-		at := len(p.queue)
-		if next && p.cur != nil {
-			at = p.index(p.cur) + 1
-			if !p.state.Playing {
-				at-- // it would be next
-			}
-		}
 		added := items(ts)
+		for _, it := range added {
+			it.mine = true
+		}
+		from, at := p.waiting()
+		if next {
+			at = from
+		}
+		first := false // the music would go on with it
+		if !p.state.Playing && len(added) > 0 {
+			first = p.cur == nil || p.over || next && p.state.Position == 0
+		}
+		if first {
+			at = max(p.index(p.cur), 0)
+		}
 		p.queue = slices.Insert(p.queue, at, added...)
-		if len(added) > 0 && !p.state.Playing && (next || p.cur == nil) {
-			p.cur = p.queue[at]
+		if first {
+			p.cur, p.over, p.state.Position = p.queue[at], false, 0
 		}
 	})
 }
 
 // Move moves the track at index i by some places, and returns its new index.
+// Between tracks added by hand it becomes one of them, and behind the others
+// it no longer is.
 func (p *Player) Move(i, by int) int {
 	to := i
 	p.edit(func() {
@@ -287,6 +362,22 @@ func (p *Player) Move(i, by int) int {
 		p.queue = slices.Delete(p.queue, i, i+1)
 		to = min(max(i+by, 0), len(p.queue))
 		p.queue = slices.Insert(p.queue, to, it)
+		from, _ := p.waiting()
+		if it != p.cur && to >= from {
+			before := to == from || p.queue[to-1].mine
+			after := to+1 < len(p.queue) && p.queue[to+1].mine
+			it.mine = after || it.mine && before
+		}
+		// Moving the current track can leave others in between.
+		last := from
+		for j := from; j < len(p.queue); j++ {
+			if p.queue[j].mine {
+				last = j
+			}
+		}
+		for j := from; j < last; j++ {
+			p.queue[j].mine = true
+		}
 	})
 	return to
 }
@@ -303,9 +394,10 @@ func (p *Player) Remove(i int) {
 		if !current {
 			return
 		}
+		p.state.Position = 0
 		switch playing := p.state.Playing; {
 		case playing && i < len(p.queue):
-			p.load(i)
+			p.load(i, 0)
 		case playing:
 			p.end()
 		case len(p.queue) == 0:
@@ -331,7 +423,7 @@ func (p *Player) edit(change func()) {
 	next, gen := p.after(p.cur), p.gen
 	change()
 	p.state.Edit++
-	if p.state.Playing && gen == p.gen && p.after(p.cur) != next {
+	if p.state.Playing && gen == p.gen && p.begun && p.after(p.cur) != next {
 		p.prepare()
 	}
 	p.notify()
@@ -345,35 +437,83 @@ func (p *Player) after(it *item) *item {
 	return nil
 }
 
-// load plays queue[i] at once, or the first one after it that has a source.
-func (p *Player) load(i int) {
-	defer p.notify()
+// forget makes everything mpv was told so far, and everything asked for it,
+// a thing of the past.
+func (p *Player) forget() {
 	p.gen++
-	p.entries, p.early, p.ending = map[int64]*item{}, 0, false
-	for ; i < len(p.queue); i++ {
-		p.show(p.queue[i])
-		src, err := p.o.Source(p.cur.Track)
-		if err == nil {
-			p.give(p.cur, src, "replace")
-			p.state.Paused = false
-			p.mpv.send(nil, "set_property", "pause", false)
+	p.entries, p.early, p.ending, p.begun = map[int64]*item{}, 0, false, false
+}
+
+// load plays queue[i] from a position.
+func (p *Player) load(i int, at time.Duration) {
+	p.forget()
+	it := p.queue[i]
+	p.show(it, at)
+	p.mpv.send(nil, "stop")
+	p.state.Paused = false
+	p.mpv.send(nil, "set_property", "pause", false)
+	p.find(it, func(src string, err error) {
+		if err != nil {
+			p.problem(it, err, at)
 			return
 		}
-		if p.failed(p.cur, err.Error()) {
-			p.stop()
-			return
+		start := "none"
+		if at > 0 {
+			start = fmt.Sprintf("%.3f", at.Seconds())
 		}
+		p.from = at
+		p.mpv.send(nil, "set_property", "start", start)
+		p.give(it, src, "replace")
+	})
+	p.notify()
+}
+
+// find looks up what mpv opens for a track.
+func (p *Player) find(it *item, then func(src string, err error)) {
+	t := it.Track
+	p.ask(sourceTime, func() (string, error) { return p.o.Source(t) }, then)
+}
+
+// ask gets an answer that may take long, such as from a network folder that
+// hangs, without holding up anything. then gets it, unless something else is
+// played by then.
+func (p *Player) ask(limit time.Duration, question func() (string, error), then func(string, error)) {
+	type answer struct {
+		text string
+		err  error
 	}
-	p.end()
+	got := make(chan answer, 1)
+	go func() {
+		text, err := question()
+		got <- answer{text, err}
+	}()
+	gen := p.gen
+	go func() {
+		var a answer
+		select {
+		case a = <-got:
+		case <-time.After(limit):
+			a.err = music.Unreachable("it didn't answer in time")
+		}
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		if gen == p.gen && p.mpv != nil {
+			then(a.text, a.err)
+			p.notify()
+		}
+	}()
 }
 
 // show makes it the current track.
-func (p *Player) show(it *item) {
-	p.cur = it
+func (p *Player) show(it *item, at time.Duration) {
+	if it != p.cur || at == 0 {
+		p.meter, p.told = meter{}, false
+	}
+	p.meter.jump()
+	p.cur, p.over = it, false
 	p.state.Playing, p.state.Loading = true, true
-	p.state.Position, p.state.Length = 0, it.Length
+	p.state.Position, p.state.Length = at, it.Length
 	p.state.Edit++
-	p.meter, p.told = meter{}, false
 }
 
 // give hands an item to mpv.
@@ -399,32 +539,42 @@ func (p *Player) started(entry int64) {
 		return
 	}
 	p.early, p.ending = 0, false
-	if p.index(it) < 0 {
-		// Taken out of the queue just as it started.
-		if next := p.after(p.cur); next != nil {
-			p.load(p.index(next))
-		} else {
-			p.end()
-		}
+	if p.index(it) < 0 { // taken out of the queue just as it started
+		p.forward()
 		return
 	}
-	p.show(it)
+	if it != p.cur {
+		p.show(it, 0)
+	}
+	p.begun = true
 	p.prepare()
+}
+
+// forward plays the track after the current one, or ends.
+func (p *Player) forward() {
+	if next := p.after(p.cur); next != nil {
+		p.load(p.index(next), 0)
+	} else {
+		p.end()
+	}
 }
 
 // prepare makes mpv's list the current track and the one after it. Clearing
 // keeps whatever mpv is playing, so this is safe even when mpv goes to the
-// next track at the same moment.
+// next track at the same moment. If the next one can't be found, that is said
+// when it is its turn.
 func (p *Player) prepare() {
 	p.mpv.send(nil, "playlist-clear")
-	for next := p.after(p.cur); next != nil; next = p.after(next) {
-		src, err := p.o.Source(next.Track)
-		if err == nil {
-			p.give(next, src, "append-play")
-			return
-		}
-		p.notice(next, err.Error())
+	p.prep++
+	prep, next := p.prep, p.after(p.cur)
+	if next == nil {
+		return
 	}
+	p.find(next, func(src string, err error) {
+		if err == nil && prep == p.prep {
+			p.give(next, src, "append-play")
+		}
+	})
 }
 
 // ended is called when mpv is done with an entry.
@@ -433,37 +583,95 @@ func (p *Player) ended(m message) {
 	if !ok || it != p.cur {
 		return
 	}
-	last := p.after(it) == nil
 	switch m.Reason {
 	case "error":
+		if strings.Contains(m.FileError, "audio output") {
+			p.halt(fmt.Sprintf("Stopped at %q: the sound output failed", it.Title), p.state.Position)
+			return
+		}
 		why := m.FileError
 		if why == "" {
 			why = "unknown error"
 		}
-		if p.failed(it, why) {
-			p.stop()
-		} else if last {
-			p.end()
-		}
+		p.suspect(it, func() { p.failed(it, why) })
 	case "eof":
-		p.ending = last
+		if !p.cutOff(it) {
+			p.ending = true
+			return
+		}
+		at := p.state.Position
+		p.suspect(it, func() {
+			if p.again == it && at < p.againAt+early {
+				p.forward() // that is all there is of it
+				return
+			}
+			p.again, p.againAt = it, at
+			p.load(p.index(it), at)
+		})
 	}
 }
 
-// failed notes that a track can't be played, and reports whether to stop
-// trying.
-func (p *Player) failed(it *item, why string) bool {
+// cutOff reports whether the current track ended long before it should. mpv
+// calls it an end when a server goes away.
+func (p *Player) cutOff(it *item) bool {
+	length := p.state.Length
+	if it.Length > 0 {
+		length = min(length, it.Length)
+	}
+	return p.state.Position+early < length
+}
+
+// suspect asks the library of a track that failed whether it works, and stops
+// if it doesn't. Otherwise it goes on with fine.
+func (p *Player) suspect(it *item, fine func()) {
+	at := p.state.Position
+	p.forget()
+	p.state.Loading = true
+	p.mpv.send(nil, "stop")
+	if p.o.Check == nil {
+		fine()
+		return
+	}
+	t := it.Track
+	p.ask(checkTime, func() (string, error) { return "", p.o.Check(t) }, func(_ string, err error) {
+		if err != nil && !p.unusable(it, err, at) || err == nil {
+			fine()
+		}
+	})
+}
+
+// problem deals with a track whose file or address isn't there.
+func (p *Player) problem(it *item, err error, at time.Duration) {
+	if !p.unusable(it, err, at) {
+		p.failed(it, err.Error())
+	}
+}
+
+// unusable stops if err means that a track's library can't be used, and
+// reports whether it does. Trying the next track wouldn't help.
+func (p *Player) unusable(it *item, err error, at time.Duration) bool {
+	why := music.Printable(err.Error())
+	switch {
+	case errors.Is(err, music.ErrUnreachable):
+		p.halt(fmt.Sprintf("Stopped at %q: %s can't be reached (%s)", it.Title, it.Library, why), at)
+	case errors.Is(err, music.ErrRefused):
+		p.halt(fmt.Sprintf("Stopped at %q: %s; add %s again in the settings", it.Title, why, it.Library), at)
+	default:
+		return false
+	}
+	return true
+}
+
+// failed skips a track that can't be played, or stops after too many.
+func (p *Player) failed(it *item, why string) {
+	why = music.Printable(why)
 	p.fails++
 	if p.fails >= maxFailures {
-		p.say(fmt.Sprintf("Stopped: %d tracks in a row can't be played, the last one %q (%s)", p.fails, it.Title, music.Printable(why)))
-		return true
+		p.halt(fmt.Sprintf("Stopped: %d tracks in a row can't be played, the last one %q (%s)", p.fails, it.Title, why), 0)
+		return
 	}
-	p.notice(it, why)
-	return false
-}
-
-func (p *Player) notice(it *item, why string) {
-	p.say(fmt.Sprintf("Can't play %q: %s", it.Title, music.Printable(why)))
+	p.say(fmt.Sprintf("Can't play %q: %s", it.Title, why))
+	p.forward()
 }
 
 func (p *Player) say(text string) {
@@ -471,10 +679,16 @@ func (p *Player) say(text string) {
 	p.state.NoticeID++
 }
 
+// halt stops because of a problem. Playing again goes on from at.
+func (p *Player) halt(text string, at time.Duration) {
+	p.stop()
+	p.state.Position = at
+	p.say(text)
+}
+
 // stop ends playing. The queue stays, and goes on with the current track.
 func (p *Player) stop() {
-	p.gen++
-	p.entries, p.early, p.ending = nil, 0, false
+	p.forget()
 	s := &p.state
 	s.Playing, s.Paused, s.Loading, s.Position, s.Length = false, false, false, 0, 0
 	s.Edit++
@@ -486,7 +700,10 @@ func (p *Player) stop() {
 // end stops after the last track. The queue would play from its start.
 func (p *Player) end() {
 	p.stop()
-	p.cur = nil
+	p.cur, p.over = nil, true
+	for _, it := range p.queue {
+		it.mine = false // they have been played
+	}
 	if len(p.queue) > 0 {
 		p.cur = p.queue[0]
 	}
@@ -504,7 +721,7 @@ func (p *Player) TogglePause() error {
 			return err
 		}
 		p.fails = 0
-		p.load(max(p.index(p.cur), 0))
+		p.load(max(p.index(p.cur), 0), p.state.Position)
 		return nil
 	}
 	p.state.Paused = !p.state.Paused
@@ -521,11 +738,7 @@ func (p *Player) Next() {
 		return
 	}
 	p.fails = 0
-	if next := p.after(p.cur); next != nil {
-		p.load(p.index(next))
-		return
-	}
-	p.end()
+	p.forward()
 	p.notify()
 }
 
@@ -539,10 +752,13 @@ func (p *Player) Previous() {
 	}
 	p.fails = 0
 	i := p.index(p.cur)
-	if p.state.Position < restartAfter && i > 0 {
-		i--
+	if p.state.Position >= restartAfter || i == 0 {
+		p.load(i, 0)
+	} else if p.cur.mine { // it stays next
+		p.load(i-1, 0)
+	} else {
+		p.jump(i - 1)
 	}
-	p.load(i)
 }
 
 // Seek goes forward, or back.
@@ -606,7 +822,9 @@ func (p *Player) listen(m *process) {
 		return // closed on purpose
 	}
 	p.mpv = nil
+	at := p.state.Position
 	p.stop()
+	p.state.Position = at
 	if heard {
 		p.say("mpv stopped unexpectedly")
 	} else {
@@ -630,10 +848,13 @@ func (p *Player) handle(m *process, msg message) bool {
 		p.ended(msg)
 		return true
 	case "playback-restart":
-		p.state.Loading, p.fails = false, 0
-		if p.state.Playing && !p.told {
-			p.told = true
-			p.tell(p.cur.Track, false)
+		if !p.begun {
+			return false
+		}
+		p.state.Loading = false
+		if p.from > 0 { // the next track starts at its beginning
+			p.from = 0
+			p.mpv.send(nil, "set_property", "start", "none")
 		}
 		return true
 	case "seek":
@@ -645,19 +866,15 @@ func (p *Player) handle(m *process, msg message) bool {
 }
 
 func (p *Player) property(msg message) bool {
-	if !p.state.Playing {
-		return false
+	if !p.state.Playing || !p.begun && msg.Name != "pause" {
+		return false // about an earlier track
 	}
 	switch msg.Name {
 	case "idle-active":
 		if !p.ending || msg.Data.Bool == nil || !*msg.Data.Bool {
 			return false
 		}
-		if next := p.after(p.cur); next != nil { // added at the last moment
-			p.load(p.index(next))
-		} else {
-			p.end()
-		}
+		p.forward() // there is another if it was added at the last moment
 	case "pause":
 		if msg.Data.Bool == nil || p.state.Paused == *msg.Data.Bool {
 			return false
@@ -679,7 +896,18 @@ func (p *Player) property(msg message) bool {
 		}
 		was := p.state.Position
 		p.state.Position = max(seconds(*msg.Data.Number), 0)
-		if !p.state.Loading && p.meter.at(p.state.Position, p.state.Length) {
+		if p.state.Loading {
+			return true
+		}
+		counts := p.meter.at(p.state.Position, p.state.Length)
+		if p.meter.heard > 0 { // only now is there sound, as far as mpv can tell
+			p.fails = 0
+			if !p.told {
+				p.told = true
+				p.tell(p.cur.Track, false)
+			}
+		}
+		if counts {
 			p.tell(p.cur.Track, true)
 		}
 		return was.Truncate(time.Second) != p.state.Position.Truncate(time.Second)

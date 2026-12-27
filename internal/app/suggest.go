@@ -51,6 +51,7 @@ Settings for all:
   --refresh       ask again now; otherwise answers are used for a day
 
 For artists and tracks:
+  --last-week     with --tracks: the list of the week before
   --count N       how many (%d artists, %d tracks)
                   Other settings make the week's tracks anew; artists of the
                   last four weeks stay away.
@@ -69,6 +70,7 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 	fs.SetOutput(io.Discard)
 	isNew := fs.Bool("new", false, "")
 	isTracks := fs.Bool("tracks", false, "")
+	last := fs.Bool("last-week", false, "")
 	user := fs.String("user", "", "")
 	fs.IntVar(&s.Taste, "taste", s.Taste, "")
 	fs.IntVar(&s.Fame, "fame", s.Fame, "")
@@ -90,6 +92,8 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 		return fmt.Errorf("%q isn't a setting; see idelia suggest --help", fs.Arg(0))
 	case *isNew && *isTracks:
 		return errors.New("choose one of --new and --tracks")
+	case *last && !*isTracks:
+		return errors.New("--last-week goes with --tracks")
 	case s.Taste < 1 || s.Taste > 5 || s.Fame < 1 || s.Fame > 5:
 		return errors.New("--taste and --fame go from 1 to 5")
 	case s.Count < 1:
@@ -106,6 +110,13 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 		}
 	}
 
+	if o.Now.IsZero() {
+		o.Now = time.Now()
+	}
+	if *last {
+		return o.lastWeek(*links)
+	}
+
 	c, err := config.Load(o.ConfigPath)
 	if err != nil {
 		return err
@@ -119,9 +130,6 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 	}
 	if len(c.Libraries) == 0 {
 		return errors.New("there is no library yet; start idelia to add one")
-	}
-	if o.Now.IsZero() {
-		o.Now = time.Now()
 	}
 	if o.CacheDir == "" {
 		dir, err := os.UserCacheDir()
@@ -172,7 +180,7 @@ type kept struct {
 	Data    suggest.Data
 }
 
-const keptVersion = 2
+const keptVersion = 3
 
 // data returns the answers of the last day, or asks again.
 func (o SuggestOptions) data(ctx context.Context, c config.Config, user string, again bool) (suggest.Data, error) {
@@ -236,17 +244,41 @@ func (o SuggestOptions) data(ctx context.Context, c config.Config, user string, 
 	return d, nil
 }
 
+// weeks returns the lists that are kept, and their file.
+func (o SuggestOptions) weeks() (path string, ws []week, err error) {
+	path = o.WeeksPath
+	if path == "" {
+		if path, err = statePath("weeks.json"); err != nil {
+			return "", nil, err
+		}
+	}
+	ws, err = loadWeeks(path, o.Now)
+	return path, ws, err
+}
+
+// lastWeek prints the tracks of the week before, as they were then.
+func (o SuggestOptions) lastWeek(links bool) error {
+	_, ws, err := o.weeks()
+	if err != nil {
+		return err
+	}
+	from := monday(o.Now).AddDate(0, 0, -7)
+	for _, w := range ws {
+		if w.Monday == from.Format(time.DateOnly) {
+			var b strings.Builder
+			printTracks(&b, w.Tracks, from, links)
+			_, err := io.WriteString(o.Out, b.String())
+			return err
+		}
+	}
+	_, err = fmt.Fprintf(o.Out, "No tracks were chosen in the week of %s.\n", from.Format("2 January"))
+	return err
+}
+
 // week returns this week's tracks: those from before, unless the settings
 // are others.
 func (o SuggestOptions) week(ctx context.Context, d suggest.Data, s suggest.Settings, user string, again bool) ([]suggest.Track, error) {
-	path := o.WeeksPath
-	if path == "" {
-		var err error
-		if path, err = statePath("weeks.json"); err != nil {
-			return nil, err
-		}
-	}
-	ws, err := loadWeeks(path, o.Now)
+	path, ws, err := o.weeks()
 	if err != nil {
 		return nil, err
 	}

@@ -22,6 +22,7 @@ func (f *fake) Local() bool                                     { return f.local
 func (f *fake) Albums(context.Context, func([]Album)) error     { return nil }
 func (f *fake) Search(context.Context, string) ([]Track, error) { return nil, nil }
 func (f *fake) Source(Track) (string, error)                    { return "", nil }
+func (f *fake) Check(context.Context) error                     { return nil }
 func (f *fake) Tracks(ctx context.Context, id string) ([]Track, error) {
 	f.asked++
 	lossless := false
@@ -162,5 +163,17 @@ func TestMerge(t *testing.T) {
 	}
 	if n := len(Merge(server)); n != 6 {
 		t.Errorf("one library alone shows %d of 6", n)
+	}
+}
+
+func TestPickServerFirstDoesNotWaitLong(t *testing.T) {
+	t.Parallel()
+	libs := map[string]Library{
+		"L": &fake{name: "L", local: true, answer: map[string]string{"1": "mp3"}},
+		"S": &fake{name: "S", answer: map[string]string{"1": "hang"}}}
+	begin := time.Now()
+	_, i, err := Pick(context.Background(), libs, []Copy{{"S", "1"}, {"L", "1"}}, PreferServer)
+	if d := time.Since(begin); i != 1 || err != nil || d > patience+time.Second {
+		t.Errorf("copy %d, %v, after %s", i, err, d)
 	}
 }
