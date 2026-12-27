@@ -23,32 +23,27 @@ type week struct {
 
 func monday(t time.Time) time.Time { return suggest.Monday(t) }
 
-// loadWeeks returns the lists that still matter, without a damaged file's.
-func loadWeeks(path string, now time.Time) ([]week, error) {
+// loadWeeks returns all lists so far: no song is suggested twice.
+func loadWeeks(path string) ([]week, error) {
 	b, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}
-	var all, out []week
+	var all []week
 	if err == nil {
 		err = json.Unmarshal(b, &all)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("the lists of earlier weeks can't be read: %w", err)
 	}
-	first := monday(now).AddDate(0, 0, -7*rest).Format(time.DateOnly)
-	for _, w := range all {
-		if w.Monday >= first {
-			out = append(out, w)
-		}
-	}
-	return out, nil
+	return all, nil
 }
 
-// split returns this week's list, if there is one, and the artists of the
-// weeks before.
-func split(ws []week, now time.Time) (this *week, before []week, artists map[string]bool) {
-	artists = map[string]bool{}
+// split returns this week's list, if there is one, the others, the artists
+// that rest, and all songs of the others.
+func split(ws []week, now time.Time) (this *week, before []week, artists, songs map[string]bool) {
+	artists, songs = map[string]bool{}, map[string]bool{}
+	first := monday(now).AddDate(0, 0, -7*rest).Format(time.DateOnly)
 	for _, w := range ws {
 		if w.Monday == monday(now).Format(time.DateOnly) {
 			this = &w
@@ -56,8 +51,11 @@ func split(ws []week, now time.Time) (this *week, before []week, artists map[str
 		}
 		before = append(before, w)
 		for _, t := range w.Tracks {
-			artists[music.Fold(t.Artist)] = true
+			songs[suggest.SongKey(t.Artist, t.Title)] = true
+			if w.Monday >= first {
+				artists[music.Fold(t.Artist)] = true
+			}
 		}
 	}
-	return this, before, artists
+	return this, before, artists, songs
 }

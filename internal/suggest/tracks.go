@@ -37,7 +37,7 @@ func (d Data) Tracks(ctx context.Context, s Settings, find Finder) ([]Track, err
 	found := make([][]listenbrainz.Track, len(from))
 	err := listenbrainz.Each(len(from), func(i int) error {
 		ts, err := find(ctx, from[i].ID)
-		found[i] = pick(ts)
+		found[i] = pick(ts, func(title string) bool { return s.Given[SongKey(from[i].Name, title)] })
 		return err
 	})
 	if err != nil {
@@ -61,20 +61,40 @@ func (d Data) Tracks(ctx context.Context, s Settings, find Finder) ([]Track, err
 	return out[:min(s.Count, len(out))], nil
 }
 
-// pick returns up to two different songs, in their usual versions if there
-// are any.
-func pick(ts []listenbrainz.Track) []listenbrainz.Track {
+// mastered is what is added to a title for the same recording.
+var mastered = regexp.MustCompile(`(?i)[(\[–-][^(\[]*\b(remaster|remastered|mono|stereo)\b`)
+
+// song returns what the versions of a title have in common.
+func song(title string) string {
+	for _, r := range []*regexp.Regexp{other, mastered} {
+		if at := r.FindStringIndex(title); at != nil && music.Fold(title[:at[0]]) != "" {
+			title = title[:at[0]]
+		}
+	}
+	return music.Fold(title)
+}
+
+// SongKey is the same for all versions of an artist's song.
+func SongKey(artist, title string) string { return music.Fold(artist) + "\n" + song(title) }
+
+// pick returns up to two different songs that weren't given yet, in their
+// usual versions if the artist has any.
+func pick(ts []listenbrainz.Track, given func(title string) bool) []listenbrainz.Track {
 	var out []listenbrainz.Track
 	seen := map[string]bool{}
 	for _, usual := range []bool{true, false} {
+		any := false
 		for _, t := range ts {
-			k := music.Fold(t.Title)
-			if len(out) < 2 && !seen[k] && other.MatchString(t.Title) != usual {
+			if other.MatchString(t.Title) == usual {
+				continue
+			}
+			any = true
+			if k := song(t.Title); len(out) < 2 && !seen[k] && !given(t.Title) {
 				seen[k] = true
 				out = append(out, t)
 			}
 		}
-		if len(out) > 0 {
+		if any {
 			break
 		}
 	}

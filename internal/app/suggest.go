@@ -61,7 +61,7 @@ For artists and tracks:
   --last-week     with --tracks: the list of the week before
   --count N       how many (%d artists, %d tracks)
                   Other settings make the week's tracks anew; artists of the
-                  last four weeks stay away.
+                  last four weeks stay away, and no song comes twice.
 
 For new releases:
   --days N        how far back, up to %d (60)
@@ -304,7 +304,7 @@ func (o SuggestOptions) weeks() (path string, ws []week, err error) {
 			return "", nil, err
 		}
 	}
-	ws, err = loadWeeks(path, o.Now)
+	ws, err = loadWeeks(path)
 	return path, ws, err
 }
 
@@ -334,7 +334,7 @@ func (o SuggestOptions) week(ctx context.Context, d suggest.Data, s suggest.Sett
 	if err != nil {
 		return nil, err
 	}
-	this, before, artists := split(ws, o.Now)
+	this, before, artists, songs := split(ws, o.Now)
 	what := fmt.Sprintf("%s\n%d %d %d %q", user, s.Taste, s.Fame, s.Count, s.Without)
 	if this != nil && this.For == what && !again {
 		return this.Tracks, nil
@@ -342,7 +342,7 @@ func (o SuggestOptions) week(ctx context.Context, d suggest.Data, s suggest.Sett
 	for k := range s.Skip {
 		artists[k] = true
 	}
-	s.Skip = artists
+	s.Skip, s.Given = artists, songs
 	fmt.Fprintln(o.Notes, "Choosing tracks …")
 	ts, err := d.Tracks(ctx, s, o.ListenBrainz.Tracks)
 	if err != nil || len(ts) == 0 {

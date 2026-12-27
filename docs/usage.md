@@ -125,7 +125,7 @@ learns the name and which artists are looked up, once a day. The first time take
 to a minute, in the background.
 
 - **This week:** 25 tracks by artists you don't own or know. The list stays for the
-  week; its artists then rest for four weeks.
+  week; its artists then rest for four weeks. A song is never suggested twice.
 - **New releases** by artists you play a lot, and by similar ones. Probable reissues
   come after them.
 - **New artists.**

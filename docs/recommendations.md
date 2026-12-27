@@ -187,7 +187,9 @@ out live versions, remixes and the like. This can also choose the album for "Thi
 week".
 
 The list stays the same for a week, unless the settings change. Artists of the
-last four weeks' lists stay away, so that each week has new ones.
+last four weeks' lists stay away, so that each week has new ones. After that they may
+return, but only with other songs: all earlier lists are kept, and no song comes twice.
+Another version, such as a remaster, counts as the same song.
 
 **ListenBrainz's own weekly playlists** can't replace this. In the trial, 18 to 27
 of 50 tracks of "Weekly Exploration" were in the library, and 34 to 40 of "Weekly

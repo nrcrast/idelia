@@ -179,6 +179,10 @@ func TestSuggest(t *testing.T) {
 		if err != nil || strings.Contains(got, "Newcomers") != there {
 			t.Errorf("after %d weeks: %v\n%s", weeks, err, got)
 		}
+		// The one song of the first week doesn't return with its artist.
+		if strings.Contains(got, "– Hit") || strings.Contains(got, "Second Song") != there {
+			t.Errorf("songs after %d weeks:\n%s", weeks, got)
+		}
 		_ = os.WriteFile(filepath.Join(dir, "weeks.json"), keep, 0o600)
 	}
 	now = z.now

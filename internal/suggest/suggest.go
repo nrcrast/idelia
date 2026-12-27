@@ -62,6 +62,8 @@ type Settings struct {
 	Without []string // genres
 	// Skip has artists to leave out, by music.Fold of their names.
 	Skip map[string]bool
+	// Given has the songs of earlier weeks, by SongKey.
+	Given map[string]bool
 }
 
 // Default has the settings to start with.
