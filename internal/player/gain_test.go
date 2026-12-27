@@ -74,7 +74,8 @@ func TestGain(t *testing.T) {
 			t.Parallel()
 			p, dir := silent(t)
 			out := filepath.Join(dir, "out.pcm")
-			p.o.Args = []string{"--ao=pcm", "--ao-pcm-waveheader=no", "--audio-format=s16", "--ao-pcm-file=" + out}
+			// Append, as mpv opens its output again if a track comes late.
+			p.o.Args = []string{"--ao=pcm", "--ao-pcm-waveheader=no", "--ao-pcm-append=yes", "--audio-format=s16", "--ao-pcm-file=" + out}
 			var ts []music.Track
 			for i, gains := range []map[string]string{
 				{"REPLAYGAIN_TRACK_GAIN": "-12.00 dB", "REPLAYGAIN_ALBUM_GAIN": "-9.00 dB"},
@@ -95,6 +96,9 @@ func TestGain(t *testing.T) {
 			raw, err := os.ReadFile(out)
 			if err != nil {
 				t.Fatal(err)
+			}
+			if got, want := len(raw), 3*2*48000*2; got < want*98/100 || got > want*102/100 {
+				t.Fatalf("%d bytes of sound, want %d", got, want)
 			}
 			for i, want := range c.want {
 				peak := 0
