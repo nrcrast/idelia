@@ -20,12 +20,13 @@ import (
 // Options configures New.
 type Options struct {
 	ConfigPath string
-	CacheDir   string   // default: idelia in the user's cache folder
-	QueuePath  string   // default: idelia/queue.json in the user's state folder
-	PlaysPath  string   // default: plays.json beside the queue
-	MPV        string   // the mpv program; default "mpv"
-	MPVArgs    []string // added to mpv's arguments, for tests
-	Static     bool     // no blinking cursors, for tests
+	CacheDir   string        // default: idelia in the user's cache folder
+	QueuePath  string        // default: idelia/queue.json in the user's state folder
+	PlaysPath  string        // default: plays.json beside the queue
+	MPV        string        // the mpv program; default "mpv"
+	MPVArgs    []string      // added to mpv's arguments, for tests
+	CheckEvery time.Duration // how often servers are asked for changes
+	Static     bool          // no blinking cursors, for tests
 }
 
 // sources finds the library of a track, for the player. A library stays
@@ -136,11 +137,12 @@ func New(o Options) (*ui.App, func(), error) {
 	p := player.New(player.Options{Source: from.source, Check: from.check, Report: pl.report, Command: o.MPV, Args: o.MPVArgs}, loadQueue(o.QueuePath))
 	keep := func() error { return saveQueue(o.QueuePath, p.Saved()) }
 	a, err := ui.New(ui.Options{
-		Config: c,
-		Static: o.Static,
-		Player: p,
-		Keep:   keep,
-		Save:   func(c config.Config) error { return config.Save(o.ConfigPath, c) },
+		Config:     c,
+		Static:     o.Static,
+		CheckEvery: o.CheckEvery,
+		Player:     p,
+		Keep:       keep,
+		Save:       func(c config.Config) error { return config.Save(o.ConfigPath, c) },
 		Open: func(l config.Library) (music.Library, error) {
 			lib, err := open(l, o.CacheDir)
 			if err != nil {

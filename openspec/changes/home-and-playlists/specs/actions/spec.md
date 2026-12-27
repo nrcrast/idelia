@@ -25,3 +25,10 @@ The user SHALL be able to make a server look for new files. idelia SHALL stay us
 #### Scenario: Not allowed
 - **WHEN** the server lets only administrators do that
 - **THEN** idelia says so, and the library stays as it is
+
+### Requirement: New music shows by itself
+While idelia runs, it SHALL notice when a server has scanned its files, and show new and changed albums without a key. The selection, what is marked and what plays SHALL stay. Without a scan, the list of albums SHALL NOT be read again.
+
+#### Scenario: Import while idelia is open
+- **WHEN** the server has found an album that was just added
+- **THEN** idelia shows it within about a minute and names it, and the cursor stays on the same album and track

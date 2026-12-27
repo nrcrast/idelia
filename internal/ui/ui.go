@@ -74,6 +74,8 @@ type Options struct {
 	Player Player
 	// Keep saves the queue.
 	Keep func() error
+	// CheckEvery is how often servers are asked for changes; default a minute.
+	CheckEvery time.Duration
 	// Static stops cursors blinking, for tests.
 	Static bool
 }
@@ -117,6 +119,8 @@ type shelf struct {
 	gen     int // changes when it is loaded again
 	// scanning: the server looks for new files.
 	scanning bool
+	checking bool   // it is asked whether it did
+	scan     string // its last one that is known
 	// before has the IDs of the albums that were known, to tell what is new.
 	before map[string]bool
 	ctx    context.Context
@@ -253,7 +257,9 @@ func (a *App) open(l config.Library) error {
 }
 
 // Init starts loading.
-func (a *App) Init() tea.Cmd { return tea.Batch(a.reload(), a.waitPlayer(), textinput.Blink) }
+func (a *App) Init() tea.Cmd {
+	return tea.Batch(a.reload(), a.check(), a.waitPlayer(), a.checkLater(), textinput.Blink)
+}
 
 func (a *App) waitPlayer() tea.Cmd {
 	ch := a.player.Changed()
@@ -366,6 +372,10 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case mixMsg:
 		return a, a.gotMix(msg)
+	case checkMsg:
+		return a, tea.Batch(a.check(), a.checkLater())
+	case checkedScanMsg:
+		return a, a.checked(msg)
 	case scannedMsg:
 		return a, a.scanned(msg)
 	case marksMsg:
@@ -689,6 +699,12 @@ func (a *App) ask(al music.Album) tea.Cmd {
 	if _, ok := a.tracks[k]; ok || a.asked[k] {
 		return nil
 	}
+	return a.read(al)
+}
+
+// read reads the tracks of an album, also if they are known.
+func (a *App) read(al music.Album) tea.Cmd {
+	k := a.trackKey(al)
 	a.asked[k] = true
 	libs := a.libraries()
 	gen, prefer, copies, from := a.gen, a.prefer(), al.Copies, 0

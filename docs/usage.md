@@ -171,8 +171,9 @@ The queue and your place in it are kept when you quit. idelia never starts playi
 
 ## New music on the server
 
-idelia reads the libraries when it starts, and again with `r` or `f`. What is added
-to the server meanwhile doesn't show by itself.
+Once a minute, idelia asks the server whether it has scanned its files. If so, new
+and changed albums show by themselves, and your place in the lists stays. Folders
+on this computer are only read when idelia starts and with `r` or `f`.
 
 `f` makes the server look for new and changed files first. You can go on using idelia
 until it is done; then it says how many albums are new. Navidrome allows this only

@@ -19,4 +19,5 @@
 
 - [x] 3.1 Menu for albums, artists, tracks, queue and playlists. Verify: end-to-end test that it has every key of the help that applies.
 - [x] 3.2 Make the server look for new files. Verify: end-to-end test with a new album, and with a user who isn't allowed to.
-- [ ] 3.3 The user tries it.
+- [x] 3.3 Notice scans of the server. Verify: end-to-end test that the place in the list and the marks stay.
+- [ ] 3.4 The user tries it.

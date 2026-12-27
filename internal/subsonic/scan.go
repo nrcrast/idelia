@@ -3,6 +3,7 @@ package subsonic
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/nrcrast/idelia/internal/music"
@@ -19,6 +20,20 @@ type scanJSON struct {
 	Scanning bool   `json:"scanning"`
 	LastScan string `json:"lastScan"`
 	Error    string `json:"error"`
+	Count    int    `json:"count"`
+}
+
+// LastScan returns something that differs after each scan, or "" while one
+// runs.
+func (c *Client) LastScan(ctx context.Context) (string, error) {
+	r, err := c.get(ctx, "getScanStatus", nil)
+	switch {
+	case err != nil || r.Scan.Scanning:
+		return "", err
+	case r.Scan.LastScan == "": // the number of files is better than nothing
+		return fmt.Sprint(r.Scan.Count, " files"), nil
+	}
+	return r.Scan.LastScan, nil
 }
 
 // Scan makes the server look for new and changed files, and returns when it is

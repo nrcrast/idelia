@@ -2,7 +2,6 @@ package ui
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"time"
 
@@ -94,5 +93,5 @@ func (a *App) news(sh *shelf) tea.Cmd {
 	if n == 0 {
 		return a.say(sh.name()+" is up to date; no new albums", false)
 	}
-	return a.say(fmt.Sprintf("%s has %s", sh.name(), strings.Replace(plural(n, "album"), " ", " new ", 1)), false)
+	return a.say(sh.name()+" has "+newAlbums(n), false)
 }

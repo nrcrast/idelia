@@ -88,6 +88,21 @@ func (s *Server) SetDown(v bool) { s.mu.Lock(); s.down, s.cut = v, false; s.mu.U
 // Drop puts albums where the server only finds them with its next scan.
 func (s *Server) Drop(as ...Album) { s.mu.Lock(); s.found = append(s.found, as...); s.mu.Unlock() }
 
+// Scan lets the server scan by itself: it finds what was dropped, and albums
+// with an ID it knows are replaced.
+func (s *Server) Scan() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, a := range s.found {
+		if i := slices.IndexFunc(s.albums, func(b Album) bool { return b.ID == a.ID }); i >= 0 {
+			s.albums[i] = a
+		} else {
+			s.albums = append(s.albums, a)
+		}
+	}
+	s.found, s.scans = nil, s.scans+1
+}
+
 // ForbidScan lets the user start no scan.
 func (s *Server) ForbidScan() { s.mu.Lock(); s.noScan = true; s.mu.Unlock() }
 

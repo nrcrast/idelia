@@ -114,6 +114,15 @@ func TestScan(t *testing.T) {
 	srv := subsonictest.New(t, time.Minute, subsonictest.Album{ID: "a", Title: "Album", Artist: "Ann", Tracks: []string{"One"}})
 	s := start(t, 118, 30, withServer(t, srv))
 	s.sees("1 album")
+	for range 500 { // the last scan is asked for at the start, not a minute later
+		if len(srv.Requests("getScanStatus")) > 0 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if n := len(srv.Requests("getScanStatus")); n != 1 {
+		t.Errorf("asked %d times", n)
+	}
 	srv.Drop(subsonictest.Album{ID: "b", Title: "Brand New", Artist: "Bee", Tracks: []string{"Two"}})
 	s.press("r") // reading again isn't enough
 	s.press("f")
@@ -129,4 +138,44 @@ func TestScan(t *testing.T) {
 	srv.ForbidScan()
 	s.press("f")
 	s.sees("the server doesn't allow that for your user", "2 albums")
+}
+
+// What a server finds by itself shows without a key, and moves nothing.
+func TestShowsNewMusic(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	var as []subsonictest.Album
+	for _, id := range []string{"b", "c", "d"} {
+		as = append(as, subsonictest.Album{ID: id, Title: "Album " + id, Artist: "Artist " + id, Tracks: []string{id + " one", id + " two", id + " three"}})
+	}
+	srv := subsonictest.New(t, time.Minute, as...)
+	o := withServer(t, srv)
+	o.CheckEvery = 200 * time.Millisecond
+	s := start(t, 118, 30, o)
+	s.sees("3 albums", "b two")
+	s.press("down")
+	s.sees("c two")
+	s.press("right", "down", "m")
+	s.sees("1 track marked")
+	time.Sleep(500 * time.Millisecond) // it knows the last scan now
+	lists := len(srv.Requests("getAlbumList2"))
+	time.Sleep(500 * time.Millisecond)
+	if n := len(srv.Requests("getAlbumList2")); n != lists {
+		t.Errorf("the albums were read %d times more without a scan", n-lists)
+	}
+
+	srv.Drop(subsonictest.Album{ID: "a", Title: "Album a", Artist: "Artist a", Tracks: []string{"a one"}},
+		subsonictest.Album{ID: "c", Title: "Album c", Artist: "Artist c", Tracks: []string{"c one", "c two", "c three", "c four"}})
+	srv.Scan()
+	s.sees("4 albums", "New in Far: Album a by Artist a", "c four", "1 track marked")
+	s.press("enter") // still on the third track of the same album
+	s.sees("Playing · 3 of 4", "c three")
+
+	// A server that was away comes back by itself.
+	srv.SetDown(true)
+	s.press("r")
+	s.sees("✕")
+	srv.SetDown(false)
+	s.sees("4 albums")
+	s.loses("✕")
 }
