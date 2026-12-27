@@ -4,7 +4,8 @@
 
 - [x] 1.1 Compare the sources of similar music. Verify: times and results for several artists.
 - [x] 1.2 Radio. Verify: tests of the choice of artists; end-to-end tests past two batches, across a new start, and without ListenBrainz.
-- [ ] 1.3 The user tries it.
+- [x] 1.3 Tracks ahead and at a time in the settings. Verify: end-to-end test that a change applies at once.
+- [x] 1.4 The user tries it.
 
 ## 2. Stations
 

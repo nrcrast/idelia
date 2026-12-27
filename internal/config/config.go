@@ -44,6 +44,11 @@ type Config struct {
 	// ShuffleShortest is how many seconds a track has at least to be played
 	// when everything is shuffled; 0 for any. Default 60.
 	ShuffleShortest *int `yaml:"shuffle_shortest,omitempty"`
+	// MixBatch is how many tracks a shuffle of everything or a radio adds at a
+	// time, MixAhead how many are at least there after the current one. 0 is
+	// the default.
+	MixBatch int `yaml:"mix_batch,omitempty"`
+	MixAhead int `yaml:"mix_ahead,omitempty"`
 	// ReplayGain is "off" (the default), "auto", "track" or "album", and
 	// ReplayGainBoost how many decibels louder everything is then.
 	ReplayGain      string `yaml:"replay_gain,omitempty"`

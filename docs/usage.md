@@ -86,6 +86,9 @@ stays. "Go on with music like what plays" in the menu (`.`) does that from anywh
   little music for that.
 - The artist you started from returns now and then, so that it doesn't drift away.
 - Playing something else ends it. After a new start it goes on.
+- At least 25 tracks are there after the current one, and 50 are added at a time. The
+  settings (`s`) change both to 10, 25, 50 or 100, also for shuffling everything. In
+  the config file, `mix_ahead` and `mix_batch` can be any number up to 200.
 
 Who is similar comes from your server and from ListenBrainz. ListenBrainz gets the
 artist's MusicBrainz ID, nothing about you or your music, and only when you start a

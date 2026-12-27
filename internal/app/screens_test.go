@@ -291,7 +291,7 @@ func TestKeysBehindTheHelp(t *testing.T) {
 	o, _ := twoLibraries(t, time.Minute)
 	s := start(t, 130, 40, o)
 	s.sees("3 albums")
-	s.press("s", "down", "down", "down", "down")
+	s.press("s", "down", "down", "down", "down", "down", "down")
 	s.sees("Add a library")
 	s.press("?")
 	s.sees("Keys")

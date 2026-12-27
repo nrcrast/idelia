@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/listenbrainz"
 	"github.com/nrcrast/idelia/internal/player"
 	"github.com/nrcrast/idelia/internal/subsonictest"
@@ -54,6 +55,14 @@ func TestRadio(t *testing.T) {
 	srv.SetSimilar("Near 1", "Friend") // asked for, as there are few
 	o := withServer(t, srv)
 	o.ListenBrainz = listenbrainz.At(lb.URL, lb.URL, "test")
+	c, err := config.Load(o.ConfigPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.MixAhead, c.MixBatch = 10, 15
+	if err := config.Save(o.ConfigPath, c); err != nil {
+		t.Fatal(err)
+	}
 	s := startHome(t, 130, 30, o)
 	s.sees("Rediscover")
 	s.press("3")
@@ -76,6 +85,16 @@ func TestRadio(t *testing.T) {
 	s.sees("31 tracks", "more will follow")
 	s.press("G", "enter")
 	s.sees("46 tracks", "radio like Seed")
+	// More ahead come at once, and the settings are kept.
+	s.press("s", "down", "down")
+	s.sees("‹ Keep at least 10 tracks ahead ›", "‹ Add 15 tracks at a time ›")
+	s.press("right")
+	s.sees("‹ Keep at least 25 tracks ahead ›")
+	s.press("down", "left")
+	s.sees("‹ Add 10 tracks at a time ›")
+	saved(t, o.ConfigPath, func(c config.Config) bool { return c.MixAhead == 25 && c.MixBatch == 10 })
+	s.press("esc")
+	s.sees("61 tracks")
 	s.quit()
 	b, err := os.ReadFile(o.QueuePath)
 	if err != nil {
@@ -128,7 +147,7 @@ func TestRadioLikeThis(t *testing.T) {
 	s.press("R")
 	s.sees("radio like Seed", "with 2 similar artists of yours; ListenBrainz didn't answer")
 	s.press("6")
-	s.sees("Up next", "18 tracks")
+	s.sees("Up next", "53 tracks")
 	if n := srv.Count("Seed0-2"); n != starts {
 		t.Errorf("the track started again: %d, %d", starts, n)
 	}

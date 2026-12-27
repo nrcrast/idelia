@@ -16,10 +16,23 @@ import (
 )
 
 const (
-	mixBatch = 50  // tracks added at a time when everything is shuffled
-	mixLeft  = 10  // more are added when fewer are left
-	mixDraw  = 200 // tracks asked of each library, as some won't do
+	mostDrawn  = 500 // that a server gives at once
+	mostAtOnce = 200 // tracks that the config file can ask for
 )
+
+// batch is how many tracks a shuffle of whole libraries or a radio adds at a
+// time.
+func (a *App) batch() int { return within(a.o.Config.MixBatch, 50) }
+
+// ahead is how many tracks there are at least after the current one.
+func (a *App) ahead() int { return within(a.o.Config.MixAhead, 25) }
+
+func within(n, normal int) int {
+	if n <= 0 {
+		return normal
+	}
+	return min(n, mostAtOnce)
+}
 
 // randomer is a library that can choose tracks by chance.
 type randomer interface {
@@ -45,25 +58,27 @@ func (a *App) shuffleAll() tea.Cmd {
 		from = append(from, sh.name())
 	}
 	a.newWish()
-	return tea.Batch(a.say("Shuffling "+strings.Join(from, " + ")+"…", false), a.draw(from, true, nil))
+	return tea.Batch(a.say("Shuffling "+strings.Join(from, " + ")+"…", false), a.draw(from, max(a.batch(), a.ahead()+1), true, nil))
 }
 
 // moreMix adds tracks to a shuffle of whole libraries before it runs out. It
 // tries once with each track that plays.
 func (a *App) moreMix(s player.State) tea.Cmd {
-	if len(s.Mix.Libraries) == 0 || !s.Playing || s.Count-s.Index > mixLeft || a.mixing || a.mixAt == s.Index {
+	left := s.Count - s.Index - 1
+	if len(s.Mix.Libraries) == 0 || !s.Playing || left >= a.ahead() || a.mixing || a.mixAt == s.Index {
 		return nil
 	}
 	a.mixing, a.mixAt = true, s.Index
+	n := max(a.batch(), a.ahead()-left)
 	if s.Mix.Like != "" {
-		return a.drawRadio(s.Mix, a.player.Queue())
+		return a.drawRadio(s.Mix, n, a.player.Queue())
 	}
-	return a.draw(s.Mix.Libraries, false, a.player.Queue())
+	return a.draw(s.Mix.Libraries, n, false, a.player.Queue())
 }
 
-// draw chooses tracks from libraries: from each as often as it has tracks. It
+// draw chooses n tracks from libraries: from each as often as it has tracks. It
 // leaves out those in had.
-func (a *App) draw(from []string, first bool, had []music.Track) tea.Cmd {
+func (a *App) draw(from []string, n int, first bool, had []music.Track) tea.Cmd {
 	type source struct {
 		lib    music.Library
 		weight int
@@ -98,7 +113,7 @@ func (a *App) draw(from []string, first bool, had []music.Track) tea.Cmd {
 		for i, src := range in {
 			wg.Go(func() {
 				if l, ok := src.lib.(randomer); ok {
-					drawn[i], errs[i] = l.Random(ctx, mixDraw)
+					drawn[i], errs[i] = l.Random(ctx, min(4*n, mostDrawn)) // some won't do
 				}
 			})
 		}
@@ -109,7 +124,7 @@ func (a *App) draw(from []string, first bool, had []music.Track) tea.Cmd {
 		for _, t := range had {
 			seen[t.Key()] = true
 		}
-		for len(m.tracks) < mixBatch {
+		for len(m.tracks) < n {
 			total := 0
 			for i, src := range in {
 				if len(drawn[i]) > 0 {

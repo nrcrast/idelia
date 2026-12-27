@@ -11,6 +11,13 @@ The user SHALL be able to start a radio from an artist, an album or a track. It 
 - **WHEN** the user starts a radio from the track that plays
 - **THEN** it plays on without interruption, what was added by hand comes next, and the radio follows
 
+### Requirement: Tracks ahead
+A radio and a shuffle of everything SHALL keep a number of tracks ahead of the current one, as far as there is music, and add a number of tracks at a time. The user SHALL be able to change both in the settings, which SHALL apply at once to what plays.
+
+#### Scenario: More ahead
+- **WHEN** the user raises the number of tracks ahead while a radio plays
+- **THEN** the queue gets more tracks without waiting for the next track
+
 ### Requirement: Services
 ListenBrainz SHALL only get the MusicBrainz ID of the artist, when a radio starts or goes on after a new start. Without an answer, the radio SHALL use the server's list alone and say so.
 

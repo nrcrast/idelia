@@ -32,6 +32,30 @@ var shortest = []struct {
 	name    string
 }{{0, "Play all tracks"}, {30, "Leave out tracks under 30 seconds"}, {60, "Leave out tracks under a minute"}, {120, "Leave out tracks under 2 minutes"}}
 
+// amounts are the choices for how many tracks come ahead, and at a time.
+var amounts = []int{10, 25, 50, 100}
+
+// nextAmount returns the choice after n, or the one before it. A value from
+// the file that isn't a choice counts as the next one.
+func nextAmount(n, by int) int {
+	i := slices.IndexFunc(amounts, func(x int) bool { return x >= n })
+	if i < 0 {
+		i = len(amounts) - 1
+	}
+	return amounts[(i+by+len(amounts))%len(amounts)]
+}
+
+// changeMix saves a change to the music without an end, and uses it for what
+// plays now.
+func (a *App) changeMix(c config.Config) tea.Cmd {
+	ok, cmd := a.save(c)
+	if !ok {
+		return cmd
+	}
+	a.mixAt = -1 // look again
+	return tea.Batch(cmd, a.moreMix(a.player.State()))
+}
+
 // gains are the choices for evening out loudness.
 var gains = []struct {
 	is         player.GainMode
@@ -49,6 +73,8 @@ const maxBoost = 12 // decibels
 const (
 	rowPrefer = iota
 	rowShortest
+	rowAhead
+	rowBatch
 	rowGain
 	rowBoost
 	rowLibraries
@@ -178,6 +204,18 @@ func (a *App) settingsKey(k string) tea.Cmd {
 				by = len(shortest) - 1
 			}
 			return a.changeShortest(by)
+		case s.row == rowAhead || s.row == rowBatch:
+			by := 1
+			if k == "left" {
+				by = -1
+			}
+			c := a.o.Config
+			if s.row == rowAhead {
+				c.MixAhead = nextAmount(a.ahead(), by)
+			} else {
+				c.MixBatch = nextAmount(a.batch(), by)
+			}
+			return a.changeMix(c)
 		case s.row == rowGain:
 			by := 1
 			if k == "left" {
@@ -278,16 +316,21 @@ func (a *App) settingsView(w, h int) string {
 		}
 	}
 	lines := []string{muted("When several libraries have an album, play:"), line(rowPrefer, "‹ "+name+" ›"), muted(note), "",
-		muted("When everything is shuffled, and in a radio:"), line(rowShortest, "‹ "+a.shortestName()+" ›"), "",
+		muted("When everything is shuffled, and in a radio:"), line(rowShortest, "‹ "+a.shortestName()+" ›"),
+		line(rowAhead, fmt.Sprintf("‹ Keep at least %d tracks ahead ›", a.ahead())), line(rowBatch, fmt.Sprintf("‹ Add %d tracks at a time ›", a.batch())), "",
 		muted("Even out loudness (ReplayGain):"), line(rowGain, "‹ "+gainName+" ›"), muted(gainNote), line(rowBoost, "‹ Overall: "+a.boostName()+" ›"), "", muted("Libraries")}
 	selected := 1
 	switch s.row {
 	case rowShortest:
 		selected = 5
+	case rowAhead:
+		selected = 6
+	case rowBatch:
+		selected = 7
 	case rowGain:
-		selected = 9 // with its note
+		selected = 11 // with its note
 	case rowBoost:
-		selected = 10
+		selected = 12
 	}
 	for i, sh := range a.shelves {
 		text := col(sh.name(), 20) + "  "

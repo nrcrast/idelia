@@ -237,7 +237,7 @@ func TestGainSettings(t *testing.T) {
 	s.sees("Songs")
 	s.press("enter")
 	s.sees("Playing")
-	s.press("s", "down", "down")
+	s.press("s", "down", "down", "down", "down")
 	s.sees("‹ Off ›", "not used while this is off")
 	s.press("right")
 	s.sees("‹ Automatic ›", "Overall: 0 dB")

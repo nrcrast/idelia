@@ -16,7 +16,6 @@ import (
 )
 
 const (
-	radioBatch = 15  // tracks added at a time
 	trackRest  = 200 // tracks until one may return
 	stationMax = 30 * time.Second
 	outsideMax = 10 * time.Second // for a service outside, which is only nice to have
@@ -145,8 +144,8 @@ func (a *App) gotRadio(m radioMsg) tea.Cmd {
 	return tea.Batch(a.say("Looking for music like "+m.like+"…", false), a.moreMix(a.player.State()))
 }
 
-// drawRadio chooses the next tracks of a radio.
-func (a *App) drawRadio(mix player.Mix, had []music.Track) tea.Cmd {
+// drawRadio chooses the next n tracks of a radio.
+func (a *App) drawRadio(mix player.Mix, n int, had []music.Track) tea.Cmd {
 	var lists []music.List
 	var servers []knower
 	for _, sh := range a.shelves {
@@ -178,7 +177,7 @@ func (a *App) drawRadio(mix player.Mix, had []music.Track) tea.Cmd {
 			}
 		}
 		m.station = st
-		m.tracks, m.err = pickRadio(ctx, st.artists, albums, had, least, func(al music.Album) ([]music.Track, error) {
+		m.tracks, m.err = pickRadio(ctx, n, st.artists, albums, had, least, func(al music.Album) ([]music.Track, error) {
 			ts, _, err := music.Pick(ctx, libs, al.Copies, prefer)
 			return ts, err
 		})
@@ -248,8 +247,8 @@ func (st *station) find(ctx context.Context, servers []knower, outside func(cont
 	return nil
 }
 
-// pickRadio chooses tracks by the artists, following those in had.
-func pickRadio(ctx context.Context, as []radio.Artist, albums map[string][]music.Album, had []music.Track, least time.Duration, read func(music.Album) ([]music.Track, error)) ([]music.Track, error) {
+// pickRadio chooses n tracks by the artists, following those in had.
+func pickRadio(ctx context.Context, n int, as []radio.Artist, albums map[string][]music.Album, had []music.Track, least time.Duration, read func(music.Album) ([]music.Track, error)) ([]music.Track, error) {
 	all := 0
 	for _, ar := range as {
 		for _, al := range albums[ar.Key] {
@@ -281,8 +280,8 @@ func pickRadio(ctx context.Context, as []radio.Artist, albums map[string][]music
 	known := map[string][]music.Track{}
 	var out []music.Track
 	var failed error
-	for range radioBatch * 6 { // some draws don't lead to a track
-		if len(out) == radioBatch || ctx.Err() != nil {
+	for range n * 6 { // some draws don't lead to a track
+		if len(out) == n || ctx.Err() != nil {
 			break
 		}
 		who := radio.Next(as, before)
