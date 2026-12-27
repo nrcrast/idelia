@@ -177,6 +177,7 @@ type App struct {
 	plList   treelist.Model
 	plTracks treelist.Model
 	marks    marks
+	menu     *menu   // nil when not shown
 	picker   *picker // nil when not shown
 	prompt   *prompt // the same
 	quitting bool    // once playlists are saved
@@ -417,7 +418,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.notice = ""
 		}
 	case tea.MouseMsg:
-		if a.setup == nil && a.settings == nil && !a.help && a.picker == nil && a.prompt == nil {
+		if a.setup == nil && a.settings == nil && !a.help && a.menu == nil && a.picker == nil && a.prompt == nil {
 			return a, a.mouse(msg)
 		}
 	default:
@@ -940,6 +941,8 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 		return a.promptKey(msg)
 	case a.picker != nil:
 		return a.pickerKey(k)
+	case a.menu != nil:
+		return a.menuKey(msg)
 	case a.typing:
 		return a.typed(msg)
 	}
@@ -1099,6 +1102,7 @@ func (a *App) actions() []actionbar.Action {
 		if a.queueList.Len() > 0 {
 			acts = append(acts, act("x", "remove", run("x")), act("K", "up", run("K")), act("J", "down", run("J")), act("S", "shuffle the rest", a.shuffle), act("X", "clear", run("X")))
 		}
+		acts = append(acts, act(".", "more", a.openMenu))
 	} else {
 		all := "shuffle"
 		if a.tab == tabHome {
@@ -1110,6 +1114,7 @@ func (a *App) actions() []actionbar.Action {
 		} else {
 			acts = append(acts, act("a", "add to queue", func() tea.Cmd { return a.add(false) }), act("A", "play next", func() tea.Cmd { return a.add(true) }), act("S", all, a.shuffle), act("P", "to playlist", a.addToPlaylist), act("m", "mark", a.mark))
 		}
+		acts = append(acts, act(".", "more", a.openMenu))
 		label := "filter"
 		if a.tab == tabSearch || a.tab == tabHome {
 			label = "search"
@@ -1194,6 +1199,8 @@ func (a *App) View() string {
 		middle = a.promptView(a.w, h)
 	case a.picker != nil:
 		middle = a.pickerView(a.w, h)
+	case a.menu != nil:
+		middle = a.menuView(a.w, h)
 	case a.help:
 		middle = a.helpView(a.w, h)
 	case a.settings != nil:
@@ -1429,6 +1436,18 @@ func (a *App) nowView() string {
 	return panel.Render(a.theme, o, line+"\n "+from+" "+bar(a.theme, done, w)+" "+to)
 }
 
+// inMenu reports whether a key is left to the menu, as the bottom row has no
+// room for all.
+func (a *App) inMenu(k string) bool {
+	if a.help || a.settings != nil {
+		return false
+	}
+	if len(a.marks.items) > 0 && (k == "S" || k == "m") {
+		return true
+	}
+	return slices.Contains([]string{"A", "c", "o", "v", "K", "J", "X", "e", "D"}, k)
+}
+
 func (a *App) bottom() string {
 	if a.notice != "" {
 		c := a.theme.Muted
@@ -1440,7 +1459,7 @@ func (a *App) bottom() string {
 	if a.setup != nil {
 		return a.fg(a.theme.Muted).Render(col(" enter next  ↑↓ move  esc cancel", a.w))
 	}
-	if a.prompt != nil || a.picker != nil {
+	if a.prompt != nil || a.picker != nil || a.menu != nil {
 		return a.fg(a.theme.Muted).Render(col(a.hint(), a.w))
 	}
 	if a.typing {
@@ -1451,6 +1470,6 @@ func (a *App) bottom() string {
 		return a.fg(a.theme.Muted).Render(col(hint, a.w))
 	}
 	var b actionbar.Model
-	b.SetActions(a.actions())
+	b.SetActions(slices.DeleteFunc(a.actions(), func(x actionbar.Action) bool { return a.inMenu(x.Key.Keys()[0]) }))
 	return b.View(a.theme, a.w)
 }

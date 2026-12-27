@@ -935,5 +935,8 @@ func (a *App) hint() string {
 	if a.prompt != nil {
 		return " enter save  esc cancel"
 	}
+	if a.menu != nil && a.picker == nil {
+		return " enter do it  ↑↓ move  esc back  or press the key"
+	}
 	return " enter add  ↑↓ move  esc cancel"
 }

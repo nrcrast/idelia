@@ -53,7 +53,7 @@ lists the rest. [How it works](https://cra.st/idelia/recommendations).
 ## Keys
 
 Enter plays, Space pauses, `a` adds to the queue, `/` filters, `1` to `6` change
-the screen, and `?` shows all keys. [Using idelia](https://cra.st/idelia/usage)
+the screen, `.` shows what can be done, and `?` shows all keys. [Using idelia](https://cra.st/idelia/usage)
 explains the rest.
 
 ## Licence

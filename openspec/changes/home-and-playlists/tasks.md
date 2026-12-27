@@ -6,16 +6,16 @@
 - [x] 1.2 Home screen, and going on in the middle of a track after a new start. Verify: end-to-end test, also with a silent server.
 - [x] 1.3 Shuffle and repeat. Verify: player tests with the real mpv.
 - [x] 1.4 Shuffle everything. Verify: end-to-end test with a server and a folder, across a new start, that no track comes twice.
-- [ ] 1.5 The user tries it. Verify: the user says what to change before the playlists.
+- [x] 1.5 The user tries it. Verify: the user says what to change before the playlists.
 
 ## 2. Playlists
 
 - [x] 2.1 Read, change and delete playlists, also in the fake server. Verify: client tests, including a read-only one.
 - [x] 2.2 Playlist screen. Verify: end-to-end test; one with 10,000 tracks opens quickly and is shuffled as a whole.
 - [x] 2.3 Mark several albums and tracks and add them together. Verify: end-to-end test across albums and the search, also with a server that fails.
-- [ ] 2.4 The user tries it.
+- [x] 2.4 The user tries it.
 
 ## 3. Action menu
 
-- [ ] 3.1 Menu for albums, artists, tracks, queue and playlists. Verify: end-to-end test that it has every key of the help that applies.
+- [x] 3.1 Menu for albums, artists, tracks, queue and playlists. Verify: end-to-end test that it has every key of the help that applies.
 - [ ] 3.2 The user tries it.

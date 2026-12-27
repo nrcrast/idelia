@@ -66,6 +66,15 @@ With several libraries, the name of a library stands beside an album only if tha
 tells you something. If nearly everything is on your server, only the albums that
 are elsewhere, or in both places, have a name beside them.
 
+## Menu of actions
+
+`.` opens a menu of everything you can do with the selected album, artist, track or
+playlist, with what is marked, and with the list. Choose with the arrows and Enter,
+or press the key that stands beside an entry. Esc closes it.
+
+Some entries have no key of their own, such as "show its album" on a track, or
+"shuffle this album" on Home.
+
 ## Playlists
 
 These are the playlists of your server, so other apps see your changes. Folders

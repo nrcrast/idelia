@@ -594,6 +594,8 @@ var helpKeys = [][2]string{
 	{"-  +", "quieter, louder"},
 	{"L", "repeat the queue, the track, or nothing"},
 	{"", ""},
+	{".", "menu of all that can be done with the selected item"},
+	{"", ""},
 	{"Albums and tracks", ""},
 	{"enter", "play it, and the rest of the album"},
 	{"a  A", "add to Up next: at its end, or first"},
