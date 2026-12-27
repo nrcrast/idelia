@@ -37,8 +37,10 @@ type Album struct {
 	Changed           time.Time // default: Created
 	Plays             int
 	Played            time.Time
-	Folder            string // the library it is in; default "Main"
-	By                string // its tracks' artist; default Artist
+	Folder            string   // the library it is in; default "Main"
+	PerDisc           int      // tracks on each disc; default all
+	DiscTitles        []string // may be shorter than there are discs
+	By                string   // its tracks' artist; default Artist
 }
 
 // Server is a fake server.
@@ -228,7 +230,11 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	case "/rest/getAlbum.view":
 		for _, a := range s.albums {
 			if a.ID == q.Get("id") {
-				answer(w, "ok", map[string]any{"album": map[string]any{"song": s.songs(a)}})
+				discs := []map[string]any{}
+				for i, t := range a.DiscTitles {
+					discs = append(discs, map[string]any{"disc": i + 1, "title": t})
+				}
+				answer(w, "ok", map[string]any{"album": map[string]any{"song": s.songs(a), "discTitles": discs}})
 				return
 			}
 		}
@@ -369,9 +375,13 @@ func (s *Server) songs(a Album) []map[string]any {
 	if by == "" {
 		by = a.Artist
 	}
+	per := a.PerDisc
+	if per == 0 {
+		per = max(len(a.Tracks), 1)
+	}
 	for i, t := range a.Tracks {
 		out = append(out, map[string]any{"id": fmt.Sprintf("%s-%d", a.ID, i+1), "title": t, "artist": by, "album": a.Title, "albumId": a.ID,
-			"track": i + 1, "discNumber": 1, "suffix": suffix, "bitRate": 256, "duration": int(s.length.Seconds())})
+			"track": i%per + 1, "discNumber": i/per + 1, "suffix": suffix, "bitRate": 256, "duration": int(s.length.Seconds())})
 	}
 	return out
 }

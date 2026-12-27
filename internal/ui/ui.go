@@ -725,9 +725,24 @@ func (a *App) listTracks() {
 	ts := a.tracks[a.trackKey(a.shown)].tracks
 	gs := make([]treelist.Group, len(ts))
 	for i, t := range ts {
-		gs[i] = treelist.Group{ID: t.ID, Data: t}
+		gs[i] = treelist.Group{ID: t.ID, Data: t, Heading: heading(ts, i)}
 	}
 	a.trackList.SetGroups(gs)
+}
+
+// heading names the disc that starts with an album's track i, if the album has
+// several.
+func heading(ts []music.Track, i int) string {
+	disc := max(ts[i].Disc, 1)
+	if !slices.ContainsFunc(ts, func(t music.Track) bool { return t.Disc > 1 }) || i > 0 && max(ts[i-1].Disc, 1) == disc {
+		return ""
+	}
+	for _, t := range ts {
+		if max(t.Disc, 1) == disc && t.DiscTitle != "" {
+			return fmt.Sprintf("Disc %d · %s", disc, t.DiscTitle)
+		}
+	}
+	return fmt.Sprintf("Disc %d", disc)
 }
 
 // fetchTracks loads the tracks of the shown album, unless they are here or
@@ -1498,9 +1513,6 @@ func (a *App) trackRow(r treelist.Row, w int) string {
 	number := ""
 	if t.Number > 0 {
 		number = fmt.Sprint(t.Number)
-	}
-	if t.Disc > 1 {
-		number = fmt.Sprintf("%d-%s", t.Disc, number)
 	}
 	return mark + rcol(number, 4) + "  " + col(t.Title, max(w-2-4-2-2-7-1, 1)) + "  " + rcol(clock(t.Length), 7) + " "
 }

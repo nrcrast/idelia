@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nrcrast/idelia/internal/ui/theme"
 )
@@ -28,6 +29,8 @@ type Group struct {
 	// NextSection and PrevSection jump between runs of groups whose
 	// Section differs.
 	Section string
+	// Heading is a line above the group that the cursor passes over.
+	Heading string
 }
 
 // Row is one visible line of the list.
@@ -175,6 +178,37 @@ func (m Model) Len() int { return len(m.rows) }
 // Cursor returns the cursor row index.
 func (m Model) Cursor() int { return m.cursor }
 
+// lines returns how many lines a row takes.
+func (m Model) lines(i int) int {
+	if r := m.rows[i]; r.IsGroup && m.groups[r.Group].Heading != "" {
+		return 2
+	}
+	return 1
+}
+
+// end returns the index after the last row that fits if from is the first: at
+// least one.
+func (m Model) end(from int) int {
+	i := from
+	for left := m.height; i < len(m.rows); i++ {
+		if left -= m.lines(i); left < 0 {
+			break
+		}
+	}
+	return min(max(i, from+1), len(m.rows))
+}
+
+// last returns the offset at which the last row is at the bottom.
+func (m Model) last() int {
+	i := len(m.rows)
+	for left := m.height; i > 0; i-- {
+		if left -= m.lines(i - 1); left < 0 {
+			break
+		}
+	}
+	return max(min(i, len(m.rows)-1), 0)
+}
+
 // Offset returns the index of the first row shown.
 func (m Model) Offset() int { return m.offset }
 
@@ -205,14 +239,16 @@ func (m *Model) Down() {
 	m.clamp()
 }
 
+func (m Model) page() int { return max(m.end(m.offset)-m.offset, 1) }
+
 // PageDown and PageUp move the cursor by one screen.
 func (m *Model) PageDown() {
-	m.cursor = min(m.cursor+m.height, max(len(m.rows)-1, 0))
+	m.cursor = min(m.cursor+m.page(), max(len(m.rows)-1, 0))
 	m.clamp()
 }
 
 func (m *Model) PageUp() {
-	m.cursor = max(m.cursor-m.height, 0)
+	m.cursor = max(m.cursor-m.page(), 0)
 	m.clamp()
 }
 
@@ -465,11 +501,19 @@ func (m *Model) ClearMarks() {
 // Click handles a left click on visible line y (0 = first visible row):
 // the cursor moves there, and clicking a group row also toggles it.
 func (m *Model) Click(y int) {
-	i := m.offset + y
-	if y < 0 || (m.height > 0 && y >= m.height) || i >= len(m.rows) {
+	if y < 0 || y >= m.height {
 		return
 	}
-	m.cursor = i
+	i := m.offset
+	for ; i < len(m.rows); i++ {
+		if y -= m.lines(i); y < 0 {
+			break
+		}
+	}
+	if i >= len(m.rows) {
+		return
+	}
+	m.cursor = i // also for the heading above it
 	if m.rows[i].IsGroup {
 		m.Toggle()
 		return
@@ -480,13 +524,12 @@ func (m *Model) Click(y int) {
 // Scroll moves the view by delta rows (negative = up), keeping the cursor
 // inside the view.
 func (m *Model) Scroll(delta int) {
-	maxOff := max(len(m.rows)-m.height, 0)
-	m.offset = min(max(m.offset+delta, 0), maxOff)
+	m.offset = min(max(m.offset+delta, 0), m.last())
 	if m.cursor < m.offset {
 		m.cursor = m.offset
 	}
-	if m.cursor >= m.offset+m.height {
-		m.cursor = m.offset + m.height - 1
+	if e := m.end(m.offset); m.cursor >= e {
+		m.cursor = max(e-1, 0)
 	}
 }
 
@@ -501,29 +544,28 @@ func (m *Model) clamp() {
 	if m.cursor < m.offset {
 		m.offset = m.cursor
 	}
-	if m.cursor >= m.offset+m.height {
-		m.offset = m.cursor - m.height + 1
+	m.offset = max(m.offset, m.cursor-m.height+1, 0)
+	for m.offset < m.cursor && m.cursor >= m.end(m.offset) {
+		m.offset++
 	}
-	maxOff := max(len(m.rows)-m.height, 0)
-	if m.offset > maxOff {
-		m.offset = maxOff
-	}
-	if m.offset < 0 {
-		m.offset = 0
-	}
+	m.offset = min(m.offset, m.last())
 }
 
 // View renders the visible rows. focused controls cursor highlighting.
 func (m Model) View(th theme.Theme, width int, focused bool) string {
+	heading := lipgloss.NewStyle().Foreground(th.Accent)
 	normal := lipgloss.NewStyle().Foreground(th.Fg)
 	marked := lipgloss.NewStyle().Foreground(th.Marked)
 	cursor := lipgloss.NewStyle().Foreground(th.SelectedFg).Background(th.SelectedBg)
 	cursorBlur := lipgloss.NewStyle().Foreground(th.Fg).Reverse(true)
 
 	lines := make([]string, 0, m.height)
-	end := min(m.offset+m.height, len(m.rows))
-	for i := m.offset; i < end; i++ {
+	for i := m.offset; i < m.end(m.offset); i++ {
 		r := m.rows[i]
+		if m.lines(i) > 1 && len(lines)+2 <= m.height {
+			text := ansi.Truncate(" "+m.groups[r.Group].Heading, width, "…")
+			lines = append(lines, heading.Render(text+strings.Repeat(" ", max(width-lipgloss.Width(text), 0))))
+		}
 		r.Marked = r.Marked || m.IsChosen != nil && m.IsChosen(r)
 		mark := " "
 		if r.Marked {

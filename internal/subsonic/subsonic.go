@@ -238,7 +238,15 @@ func (c *Client) Tracks(ctx context.Context, albumID string) ([]music.Track, err
 	if err != nil {
 		return nil, err
 	}
-	return c.tracks(r.Album.Song), nil
+	ts := c.tracks(r.Album.Song)
+	for i := range ts {
+		for _, d := range r.Album.Discs {
+			if d.Disc == max(ts[i].Disc, 1) {
+				ts[i].DiscTitle = strings.TrimSpace(music.Printable(d.Title))
+			}
+		}
+	}
+	return ts, nil
 }
 
 // Search returns tracks that match a text.
@@ -350,7 +358,11 @@ type (
 			Album []albumJSON `json:"album"`
 		} `json:"albumList2"`
 		Album struct {
-			Song []songJSON `json:"song"`
+			Song  []songJSON `json:"song"`
+			Discs []struct {
+				Disc  int    `json:"disc"`
+				Title string `json:"title"`
+			} `json:"discTitles"` // OpenSubsonic
 		} `json:"album"`
 		Song struct {
 			Played string `json:"played"`

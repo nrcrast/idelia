@@ -71,7 +71,7 @@ func TestAlbums(t *testing.T) {
 	dir := t.TempDir()
 	add(t, dir, "b/2.wav", "TITLE=Two", "ARTIST=Björk", "ALBUMARTIST=Björk", "ALBUM=Discs", "DISCNUMBER=1", "TRACKNUMBER=2/2", "DATE=1997-09-22")
 	add(t, dir, "b/1.wav", "TITLE=One", "ARTIST=Björk", "ALBUMARTIST=Björk", "ALBUM=Discs", "DISCNUMBER=1", "TRACKNUMBER=1/2", "DATE=1997-09-22")
-	add(t, dir, "b/cd2/1.wav", "TITLE=Three", "ARTIST=Björk", "ALBUMARTIST=Björk", "ALBUM=Discs", "DISCNUMBER=2", "TRACKNUMBER=1")
+	add(t, dir, "b/cd2/1.wav", "TITLE=Three", "ARTIST=Björk", "ALBUMARTIST=Björk", "ALBUM=Discs", "DISCNUMBER=2", "DISCSUBTITLE=Live", "TRACKNUMBER=1")
 	add(t, dir, "comp/1.wav", "TITLE=C1", "ARTIST=X", "ALBUMARTIST=Various Artists", "ALBUM=Comp", "TRACKNUMBER=1")
 	add(t, dir, "comp/2.wav", "TITLE=C2", "ARTIST=Y", "ALBUMARTIST=Various Artists", "ALBUM=Comp", "TRACKNUMBER=2")
 	add(t, dir, "loose/1.wav", "TITLE=L1", "ARTIST=X", "ALBUM=Loose", "TRACKNUMBER=1")
@@ -102,6 +102,9 @@ func TestAlbums(t *testing.T) {
 		for _, x := range ts {
 			if x.Title == "Two" {
 				tr = x
+			}
+			if want := map[bool]string{true: "Live"}[x.Title == "Three"]; x.DiscTitle != want {
+				t.Errorf("%s is on a disc called %q", x.Title, x.DiscTitle)
 			}
 		}
 	}

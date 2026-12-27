@@ -47,7 +47,9 @@ type Track struct {
 	AlbumID string
 	Disc    int // 0 when unknown
 	Number  int // 0 when unknown
-	Length  time.Duration
+	// DiscTitle is the disc's own title, if it is known. Only Tracks has it.
+	DiscTitle string `json:",omitempty"`
+	Length    time.Duration
 
 	Library  string // the name of its library
 	Format   string // such as "FLAC"

@@ -33,7 +33,7 @@ const (
 	// showEvery is how often a first scan shows what it has found.
 	showEvery = time.Second
 
-	indexVersion = 2 // since genres are read
+	indexVersion = 3 // since titles of discs are read
 )
 
 var extensions = map[string]bool{".flac": true, ".mp3": true, ".m4a": true, ".ogg": true, ".oga": true, ".opus": true, ".wav": true}
@@ -65,6 +65,7 @@ type file struct {
 	Year        int           `json:"year,omitempty"`
 	Genres      []string      `json:"genres,omitempty"`
 	Disc        int           `json:"disc,omitempty"`
+	DiscTitle   string        `json:"discTitle,omitempty"`
 	Number      int           `json:"number,omitempty"`
 	Length      time.Duration `json:"length,omitempty"`
 	Lossless    bool          `json:"lossless,omitempty"`
@@ -410,6 +411,7 @@ func (f *file) read(path string) {
 	f.AlbumArtist, f.Release = get(taglib.AlbumArtist, "ALBUM ARTIST"), get(taglib.MusicBrainzAlbumID)
 	f.Compilation = get(taglib.Compilation) == "1"
 	f.Disc, f.Number = number(get(taglib.DiscNumber)), number(get(taglib.TrackNumber))
+	f.DiscTitle = get(taglib.DiscSubtitle, "SETSUBTITLE")
 	for _, g := range tags[taglib.Genre] {
 		if g = strings.TrimSpace(music.Printable(g)); g != "" {
 			f.Genres = append(f.Genres, g)
@@ -511,7 +513,7 @@ func (l *Library) album(id string, es []entry) (music.Album, []music.Track) {
 	ts := make([]music.Track, len(es))
 	for i, e := range es {
 		ext := filepath.Ext(e.rel)
-		t := music.Track{ID: e.rel, Title: e.Title, Artist: e.Artist, Album: al.Title, AlbumID: id, Disc: e.Disc, Number: e.Number, Length: e.Length,
+		t := music.Track{ID: e.rel, Title: e.Title, Artist: e.Artist, Album: al.Title, AlbumID: id, Disc: e.Disc, DiscTitle: e.DiscTitle, Number: e.Number, Length: e.Length,
 			Library: l.name, Format: strings.ToUpper(ext[1:]), Lossless: e.Lossless}
 		if t.Title == "" {
 			t.Title = music.Printable(strings.TrimSuffix(filepath.Base(e.rel), ext))

@@ -477,3 +477,61 @@ func TestStay(t *testing.T) {
 		}
 	}
 }
+
+// Every row can be reached, seen and clicked, whatever the height.
+func TestHeadings(t *testing.T) {
+	gs := groups(9, 0)
+	gs[0].Heading, gs[4].Heading, gs[5].Heading = "Disc 1", "Disc 2", "Disc 3"
+	for h := 1; h <= 14; h++ {
+		m := New(nil)
+		m.SetGroups(gs)
+		m.SetHeight(h)
+		check := func(what string) {
+			t.Helper()
+			lines := strings.Split(ansi.Strip(m.View(theme.Theme{}, 20, true)), "\n")
+			r, _ := m.Current()
+			if len(lines) != h {
+				t.Fatalf("height %d, %s: %d lines", h, what, len(lines))
+			}
+			at := -1
+			for y, l := range lines {
+				if strings.Contains(l, r.ID) {
+					at = y
+				}
+			}
+			if at < 0 {
+				t.Fatalf("height %d, %s: %s isn't in\n%s", h, what, r.ID, strings.Join(lines, "\n"))
+			}
+			c := m
+			c.Click(at)
+			if got, _ := c.Current(); got.ID != r.ID && h > 1 {
+				t.Errorf("height %d, %s: a click on %s gives %s", h, what, r.ID, got.ID)
+			}
+			if h > 1 && gs[r.Group].Heading != "" && !strings.Contains(lines[at-1], gs[r.Group].Heading) {
+				t.Errorf("height %d, %s: %s has no heading", h, what, r.ID)
+			}
+		}
+		for i := range gs {
+			check(fmt.Sprint("down ", i))
+			m.Down()
+		}
+		if h < 12 && !strings.Contains(ansi.Strip(m.View(theme.Theme{}, 20, true)), "g8") {
+			t.Errorf("height %d: the end isn't shown", h)
+		}
+		for i := range gs {
+			check(fmt.Sprint("up ", i))
+			m.Up()
+		}
+		for i := range 6 {
+			m.Scroll(2)
+			check(fmt.Sprint("scroll ", i))
+		}
+		m.Top()
+		for i := 0; m.Cursor() < 8; i++ {
+			if m.PageDown(); i > 9 {
+				t.Fatalf("height %d: pages don't end", h)
+			}
+			check("page")
+		}
+	}
+}
