@@ -1,0 +1,13 @@
+# Tasks
+
+## 1. Like an artist
+
+- [x] 1.1 Compare the sources of similar music. Verify: times and results for several artists.
+- [x] 1.2 Radio. Verify: tests of the choice of artists; end-to-end tests past two batches, across a new start, and without ListenBrainz.
+- [ ] 1.3 The user tries it.
+
+## 2. Stations
+
+- [ ] 2.1 Genre groups. Verify: tests with the spellings of a real library.
+- [ ] 2.2 Stations by genre and years, kept on Home. Verify: end-to-end test.
+- [ ] 2.3 The user tries it.

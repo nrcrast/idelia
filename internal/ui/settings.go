@@ -278,7 +278,7 @@ func (a *App) settingsView(w, h int) string {
 		}
 	}
 	lines := []string{muted("When several libraries have an album, play:"), line(rowPrefer, "‹ "+name+" ›"), muted(note), "",
-		muted("When everything is shuffled:"), line(rowShortest, "‹ "+a.shortestName()+" ›"), "",
+		muted("When everything is shuffled, and in a radio:"), line(rowShortest, "‹ "+a.shortestName()+" ›"), "",
 		muted("Even out loudness (ReplayGain):"), line(rowGain, "‹ "+gainName+" ›"), muted(gainNote), line(rowBoost, "‹ Overall: "+a.boostName()+" ›"), "", muted("Libraries")}
 	selected := 1
 	switch s.row {

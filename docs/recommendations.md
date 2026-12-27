@@ -245,14 +245,23 @@ month.
 
 ### Stations: like this artist
 
-Built from the library, without the slow call:
+Built (`internal/radio`), from the library and without the slow call:
 
-1. Take the similar artists that you own, plus the artist itself.
+1. Take the similar artists that you own, at most 40. A place on the server's list
+   counts twice as much as one on ListenBrainz's, and places on both add up. The
+   weight falls with the square root of the place.
 2. If that is fewer than 8 artists, add those similar to the similar ones, with
    half the weight.
-3. Draw an artist by weight, then one of its tracks. The same artist doesn't
-   return within 5 tracks, nor a track from the last 200.
-4. Always start from the first artist again, so the station doesn't drift.
+3. Draw an artist by weight, then an album, then one of its tracks. The same artist
+   doesn't return within 5 tracks, nor a track from the last 200.
+4. The first artist gets an eighth of the tracks, so the station doesn't drift.
+
+The server's list is short but close, ListenBrainz's long and wider. In a second
+trial with six artists, the server had 7 to 12 similar ones in the library and both
+together 49 to 73, after about 3 seconds at most. The server's "similar songs" took
+17 to 45 seconds, and a quarter to half of them were by the artist itself.
+
+The weights are our own guesses. They may change after listening.
 
 In the trial, 16 of 25 artists had at least 10 similar ones in the library. One
 had none; there, step 2 has nothing to start from and the genre has to help.

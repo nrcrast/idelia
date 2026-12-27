@@ -58,7 +58,8 @@ type Player interface {
 	Seek(by time.Duration)
 	ChangeVolume(by int)
 	Shuffle()
-	PlayMix(ts []music.Track, from []string) error
+	PlayMix(ts []music.Track, m player.Mix) error
+	Follow(m player.Mix)
 	Extend(ts []music.Track)
 	SetGain(g player.Gain)
 	ChangeRepeat() player.Repeat
@@ -75,6 +76,9 @@ type Options struct {
 	Player Player
 	// Keep saves the queue.
 	Keep func() error
+	// Similar returns the names of artists similar to one, by its MusicBrainz
+	// ID, from a service outside. It may be nil.
+	Similar func(ctx context.Context, mbid string) ([]string, error)
 	// CheckEvery is how often servers are asked for changes; default a minute.
 	CheckEvery time.Duration
 	// Static stops cursors blinking, for tests.
@@ -192,9 +196,10 @@ type App struct {
 	quitting bool    // once playlists are saved
 
 	picks      picks
-	mixing     bool // more tracks for a mix are on their way
-	mixAt      int  // the place in the queue where they were last asked for
-	homeLate   bool // Home has waited long enough
+	station    station // of the radio that plays
+	mixing     bool    // more tracks for a mix are on their way
+	mixAt      int     // the place in the queue where they were last asked for
+	homeLate   bool    // Home has waited long enough
 	pane       pane
 	homeList   treelist.Model
 	artistList treelist.Model
@@ -372,6 +377,8 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return a, cmd
 		}
+	case radioMsg:
+		return a, a.gotRadio(msg)
 	case mixMsg:
 		return a, a.gotMix(msg)
 	case checkMsg:
@@ -1019,6 +1026,10 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 		return a.unmark()
 	case "f":
 		return a.scan()
+	case "R": // on the queue, too
+		if !a.help && a.settings == nil {
+			return a.radio()
+		}
 	case "L":
 		return a.repeat()
 	case "1", "2", "3", "4", "5", "6":
@@ -1138,9 +1149,9 @@ func (a *App) actions() []actionbar.Action {
 		}
 		if n := len(a.marks.items); n > 0 {
 			acts = append(acts, act("P", fmt.Sprintf("%d marked to playlist", n), a.addToPlaylist), act("a", "to queue", func() tea.Cmd { return a.add(false) }),
-				act("A", "play them next", func() tea.Cmd { return a.add(true) }), act("m", "mark", a.mark), act("U", "unmark all", a.unmark), act("S", all, a.shuffle))
+				act("A", "play them next", func() tea.Cmd { return a.add(true) }), act("m", "mark", a.mark), act("U", "unmark all", a.unmark), act("S", all, a.shuffle), act("R", "radio", a.radio))
 		} else {
-			acts = append(acts, act("a", "add to queue", func() tea.Cmd { return a.add(false) }), act("A", "play next", func() tea.Cmd { return a.add(true) }), act("S", all, a.shuffle), act("P", "to playlist", a.addToPlaylist), act("m", "mark", a.mark))
+			acts = append(acts, act("a", "add to queue", func() tea.Cmd { return a.add(false) }), act("A", "play next", func() tea.Cmd { return a.add(true) }), act("S", all, a.shuffle), act("R", "radio", a.radio), act("P", "to playlist", a.addToPlaylist), act("m", "mark", a.mark))
 		}
 		acts = append(acts, act(".", "more", a.openMenu))
 		label := "filter"
@@ -1446,8 +1457,12 @@ func (a *App) nowView() string {
 		o.Title = "Loading"
 	}
 	o.Counter = fmt.Sprintf("%d of %d · %s %s", s.Index+1, s.Count, s.Track.Library, s.Track.Format)
-	if len(s.Mix) > 0 { // how many there are says nothing
-		o.Counter = fmt.Sprintf("shuffling %s · %s %s", strings.Join(s.Mix, " + "), s.Track.Library, s.Track.Format)
+	if len(s.Mix.Libraries) > 0 { // how many there are says nothing
+		what := "shuffling " + strings.Join(s.Mix.Libraries, " + ")
+		if s.Mix.Like != "" {
+			what = "radio like " + s.Mix.Like
+		}
+		o.Counter = fmt.Sprintf("%s · %s %s", what, s.Track.Library, s.Track.Format)
 	}
 	if s.Volume != player.MaxVolume {
 		o.Counter += fmt.Sprintf(" · volume %d%%", s.Volume)
@@ -1474,7 +1489,7 @@ func (a *App) inMenu(k string) bool {
 	if a.help || a.settings != nil {
 		return false
 	}
-	if len(a.marks.items) > 0 && (k == "S" || k == "m") {
+	if len(a.marks.items) > 0 && (k == "S" || k == "m" || k == "R") {
 		return true
 	}
 	return slices.Contains([]string{"A", "c", "o", "v", "K", "J", "X", "e", "D"}, k)

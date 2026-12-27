@@ -25,8 +25,8 @@ Enter plays an album, `→` opens it, and `/` searches everything.
 `S` shuffles everything: all your libraries, or the one you chose with `v`. New
 tracks are added before the queue runs out, also after a new start. No track comes
 twice until you start a new shuffle, and no artist follows themself if it can be
-avoided. Tracks under a minute are left out; the settings (`s`) change that to 30
-seconds, 2 minutes, or no limit. Playing something else ends it.
+avoided. Tracks under a minute are left out, also in a radio; the settings (`s`)
+change that to 30 seconds, 2 minutes, or no limit. Playing something else ends it.
 
 ## Playing
 
@@ -74,6 +74,24 @@ or press the key that stands beside an entry. Esc closes it.
 
 Some entries have no key of their own, such as "show its album" on a track, or
 "shuffle this album" on Home.
+
+## Radio
+
+`R` on an artist, album or track plays music like it, without an end. It starts with
+that artist or track and goes on with similar artists that you own. On the track that
+plays now, the music isn't interrupted: only what comes after it changes, and Up next
+stays. "Go on with music like what plays" in the menu (`.`) does that from anywhere.
+
+- No artist returns within five tracks, and no track within 200, unless you have too
+  little music for that.
+- The artist you started from returns now and then, so that it doesn't drift away.
+- Playing something else ends it. After a new start it goes on.
+
+Who is similar comes from your server and from ListenBrainz. ListenBrainz gets the
+artist's MusicBrainz ID, nothing about you or your music, and only when you start a
+radio or go on with one after a new start. Without it, your server's answer is used
+alone. An artist your server doesn't know, such as one that is only in a folder, can't
+have a radio.
 
 ## Playlists
 

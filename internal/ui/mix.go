@@ -31,8 +31,11 @@ type mixMsg struct {
 	wish   int
 	first  bool // it starts the music
 	from   []string
+	like   string // for a radio
 	tracks []music.Track
-	err    error // some library can't be read
+	// station is what a radio plays from.
+	station station
+	err     error // some library can't be read
 }
 
 // shuffleAll plays all music of the view in any order.
@@ -48,11 +51,14 @@ func (a *App) shuffleAll() tea.Cmd {
 // moreMix adds tracks to a shuffle of whole libraries before it runs out. It
 // tries once with each track that plays.
 func (a *App) moreMix(s player.State) tea.Cmd {
-	if len(s.Mix) == 0 || !s.Playing || s.Count-s.Index > mixLeft || a.mixing || a.mixAt == s.Index {
+	if len(s.Mix.Libraries) == 0 || !s.Playing || s.Count-s.Index > mixLeft || a.mixing || a.mixAt == s.Index {
 		return nil
 	}
 	a.mixing, a.mixAt = true, s.Index
-	return a.draw(s.Mix, false, a.player.Queue())
+	if s.Mix.Like != "" {
+		return a.drawRadio(s.Mix, a.player.Queue())
+	}
+	return a.draw(s.Mix.Libraries, false, a.player.Queue())
 }
 
 // draw chooses tracks from libraries: from each as often as it has tracks. It
@@ -165,6 +171,18 @@ func (a *App) gotMix(m mixMsg) tea.Cmd {
 	}
 	ts := a.withTwins(m.tracks)
 	switch {
+	case m.like != "":
+		if m.station.like != "" {
+			a.station = m.station
+		}
+		a.player.Extend(ts)
+		switch {
+		case m.err != nil:
+			return a.say("The radio can't go on: "+m.err.Error(), true)
+		case m.station.news != "":
+			return a.say(m.station.news, false)
+		}
+		return nil
 	case !m.first:
 		a.player.Extend(ts)
 		return nil // if a library is gone, the others go on
@@ -174,7 +192,7 @@ func (a *App) gotMix(m mixMsg) tea.Cmd {
 		return a.say("There is no music to shuffle", true)
 	}
 	a.mixAt = -1
-	if err := a.player.PlayMix(ts, m.from); err != nil {
+	if err := a.player.PlayMix(ts, player.Mix{Libraries: m.from}); err != nil {
 		return a.say(err.Error(), true)
 	}
 	if m.err != nil {

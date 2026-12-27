@@ -83,9 +83,8 @@ type State struct {
 	Volume   int
 	Repeat   Repeat
 	Over     bool // the queue was played to its end
-	// Mix has the libraries that are shuffled as a whole, if any. The queue
-	// needs more tracks from them before it ends.
-	Mix []string
+	// Mix says where more tracks have to come from before the queue ends.
+	Mix Mix
 	// Notice is the last problem, for the user. NoticeID changes with each.
 	Notice   string
 	NoticeID int
@@ -107,6 +106,7 @@ type Saved struct {
 	Counted  bool          `json:"counted,omitempty"`
 	Over     bool          `json:"over,omitempty"`
 	Mix      []string      `json:"mix,omitempty"`
+	Like     string        `json:"like,omitempty"`
 }
 
 // item is a track in the queue. The same track can be there twice.
@@ -173,7 +173,7 @@ func New(o Options, from Saved) *Player {
 		p.cur = p.queue[from.Index]
 		p.state.Position = max(from.Position, 0)
 		p.meter.counted, p.over = from.Counted, from.Over
-		p.state.Mix = from.Mix
+		p.state.Mix = Mix{from.Mix, from.Like}
 	}
 	if from.Repeat == RepeatAll || from.Repeat == RepeatOne {
 		p.state.Repeat = from.Repeat
@@ -255,7 +255,7 @@ func (p *Player) Saved() Saved {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	s := Saved{Queue: p.tracks(), Index: max(p.index(p.cur), 0), Volume: p.state.Volume, Repeat: p.state.Repeat,
-		Position: p.state.Position, Counted: p.meter.counted, Over: p.over && !p.state.Playing, Mix: p.state.Mix}
+		Position: p.state.Position, Counted: p.meter.counted, Over: p.over && !p.state.Playing, Mix: p.state.Mix.Libraries, Like: p.state.Mix.Like}
 	for i, it := range p.queue {
 		if it.mine {
 			s.Added = append(s.Added, i)
@@ -289,22 +289,36 @@ func (p *Player) notify() {
 
 // Play plays tracks from index start. They replace the queue, except for what
 // was added by hand and is still to come: that plays after the first track.
-func (p *Player) Play(queue []music.Track, start int) error { return p.play(queue, start, nil) }
+func (p *Player) Play(queue []music.Track, start int) error { return p.play(queue, start, Mix{}) }
 
-// PlayMix is Play for the first tracks of a shuffle of whole libraries.
+// Mix is music without an end: a shuffle of whole libraries, or a radio.
+type Mix struct {
+	Libraries []string // none if there is no mix
+	Like      string   // the artist that a radio is like
+}
+
+// Follow makes a mix of what comes after the current track and Up next.
+func (p *Player) Follow(m Mix) {
+	p.edit(func() {
+		_, to := p.waiting()
+		p.queue, p.state.Mix = p.queue[:to:to], m
+	})
+}
+
+// PlayMix is Play for the first tracks of a mix.
 // Extend adds more.
-func (p *Player) PlayMix(ts []music.Track, from []string) error { return p.play(ts, 0, from) }
+func (p *Player) PlayMix(ts []music.Track, m Mix) error { return p.play(ts, 0, m) }
 
 // Extend adds tracks to the end of the queue if a mix plays.
 func (p *Player) Extend(ts []music.Track) {
 	p.edit(func() {
-		if len(p.state.Mix) > 0 {
+		if len(p.state.Mix.Libraries) > 0 {
 			p.queue = append(p.queue, items(ts)...)
 		}
 	})
 }
 
-func (p *Player) play(queue []music.Track, start int, mix []string) error {
+func (p *Player) play(queue []music.Track, start int, mix Mix) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if start < 0 || start >= len(queue) {
@@ -460,7 +474,7 @@ func (p *Player) Remove(i int) {
 // Clear empties the queue, which ends the music.
 func (p *Player) Clear() {
 	p.edit(func() {
-		p.queue, p.state.Mix = nil, nil
+		p.queue, p.state.Mix = nil, Mix{}
 		p.end()
 	})
 }

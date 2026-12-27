@@ -208,16 +208,19 @@ func (c *Client) Random(ctx context.Context, n int) ([]music.Track, error) {
 }
 
 // ArtistIDs returns the IDs of the artists with albums, by their names as
-// music.Fold gives them.
+// music.Fold gives them. If several have the same, such as "R.E.M." and "REM",
+// it is the one with the most albums.
 func (c *Client) ArtistIDs(ctx context.Context) (map[string]string, error) {
 	r, err := c.get(ctx, "getArtists", nil)
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]string{}
+	out, most := map[string]string{}, map[string]int{}
 	for _, i := range r.Artists.Index {
 		for _, a := range i.Artist {
-			out[music.Fold(a.Name)] = a.ID
+			if k := music.Fold(a.Name); out[k] == "" || a.Albums > most[k] {
+				out[k], most[k] = a.ID, a.Albums
+			}
 		}
 	}
 	return out, nil
@@ -226,15 +229,21 @@ func (c *Client) ArtistIDs(ctx context.Context) (map[string]string, error) {
 // SimilarArtists returns the names of artists similar to one, best first,
 // also of those that aren't in the library.
 func (c *Client) SimilarArtists(ctx context.Context, artistID string) ([]string, error) {
+	_, names, err := c.ArtistInfo(ctx, artistID)
+	return names, err
+}
+
+// ArtistInfo is SimilarArtists with the artist's MusicBrainz ID, if known.
+func (c *Client) ArtistInfo(ctx context.Context, artistID string) (mbid string, similar []string, err error) {
 	r, err := c.get(ctx, "getArtistInfo2", url.Values{"id": {artistID}, "count": {"30"}, "includeNotPresent": {"true"}})
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
 	var out []string
 	for _, a := range r.ArtistInfo.Similar {
 		out = append(out, music.Printable(a.Name))
 	}
-	return out, nil
+	return r.ArtistInfo.ID, out, nil
 }
 
 // Playing tells the server that a track is playing now.
@@ -317,12 +326,14 @@ type (
 			} `json:"index"`
 		} `json:"artists"`
 		ArtistInfo struct {
+			ID      string       `json:"musicBrainzId"`
 			Similar []artistJSON `json:"similarArtist"`
 		} `json:"artistInfo2"`
 	}
 	artistJSON struct {
-		ID   string `json:"id"`
-		Name string `json:"name"`
+		ID     string `json:"id"`
+		Name   string `json:"name"`
+		Albums int    `json:"albumCount"`
 	}
 	albumJSON struct {
 		ID        string `json:"id"`

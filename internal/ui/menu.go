@@ -135,6 +135,7 @@ func (a *App) itemMenu() (name, kind string, items []menuItem) {
 		} else {
 			add("S", "shuffle")
 		}
+		add("R", "radio: music like "+x.Artist)
 		if a.onAlbums() && a.artist.ID == "" {
 			items = append(items, menuItem{label: "show all albums by " + x.Artist, run: func() tea.Cmd { return a.openArtist(music.ArtistID(x.Artist), "") }})
 		}
@@ -145,6 +146,7 @@ func (a *App) itemMenu() (name, kind string, items []menuItem) {
 	case music.Artist:
 		add("enter", "show the albums")
 		add("S", "shuffle everything by the artist")
+		add("R", "radio: music like "+x.Name)
 		return x.Name, "Artist", items
 	case music.Playlist:
 		add("enter", "play")
@@ -157,6 +159,7 @@ func (a *App) itemMenu() (name, kind string, items []menuItem) {
 		}
 		return x.Name, "Playlist", items
 	case music.Track:
+		defer func() { items = append(items, menuItem{key: "R", label: "radio: music like " + a.artistOf(x)}) }()
 		switch {
 		case a.tab == tabQueue:
 			add("enter", "play from here")
@@ -233,7 +236,11 @@ func (a *App) anywhereMenu() []menuItem {
 	if repeat == "" {
 		repeat = "off"
 	}
-	items := []menuItem{{key: "L", label: "change repeat, now " + repeat}}
+	var items []menuItem
+	if s := a.player.State(); s.Playing {
+		items = append(items, menuItem{label: "go on with music like what plays (" + a.artistOf(s.Track) + ")", run: a.radioLikeThis})
+	}
+	items = append(items, menuItem{key: "L", label: "change repeat, now " + repeat})
 	if len(a.shelves) > 1 {
 		items = append(items, menuItem{key: "v", label: "show another library, or all"})
 	}

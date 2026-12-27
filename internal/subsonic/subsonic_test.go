@@ -279,3 +279,14 @@ func TestPlaylists(t *testing.T) {
 		}
 	}
 }
+
+func TestArtistsOfTheSameName(t *testing.T) {
+	al := func(id, artist string) subsonictest.Album {
+		return subsonictest.Album{ID: id, Title: id, Artist: artist, Tracks: []string{"x"}}
+	}
+	s := subsonictest.New(t, time.Second, al("1", "R.E.M."), al("2", "R.E.M."), al("3", "REM"))
+	c, _ := client(t, s.URL, subsonictest.Password)
+	if ids, err := c.ArtistIDs(ctx); err != nil || ids["rem"] != "ar-R.E.M." {
+		t.Errorf("%v %v", ids, err)
+	}
+}

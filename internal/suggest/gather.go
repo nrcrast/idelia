@@ -290,21 +290,53 @@ func folded(names []string) []string {
 // fair orders ListenBrainz's similar artists again: it favours those that
 // everybody plays.
 func (d *Data) fair(l []listenbrainz.Similar) []string {
+	xs := fairly(l, func(x listenbrainz.Similar) int { return d.Artists[music.Fold(x.Name)].Listeners })
+	var out []string
+	for _, x := range xs[:min(perSeed, len(xs))] {
+		out = append(out, music.Fold(x.Name))
+	}
+	return out
+}
+
+func fairly(l []listenbrainz.Similar, listeners func(listenbrainz.Similar) int) []listenbrainz.Similar {
 	type scored struct {
-		key   string
+		listenbrainz.Similar
 		score float64
 	}
 	var xs []scored
 	for _, x := range l {
-		k := music.Fold(x.Name)
-		if n := d.Artists[k].Listeners; n >= noise {
-			xs = append(xs, scored{k, x.Score / math.Sqrt(float64(n))})
+		if n := listeners(x); n >= noise {
+			xs = append(xs, scored{x, x.Score / math.Sqrt(float64(n))})
 		}
 	}
-	slices.SortFunc(xs, func(a, b scored) int { return cmp.Or(cmp.Compare(b.score, a.score), strings.Compare(a.key, b.key)) })
-	var out []string
-	for _, x := range xs[:min(perSeed, len(xs))] {
-		out = append(out, x.key)
+	slices.SortFunc(xs, func(a, b scored) int {
+		return cmp.Or(cmp.Compare(b.score, a.score), strings.Compare(music.Fold(a.Name), music.Fold(b.Name)))
+	})
+	out := make([]listenbrainz.Similar, len(xs))
+	for i, x := range xs {
+		out[i] = x.Similar
 	}
 	return out
+}
+
+// Similar returns the names of the artists that ListenBrainz knows as similar
+// to one, by its MusicBrainz ID, best first.
+func Similar(ctx context.Context, c *listenbrainz.Client, mbid string) ([]string, error) {
+	l, err := c.Similar(ctx, mbid)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, len(l))
+	for i, x := range l {
+		ids[i] = x.ID
+	}
+	users, err := c.Listeners(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, x := range fairly(l, func(x listenbrainz.Similar) int { return users[x.ID] }) {
+		out = append(out, x.Name)
+	}
+	return out, nil
 }

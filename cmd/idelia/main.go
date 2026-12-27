@@ -13,6 +13,7 @@ import (
 
 	"github.com/nrcrast/idelia/internal/app"
 	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/listenbrainz"
 )
 
 // version is set when building with -ldflags "-X main.version=...".
@@ -47,7 +48,7 @@ func run(path string, args []string) error {
 		defer stop()
 		return app.Suggest(ctx, app.SuggestOptions{ConfigPath: path, Version: version, Out: os.Stdout, Notes: os.Stderr}, args[1:])
 	}
-	a, end, err := app.New(app.Options{ConfigPath: path})
+	a, end, err := app.New(app.Options{ConfigPath: path, ListenBrainz: listenbrainz.New(version)})
 	if err != nil {
 		return err
 	}

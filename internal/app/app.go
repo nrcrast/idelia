@@ -10,23 +10,27 @@ import (
 	"time"
 
 	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/listenbrainz"
 	"github.com/nrcrast/idelia/internal/local"
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/player"
 	"github.com/nrcrast/idelia/internal/subsonic"
+	"github.com/nrcrast/idelia/internal/suggest"
 	"github.com/nrcrast/idelia/internal/ui"
 )
 
 // Options configures New.
 type Options struct {
 	ConfigPath string
-	CacheDir   string        // default: idelia in the user's cache folder
-	QueuePath  string        // default: idelia/queue.json in the user's state folder
-	PlaysPath  string        // default: plays.json beside the queue
-	MPV        string        // the mpv program; default "mpv"
-	MPVArgs    []string      // added to mpv's arguments, for tests
-	CheckEvery time.Duration // how often servers are asked for changes
-	Static     bool          // no blinking cursors, for tests
+	CacheDir   string // default: idelia in the user's cache folder
+	QueuePath  string // default: idelia/queue.json in the user's state folder
+	PlaysPath  string // default: plays.json beside the queue
+	// ListenBrainz knows similar artists, for the radio; nil for none.
+	ListenBrainz *listenbrainz.Client
+	MPV          string        // the mpv program; default "mpv"
+	MPVArgs      []string      // added to mpv's arguments, for tests
+	CheckEvery   time.Duration // how often servers are asked for changes
+	Static       bool          // no blinking cursors, for tests
 }
 
 // sources finds the library of a track, for the player. A library stays
@@ -136,7 +140,14 @@ func New(o Options) (*ui.App, func(), error) {
 	pl := newPlays(o.PlaysPath, from)
 	p := player.New(player.Options{Source: from.source, Check: from.check, Report: pl.report, Command: o.MPV, Args: o.MPVArgs}, loadQueue(o.QueuePath))
 	keep := func() error { return saveQueue(o.QueuePath, p.Saved()) }
+	var similar func(context.Context, string) ([]string, error)
+	if o.ListenBrainz != nil {
+		similar = func(ctx context.Context, mbid string) ([]string, error) {
+			return suggest.Similar(ctx, o.ListenBrainz, mbid)
+		}
+	}
 	a, err := ui.New(ui.Options{
+		Similar:    similar,
 		Config:     c,
 		Static:     o.Static,
 		CheckEvery: o.CheckEvery,

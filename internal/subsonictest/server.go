@@ -209,9 +209,16 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		answer(w, "failed", map[string]any{"error": map[string]any{"code": 70, "message": "Album not found"}})
 	case "/rest/getArtists.view":
-		as := []map[string]any{}
+		n := map[string]int{}
+		var names []string
 		for _, a := range s.albums {
-			as = append(as, map[string]any{"id": "ar-" + a.Artist, "name": a.Artist})
+			if n[a.Artist]++; n[a.Artist] == 1 {
+				names = append(names, a.Artist)
+			}
+		}
+		as := []map[string]any{}
+		for _, a := range names {
+			as = append(as, map[string]any{"id": "ar-" + a, "name": a, "albumCount": n[a]})
 		}
 		answer(w, "ok", map[string]any{"artists": map[string]any{"index": []any{map[string]any{"name": "#", "artist": as}}}})
 	case "/rest/getArtistInfo2.view":
@@ -219,7 +226,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		for _, n := range s.similar[strings.TrimPrefix(q.Get("id"), "ar-")] {
 			as = append(as, map[string]any{"name": n})
 		}
-		answer(w, "ok", map[string]any{"artistInfo2": map[string]any{"similarArtist": as}})
+		answer(w, "ok", map[string]any{"artistInfo2": map[string]any{"similarArtist": as, "musicBrainzId": "mb-" + strings.TrimPrefix(q.Get("id"), "ar-")}})
 	case "/rest/getRandomSongs.view":
 		songs := []map[string]any{}
 		for _, a := range s.albums {
