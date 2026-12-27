@@ -58,7 +58,8 @@ func writeFile(path string, b []byte) error {
 	}
 	defer os.Remove(tmp.Name()) // no-op after the rename
 	_, err = tmp.Write(b)
-	if err = errors.Join(err, tmp.Close()); err != nil {
+	// Some systems, such as Synology's, give new files the folder's rights.
+	if err = errors.Join(err, tmp.Chmod(0o600), tmp.Close()); err != nil {
 		return err
 	}
 	return os.Rename(tmp.Name(), path)
