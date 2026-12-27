@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -131,5 +132,60 @@ func TestAbout(t *testing.T) {
 	m, err := c.About(context.Background(), []string{"a"})
 	if err != nil || fmt.Sprint(m) != "map[a:{[slowcore] https://www.qobuz.com/x}]" {
 		t.Errorf("%v %v", m, err)
+	}
+}
+
+// When the server has had enough, all requests wait, not only the refused one.
+func TestHoldsBack(t *testing.T) {
+	for name, refuse := range map[string]bool{"refused": true, "nearly used up": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			var mu sync.Mutex
+			var told time.Time
+			early, n := 0, 0
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
+				n++
+				if n == 1 {
+					told = time.Now()
+					w.Header().Set("X-RateLimit-Remaining", "3")
+					w.Header().Set("X-RateLimit-Reset-In", "0") // and one second to be safe
+					if refuse {
+						w.WriteHeader(http.StatusTooManyRequests)
+						return
+					}
+				} else if time.Since(told) < 900*time.Millisecond {
+					early++
+				}
+				_, _ = w.Write([]byte("{}"))
+			}))
+			defer srv.Close()
+			c := At(srv.URL, srv.URL, "test")
+			c.spacing = 50 * time.Millisecond
+			if err := Each(6, func(int) error { var x any; return c.get(context.Background(), srv.URL, &x) }); err != nil {
+				t.Fatal(err)
+			}
+			if early > 0 {
+				t.Errorf("%d requests didn't wait", early)
+			}
+		})
+	}
+}
+
+func TestSpacing(t *testing.T) {
+	t.Parallel()
+	c := At("", "", "test")
+	c.spacing = 30 * time.Millisecond
+	from := time.Now()
+	_ = Each(6, func(int) error { return c.turn(context.Background()) })
+	if d := time.Since(from); d < 150*time.Millisecond {
+		t.Errorf("six requests started within %v", d)
+	}
+	c.hold(time.Hour)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	if err := c.turn(ctx); err == nil {
+		t.Error("didn't stop waiting")
 	}
 }

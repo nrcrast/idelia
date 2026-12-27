@@ -22,10 +22,15 @@ import (
 )
 
 const (
-	timeout  = 60 * time.Second
-	maxBody  = 128 << 20
-	tries    = 4
-	atOnce   = 4   // requests
+	timeout = 60 * time.Second
+	maxBody = 128 << 20
+	tries   = 4
+	atOnce  = 4 // requests
+	// ListenBrainz allows 30 requests in 10 seconds, and then blocks those who
+	// go on, for a while and on all of MetaBrainz's sites.
+	spacing  = 400 * time.Millisecond
+	reserve  = 5 // requests left to others at the same address
+	maxWait  = 60 * time.Second
 	page     = 100 // artists of a statistic
 	maxStats = 1000
 	perPost  = 500
@@ -37,17 +42,64 @@ const (
 // ErrNoUser means there is no account with that name.
 var ErrNoUser = errors.New("ListenBrainz has no user with that name")
 
+// errDown is also what a blocked address gets, so it isn't tried often.
+var errDown = errors.New("can't reach ListenBrainz")
+
 // Client is safe for concurrent use.
 type Client struct {
 	api, labs, agent string
 	http             *http.Client
 	slots            chan struct{}
 	pause            time.Duration // before trying again, if the server doesn't say
+	spacing          time.Duration // between the starts of requests
+
+	mu   sync.Mutex
+	next time.Time // no request starts earlier
+}
+
+// turn waits until a request may start.
+func (c *Client) turn(ctx context.Context) error {
+	for {
+		c.mu.Lock()
+		now := time.Now()
+		wait := c.next.Sub(now)
+		if wait <= 0 {
+			c.next = now.Add(c.spacing)
+			c.mu.Unlock()
+			return ctx.Err()
+		}
+		c.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(wait):
+		}
+	}
+}
+
+// hold keeps all requests back for a while, not only the one that was refused.
+func (c *Client) hold(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if t := time.Now().Add(d); t.After(c.next) {
+		c.next = t
+	}
+}
+
+// reset returns when the server counts requests anew, if it says so.
+func reset(h http.Header) (time.Duration, bool) {
+	s, err := strconv.Atoi(h.Get("X-RateLimit-Reset-In"))
+	if err != nil || s < 0 {
+		return 0, false
+	}
+	return min(time.Duration(s+1)*time.Second, maxWait), true
 }
 
 // New returns a client for the public service.
 func New(version string) *Client {
-	return At("https://api.listenbrainz.org", "https://labs.api.listenbrainz.org", version)
+	c := At("https://api.listenbrainz.org", "https://labs.api.listenbrainz.org", version)
+	c.spacing = spacing
+	return c
 }
 
 // At returns a client for other addresses, for tests.
@@ -445,14 +497,10 @@ func (c *Client) post(ctx context.Context, address string, body, into any) error
 func (c *Client) do(ctx context.Context, method, address string, body []byte, into any) error {
 	for try := 1; ; try++ {
 		wait, err := c.once(ctx, method, address, body, into)
-		if err == nil || wait == 0 || try == tries {
+		if err == nil || wait == 0 || try == tries || try == 2 && errors.Is(err, errDown) {
 			return err
 		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(wait):
-		}
+		c.hold(wait)
 	}
 }
 
@@ -460,6 +508,9 @@ func (c *Client) do(ctx context.Context, method, address string, body []byte, in
 func (c *Client) once(ctx context.Context, method, address string, body []byte, into any) (time.Duration, error) {
 	c.slots <- struct{}{}
 	defer func() { <-c.slots }()
+	if err := c.turn(ctx); err != nil {
+		return 0, err
+	}
 	req, err := http.NewRequestWithContext(ctx, method, address, bytes.NewReader(body))
 	if err != nil {
 		return 0, err
@@ -477,18 +528,24 @@ func (c *Client) once(ctx context.Context, method, address string, body []byte, 
 		if errors.As(err, &ue) {
 			err = ue.Err // without the address, which has the user name
 		}
-		return c.pause, fmt.Errorf("can't reach ListenBrainz: %w", err)
+		return c.pause, fmt.Errorf("%w: %w", errDown, err)
 	}
 	defer resp.Body.Close()
+	if left, err := strconv.Atoi(resp.Header.Get("X-RateLimit-Remaining")); err == nil && left <= reserve {
+		if d, ok := reset(resp.Header); ok {
+			c.hold(d)
+		}
+	}
 	switch resp.StatusCode {
 	case http.StatusOK:
 	case http.StatusNoContent: // nothing counted yet
 		return 0, nil
 	case http.StatusTooManyRequests:
 		wait := c.pause
-		if s, err := strconv.Atoi(resp.Header.Get("X-RateLimit-Reset-In")); err == nil && s >= 0 {
-			wait = min(time.Duration(s+1)*time.Second, 30*time.Second)
+		if d, ok := reset(resp.Header); ok {
+			wait = d
 		}
+		c.hold(wait) // also after the last try
 		return wait, statusError(resp.StatusCode)
 	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
 		return c.pause, statusError(resp.StatusCode)

@@ -593,7 +593,7 @@ func (a *App) newView(w, h int) string {
 	case a.o.Config.ListenBrainz == "":
 		body = a.middle(iw, ih, a.theme.Muted, "idelia can suggest music you don't have, from what you listened to.\nIt needs your ListenBrainz user name.\n\nPress Enter to type it. Nothing is asked before that.")
 	case a.disc.busy || loading:
-		body = a.middle(iw, ih, a.theme.Muted, "Looking for new music. The first time takes up to a minute…")
+		body = a.middle(iw, ih, a.theme.Muted, "Looking for new music. The first time takes a minute or two…")
 	case a.disc.err != nil:
 		body = a.middle(iw, ih, a.theme.Error, a.disc.err.Error()+"\n\nPress r to try again, or Enter to change the user name.")
 	default:
