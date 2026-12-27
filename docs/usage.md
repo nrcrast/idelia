@@ -169,6 +169,22 @@ The queue and your place in it are kept when you quit. idelia never starts playi
 | `r` | read the libraries again, without a scan |
 | `q` | quit |
 
+## Equal loudness
+
+Some albums are much louder than others. If your files have ReplayGain values, idelia
+can even that out. It is off at first; the settings (`s`) have:
+
+| | |
+| --- | --- |
+| Off | everything plays as it is in the files |
+| Automatic | by album when an album plays, by track in a shuffle or a mixed playlist |
+| By track | every track is equally loud |
+| By album | every album is equally loud, and its quiet tracks stay quieter |
+
+Most music gets quieter this way. "Overall" makes everything louder or quieter, up to
+12 dB. A track that would distort is turned up less. Tracks without values are turned
+down by 6 dB, about as much as most others. The files aren't changed.
+
 ## New music on the server
 
 Once a minute, idelia asks the server whether it has scanned its files. If so, new

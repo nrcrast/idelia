@@ -224,3 +224,26 @@ func TestShuffleLeavesOutShortTracks(t *testing.T) {
 	s.press("esc", "1", "S", "6")
 	s.sees("3 tracks, 2:40")
 }
+
+func TestGainSettings(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	o := app.Options{ConfigPath: filepath.Join(t.TempDir(), "c.yaml")}
+	if err := config.Save(o.ConfigPath, config.Config{Libraries: []config.Library{
+		{Name: "Disk", Type: config.TypeFolder, Path: folder(t, time.Minute, subsonictest.Album{Title: "Songs", Artist: "L", Tracks: []string{"One"}})}}}); err != nil {
+		t.Fatal(err)
+	}
+	s := start(t, 118, 30, o)
+	s.sees("Songs")
+	s.press("enter")
+	s.sees("Playing")
+	s.press("s", "down", "down")
+	s.sees("‹ Off ›", "not used while this is off")
+	s.press("right")
+	s.sees("‹ Automatic ›", "Overall: 0 dB")
+	s.press("down", "left", "left")
+	s.sees("2 dB quieter")
+	saved(t, o.ConfigPath, func(c config.Config) bool { return c.ReplayGain == "auto" && c.ReplayGainBoost == -2 })
+	s.press("esc")
+	s.sees("Playing")
+}

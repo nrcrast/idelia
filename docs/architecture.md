@@ -165,8 +165,10 @@ and it can be written in a language suited to audio.
 [chilpa](https://github.com/vicrodh/chilpa) (Rust, MIT) has an engine that
 could be a starting point.
 
-Processing such as ReplayGain or an equalizer isn't designed here. It gets its
-place in the interface when it is planned.
+ReplayGain is a setting of the player (`SetGain`), which mpv applies. Whether the
+value of the track or of the album counts is given with each track. Other
+processing, such as an equalizer, isn't designed here. It gets its place in the
+interface when it is planned.
 
 ## Two jobs that leave the screens
 

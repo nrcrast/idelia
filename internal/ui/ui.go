@@ -60,6 +60,7 @@ type Player interface {
 	Shuffle()
 	PlayMix(ts []music.Track, from []string) error
 	Extend(ts []music.Track)
+	SetGain(g player.Gain)
 	ChangeRepeat() player.Repeat
 	State() player.State
 	Queue() []music.Track
@@ -236,6 +237,7 @@ func New(o Options) (*App, error) {
 		l.IsChosen = func(r treelist.Row) bool { return len(a.marks.items) > 0 && a.marks.has(dataOf(r)) }
 	}
 	a.edit = o.Player.State().Edit
+	o.Player.SetGain(a.gain())
 	for _, l := range o.Config.Libraries {
 		if err := a.open(l); err != nil {
 			return nil, err

@@ -117,6 +117,7 @@ type item struct {
 
 // Player plays one queue. It is safe for concurrent use.
 type Player struct {
+	gain    Gain
 	o       Options
 	changed chan struct{}
 	reports chan report
@@ -364,6 +365,7 @@ func (p *Player) start() error {
 	p.mpv = m
 	go p.listen(m)
 	m.send(nil, "set_property", "volume", p.state.Volume)
+	p.sendGain()
 	for i, name := range []string{"pause", "time-pos", "duration", "paused-for-cache", "idle-active"} {
 		m.send(nil, "observe_property", i+1, name)
 	}
@@ -603,7 +605,7 @@ func (p *Player) give(it *item, src, how string) {
 		if p.early == r.Data.Entry {
 			p.started(p.early)
 		}
-	}, "loadfile", src, how)
+	}, map[string]any{"name": "loadfile", "url": src, "flags": how, "options": map[string]string{"replaygain": p.gainOf(it)}})
 }
 
 // started is called when mpv goes to another entry: by itself at the end of

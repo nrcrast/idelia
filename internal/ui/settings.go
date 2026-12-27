@@ -11,6 +11,7 @@ import (
 
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/player"
 	"github.com/nrcrast/idelia/internal/ui/panel"
 )
 
@@ -31,10 +32,25 @@ var shortest = []struct {
 	name    string
 }{{0, "Play all tracks"}, {30, "Leave out tracks under 30 seconds"}, {60, "Leave out tracks under a minute"}, {120, "Leave out tracks under 2 minutes"}}
 
+// gains are the choices for evening out loudness.
+var gains = []struct {
+	is         player.GainMode
+	name, note string
+}{
+	{player.GainOff, "Off", "Everything plays as it is in the files."},
+	{player.GainAuto, "Automatic", "By album when an album plays, by track in a shuffle or a mixed playlist."},
+	{player.GainTrack, "By track", "Every track is equally loud, also the quiet ones of an album."},
+	{player.GainAlbum, "By album", "Every album is equally loud; its quiet tracks stay quieter."},
+}
+
+const maxBoost = 12 // decibels
+
 // The rows of the settings screen. Adding a library comes after the last one.
 const (
 	rowPrefer = iota
 	rowShortest
+	rowGain
+	rowBoost
 	rowLibraries
 )
 
@@ -45,6 +61,56 @@ type settings struct {
 }
 
 func (a *App) prefer() music.Prefer { return music.Prefer(a.o.Config.PreferCopy).Valid() }
+
+func (a *App) gain() player.Gain {
+	g := player.Gain{Mode: player.GainMode(a.o.Config.ReplayGain), Boost: min(max(a.o.Config.ReplayGainBoost, -maxBoost), maxBoost)}
+	for _, x := range gains {
+		if x.is == g.Mode {
+			return g
+		}
+	}
+	g.Mode = player.GainOff
+	return g
+}
+
+func (a *App) changeGain(by int) tea.Cmd {
+	at := 0
+	for i, x := range gains {
+		if x.is == a.gain().Mode {
+			at = i
+		}
+	}
+	c := a.o.Config
+	c.ReplayGain = string(gains[(at+by)%len(gains)].is)
+	return a.saveGain(c)
+}
+
+func (a *App) changeBoost(by int) tea.Cmd {
+	c := a.o.Config
+	c.ReplayGainBoost = min(max(a.gain().Boost+by, -maxBoost), maxBoost)
+	return a.saveGain(c)
+}
+
+func (a *App) saveGain(c config.Config) tea.Cmd {
+	ok, cmd := a.save(c)
+	if ok {
+		a.player.SetGain(a.gain())
+	}
+	return cmd
+}
+
+// boostName says how much louder everything is.
+func (a *App) boostName() string {
+	switch g := a.gain(); {
+	case g.Mode == player.GainOff:
+		return "not used while this is off"
+	case g.Boost > 0:
+		return fmt.Sprintf("%d dB louder", g.Boost)
+	case g.Boost < 0:
+		return fmt.Sprintf("%d dB quieter", -g.Boost)
+	}
+	return "0 dB"
+}
 
 // shortest is how long a track has to be when everything is shuffled.
 func (a *App) shortest() time.Duration {
@@ -112,6 +178,18 @@ func (a *App) settingsKey(k string) tea.Cmd {
 				by = len(shortest) - 1
 			}
 			return a.changeShortest(by)
+		case s.row == rowGain:
+			by := 1
+			if k == "left" {
+				by = len(gains) - 1
+			}
+			return a.changeGain(by)
+		case s.row == rowBoost:
+			by := 1
+			if k == "left" {
+				by = -1
+			}
+			return a.changeBoost(by)
 		case s.row == last && k == "enter":
 			a.addLibrary()
 		}
@@ -193,11 +271,23 @@ func (a *App) settingsView(w, h int) string {
 			name, note = p.name, p.note
 		}
 	}
+	var gainName, gainNote string
+	for _, x := range gains {
+		if x.is == a.gain().Mode {
+			gainName, gainNote = x.name, x.note
+		}
+	}
 	lines := []string{muted("When several libraries have an album, play:"), line(rowPrefer, "‹ "+name+" ›"), muted(note), "",
-		muted("When everything is shuffled:"), line(rowShortest, "‹ "+a.shortestName()+" ›"), "", muted("Libraries")}
+		muted("When everything is shuffled:"), line(rowShortest, "‹ "+a.shortestName()+" ›"), "",
+		muted("Even out loudness (ReplayGain):"), line(rowGain, "‹ "+gainName+" ›"), muted(gainNote), line(rowBoost, "‹ Overall: "+a.boostName()+" ›"), "", muted("Libraries")}
 	selected := 1
-	if s.row == rowShortest {
+	switch s.row {
+	case rowShortest:
 		selected = 5
+	case rowGain:
+		selected = 9 // with its note
+	case rowBoost:
+		selected = 10
 	}
 	for i, sh := range a.shelves {
 		text := col(sh.name(), 20) + "  "

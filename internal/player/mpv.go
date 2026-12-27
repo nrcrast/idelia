@@ -137,7 +137,8 @@ func soundEnv(env []string, dir string) []string {
 	return append(slices.Clone(env), name+dir)
 }
 
-// send gives mpv a command. reply, if not nil, is what to do with its
+// send gives mpv a command: its name and arguments, or one map with names for
+// them. reply, if not nil, is what to do with its
 // answer.
 func (m *process) send(reply func(message), command ...any) {
 	m.mu.Lock()
@@ -146,7 +147,11 @@ func (m *process) send(reply func(message), command ...any) {
 	if reply != nil {
 		m.replies[m.id] = reply
 	}
-	b, err := json.Marshal(map[string]any{"command": command, "request_id": m.id})
+	what := any(command)
+	if named, ok := command[0].(map[string]any); ok {
+		what = named
+	}
+	b, err := json.Marshal(map[string]any{"command": what, "request_id": m.id})
 	if err != nil {
 		panic(fmt.Sprintf("player: command %v: %v", command[0], err)) // only strings, numbers and booleans
 	}
