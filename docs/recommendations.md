@@ -345,9 +345,11 @@ good, no screen will help.
    after a day, and doesn't yet remember what it suggested. `idelia suggest
    --tracks` prints the weekly tracks, and remembers them.
 2. **Stations and rediscover** (stage 5).
-3. **This week and new releases on Home,** with tuning and the keys above (stage 6).
+3. **This week and new releases,** with tuning and the keys above. *Built,* as a
+   screen of its own with some of it on Home. This week has tracks instead of
+   albums. `x` and `y` only hide an artist so far; they don't change the votes.
 4. **Choosing albums** with the token, and facts from MusicBrainz.
-5. **The weekly playlist** on Home, perhaps with previews.
+5. **Previews** of the weekly tracks, perhaps.
 6. **For people without ListenBrainz:** the daily totals.
 
 ## Research behind it

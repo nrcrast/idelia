@@ -1,0 +1,607 @@
+package ui
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"slices"
+	"strings"
+	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/suggest"
+	"github.com/nrcrast/idelia/internal/ui/panel"
+	"github.com/nrcrast/idelia/internal/ui/treelist"
+)
+
+const (
+	listsTime = 3 * time.Minute // for all services together
+	listsAge  = 6 * time.Hour   // until the lists are made again; the services are asked once a day
+	onHome    = 5               // tracks of the week on Home
+	outFor    = 14              // days that a wish is on Home after its release
+)
+
+// Question is what new music is looked for with.
+type Question struct {
+	Config    config.Config
+	Albums    []music.Album
+	Whole     bool // Albums has those of all libraries
+	Servers   []suggest.Server
+	Reactions suggest.Reactions
+	Again     bool // ask the services now
+}
+
+// discovery is the state of new music.
+type discovery struct {
+	lists  suggest.Lists
+	made   time.Time // zero before the first
+	busy   bool
+	again  bool // something changed while busy
+	err    error
+	owned  suggest.Owned
+	before *suggest.Reactions // the last one; nil if there is nothing to undo
+}
+
+type (
+	listsMsg struct {
+		lists suggest.Lists
+		err   error
+	}
+	linkMsg struct {
+		what, link string
+		err        error
+	}
+)
+
+// newRow is something new to the user.
+type newRow struct {
+	part, id            string
+	artist, title, note string
+	wish                suggest.Wish
+	release             string // its ID, for a new release
+	because             []suggest.Reason
+	about               [][2]string // more to tell
+}
+
+func (a *App) canDiscover() bool { return a.o.Discover != nil && a.o.Config.ListenBrainz != "" }
+
+// discover makes the lists of new music, in the background.
+func (a *App) discover(again bool) tea.Cmd {
+	if !a.canDiscover() {
+		return nil
+	}
+	if a.disc.busy {
+		a.disc.again = true
+		return nil
+	}
+	q := Question{Config: a.o.Config, Whole: true, Reactions: a.o.Reactions, Again: again}
+	for _, sh := range a.shelves {
+		if sh.loading {
+			return nil // comes back when it is done
+		}
+		q.Whole = q.Whole && sh.err == nil
+		q.Albums = append(q.Albums, sh.albums...)
+		if s, ok := sh.lib.(suggest.Server); ok {
+			q.Servers = append(q.Servers, s)
+		}
+	}
+	a.disc.busy, a.disc.err = true, nil
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), listsTime)
+		defer cancel()
+		l, err := a.o.Discover(ctx, q)
+		return listsMsg{l, err}
+	}
+}
+
+// discoverLater makes the lists for the first time, or when they are old.
+func (a *App) discoverLater() tea.Cmd {
+	if a.disc.busy || time.Since(a.disc.made) < listsAge {
+		return nil
+	}
+	return a.discover(false)
+}
+
+// settled follows up when albums were read: with wishes that came true, and
+// the lists of new music.
+func (a *App) settled() tea.Cmd {
+	for _, sh := range a.shelves {
+		if sh.loading || sh.err != nil {
+			return a.discoverLater() // from what is known
+		}
+	}
+	return tea.Batch(a.granted(), a.discoverLater())
+}
+
+func (a *App) gotLists(m listsMsg) tea.Cmd {
+	a.disc.busy = false
+	a.disc.made = time.Now()
+	if a.disc.err = m.err; m.err == nil {
+		a.disc.lists = m.lists
+	} else {
+		a.disc.made = a.disc.made.Add(time.Hour - listsAge) // sooner again
+	}
+	a.showNew()
+	a.showHome()
+	if a.disc.again {
+		a.disc.again = false
+		return a.discover(false)
+	}
+	if a.tab == tabNew && m.err == nil && m.lists.Note != "" {
+		return a.say(m.lists.Note, true)
+	}
+	return nil
+}
+
+// newRows returns everything new, by part.
+func (a *App) newRows() []newRow {
+	var out []newRow
+	l, r := a.disc.lists, a.o.Reactions
+	like := func(rs []suggest.Reason) string {
+		var names []string
+		for _, x := range rs {
+			names = append(names, x.Name)
+		}
+		return "like " + strings.Join(names, ", ")
+	}
+	add := func(x newRow) {
+		x.wish.Artist = x.artist
+		if slices.ContainsFunc(r.Wishes, func(w suggest.Wish) bool { return same(w, x.wish) }) && x.part != partWishes {
+			x.note = "wishlist · " + x.note
+		}
+		out = append(out, x)
+	}
+	for _, t := range l.Week {
+		if r.Hides(t.Artist) {
+			continue
+		}
+		x := newRow{part: partWeek, id: "week " + t.ID, artist: t.Artist, title: t.Title, note: like(t.Because), because: t.Because,
+			wish: suggest.Wish{Title: t.Title, Album: t.Album, Qobuz: t.Qobuz}}
+		if t.Album != "" {
+			on := t.Album
+			if t.Year > 0 {
+				on += fmt.Sprintf(" (%d)", t.Year)
+			}
+			x.about = append(x.about, [2]string{"Album", on})
+		}
+		if a.disc.owned.Album(t.Artist, t.Album) {
+			x.note = "in your library now"
+		}
+		add(x)
+	}
+	now := time.Now()
+	for _, p := range []struct {
+		part string
+		rs   []suggest.Release
+	}{{partLiked, l.Fresh.Liked}, {partSimilar, l.Fresh.Similar}, {partReissues, l.Fresh.Reissues}} {
+		for _, y := range p.rs {
+			if slices.Contains(r.Releases, y.ID) || r.Hides(y.Artist) || a.disc.owned.Album(y.Artist, y.Title) {
+				continue
+			}
+			why := like(y.Because)
+			if y.Plays > 0 {
+				why = "played " + times(y.Plays)
+			}
+			x := newRow{part: p.part, id: "release " + y.ID, artist: y.Artist, title: y.Title, note: released(y.Date, now) + " · " + why, because: y.Because,
+				release: y.ID, wish: suggest.Wish{Album: y.Title, Date: y.Date, Qobuz: y.Qobuz}, about: [][2]string{{"Release", y.Kind + ", " + released(y.Date, now)}}}
+			if y.Plays > 0 {
+				x.about = append(x.about, [2]string{"You played " + y.Artist, times(y.Plays)})
+			}
+			add(x)
+		}
+	}
+	for _, y := range l.Artists {
+		if r.Hides(y.Name) || a.disc.owned.Artist(y.Name) {
+			continue
+		}
+		x := newRow{part: partArtists, id: "artist " + music.Fold(y.Name), artist: y.Name, title: strings.Join(y.Genres[:min(2, len(y.Genres))], ", "),
+			note: like(y.Because), because: y.Because, wish: suggest.Wish{Qobuz: y.Qobuz}}
+		if y.Listeners > 0 {
+			x.about = append(x.about, [2]string{"On ListenBrainz", plural(y.Listeners, "listener")})
+		}
+		add(x)
+	}
+	for _, w := range r.Wishes {
+		out = append(out, wishRow(w, now))
+	}
+	return out
+}
+
+const (
+	partWeek     = "This week"
+	partLiked    = "New releases"
+	partSimilar  = "Similar artists'"
+	partReissues = "Reissues"
+	partArtists  = "New artists"
+	partWishes   = "Wishlist"
+)
+
+func wishRow(w suggest.Wish, now time.Time) newRow {
+	x := newRow{part: partWishes, id: "wish " + w.Artist + "\x00" + w.Album + "\x00" + w.Title, artist: w.Artist, title: w.Title, wish: w}
+	switch {
+	case w.Title == "":
+		x.title = w.Album
+	case w.Album != "":
+		x.note = "on " + w.Album
+	}
+	if x.title == "" {
+		x.title = "anything"
+	}
+	if w.Date != "" {
+		x.note = released(w.Date, now)
+	}
+	return x
+}
+
+func same(x, y suggest.Wish) bool {
+	return music.Fold(x.Artist) == music.Fold(y.Artist) && music.Fold(x.Album) == music.Fold(y.Album) && music.Fold(x.Title) == music.Fold(y.Title)
+}
+
+func times(n int) string {
+	if n == 1 {
+		return "once"
+	}
+	return fmt.Sprintf("%d times", n)
+}
+
+// released says when something came or comes out.
+func released(date string, now time.Time) string {
+	d, err := time.ParseInLocation(time.DateOnly, date, time.Local)
+	if err != nil {
+		return "no date"
+	}
+	if date > now.Format(time.DateOnly) {
+		return "coming " + day(d, now)
+	}
+	return "out " + day(d, now)
+}
+
+// homeNews are the rows on Home: wishes that are out, and some of the week.
+func (a *App) homeNews() []homeRow {
+	now := time.Now()
+	var out []homeRow
+	for _, w := range a.o.Reactions.Wishes {
+		if w.Date != "" && w.Date <= now.Format(time.DateOnly) && w.Date > now.AddDate(0, 0, -outFor).Format(time.DateOnly) {
+			x := wishRow(w, now)
+			out = append(out, homeRow{part: "Out now", fresh: &x, note: x.note})
+		}
+	}
+	n := 0
+	for _, x := range a.newRows() {
+		if x.part == partWeek && n < onHome {
+			n++
+			out = append(out, homeRow{part: partWeek, fresh: &x, note: x.note})
+		}
+	}
+	return out
+}
+
+func (a *App) showNew() {
+	var gs []treelist.Group
+	for _, x := range a.newRows() {
+		gs = append(gs, treelist.Group{ID: x.id, Data: x})
+	}
+	a.newList.SetGroups(gs)
+}
+
+// newKey handles the keys for new music. on is what is under the cursor, if
+// that is new music.
+func (a *App) newKey(k string) (bool, tea.Cmd) {
+	x, on := a.under().(newRow)
+	if on {
+		switch k {
+		case "w":
+			return true, a.wishFor(x)
+		case "y":
+			r := a.o.Reactions
+			r.Known = append(slices.Clip(r.Known), music.Fold(x.artist))
+			return true, a.react(r, x.artist+" won't be suggested again, as you know them; u takes that back")
+		case "x":
+			return true, a.notThis(x)
+		case "i":
+			a.why(x)
+			return true, nil
+		}
+	}
+	switch {
+	case k == "u" && a.disc.before != nil:
+		r := *a.disc.before
+		cmd := a.react(r, "Taken back")
+		a.disc.before = nil
+		return true, cmd
+	case a.tab != tabNew:
+	case k == "t":
+		a.tune(0, a.o.Config.Suggestions)
+		return true, nil
+	case k == "r":
+		if !a.canDiscover() {
+			return true, a.askUser()
+		}
+		return true, tea.Batch(a.say("Asking ListenBrainz and your server; this takes up to a minute", false), a.discover(true))
+	case k == "enter" && !on:
+		if a.o.Discover != nil && !a.disc.busy {
+			return true, a.askUser()
+		}
+	}
+	return false, nil
+}
+
+// react keeps what the user said.
+func (a *App) react(r suggest.Reactions, text string) tea.Cmd {
+	was := a.o.Reactions
+	a.o.Reactions, a.disc.before = r, &was
+	a.showNew()
+	a.showHome()
+	if a.o.SaveReactions != nil {
+		if err := a.o.SaveReactions(r); err != nil {
+			return a.say("That can't be saved: "+err.Error(), true)
+		}
+	}
+	return a.say(text, false)
+}
+
+// wishFor puts something on the wishlist, or takes it off.
+func (a *App) wishFor(x newRow) tea.Cmd {
+	r := a.o.Reactions
+	what := x.artist
+	if x.wish.Title != "" || x.wish.Album != "" {
+		what += " – " + x.title
+	}
+	if i := slices.IndexFunc(r.Wishes, func(w suggest.Wish) bool { return same(w, x.wish) }); i >= 0 {
+		r.Wishes = slices.Delete(slices.Clone(r.Wishes), i, i+1)
+		return a.react(r, what+" is off your wishlist")
+	}
+	r.Wishes = append([]suggest.Wish{x.wish}, r.Wishes...)
+	return a.react(r, what+" is on your wishlist")
+}
+
+// notThis is for what the user isn't interested in.
+func (a *App) notThis(x newRow) tea.Cmd {
+	r := a.o.Reactions
+	switch {
+	case x.part == partWishes:
+		return a.wishFor(x)
+	case x.release != "":
+		r.Releases = append(slices.Clip(r.Releases), x.release)
+		return a.react(r, x.title+" won't be shown again; u takes that back")
+	}
+	r.No = append(slices.Clip(r.No), music.Fold(x.artist))
+	return a.react(r, x.artist+" won't be suggested again; u takes that back")
+}
+
+// granted takes wishes that came true off the list.
+func (a *App) granted() tea.Cmd {
+	r := a.o.Reactions
+	var got []string
+	r.Wishes = slices.DeleteFunc(slices.Clone(r.Wishes), func(w suggest.Wish) bool {
+		has := a.disc.owned.Has(w)
+		if has {
+			got = append(got, w.Artist)
+		}
+		return has
+	})
+	if len(got) == 0 {
+		return nil
+	}
+	cmd := a.react(r, "From your wishlist, in your library now: "+strings.Join(got, ", "))
+	a.disc.before = nil
+	return cmd
+}
+
+// Opening.
+
+// link returns a page with the music: the artist's if it is about them, or
+// else a search.
+func (a *App) link(w suggest.Wish) string {
+	what := w.Artist
+	switch {
+	case w.Album != "":
+		what += " " + w.Album
+	case w.Title != "":
+		what += " " + w.Title
+	case w.Qobuz != "":
+		return w.Qobuz
+	}
+	store := a.o.Config.QobuzStore
+	if store == "" {
+		store = "us-en"
+	}
+	return "https://www.qobuz.com/" + url.PathEscape(store) + "/search/albums/" + url.PathEscape(what)
+}
+
+// openNew plays it if it is in the library, or else shows it in the browser.
+func (a *App) openNew(x newRow) tea.Cmd {
+	if x.wish.Album != "" && a.disc.owned.Album(x.wish.Artist, x.wish.Album) {
+		for _, al := range a.albums {
+			if music.Fold(al.Artist) == music.Fold(x.wish.Artist) && music.Fold(al.Title) == music.Fold(x.wish.Album) {
+				return a.fetch(al, playIt)
+			}
+		}
+	}
+	link, open := a.link(x.wish), a.o.OpenLink
+	if open == nil {
+		return a.say("Open "+link, false)
+	}
+	what := x.artist
+	return func() tea.Msg { return linkMsg{what, link, open(link)} }
+}
+
+func (a *App) opened(m linkMsg) tea.Cmd {
+	if m.err != nil {
+		return a.say("No browser opened. The page is "+m.link, true)
+	}
+	return a.say("Qobuz opens in your browser: "+m.what, false)
+}
+
+// why shows all that is known about a suggestion.
+func (a *App) why(x newRow) {
+	var items []menuItem
+	for _, r := range x.because {
+		plays := "played " + times(r.Plays) + " in all"
+		if r.Lately {
+			plays = "played " + times(r.Plays) + " in the last 90 days"
+		}
+		items = append(items, menuItem{label: "Similar to " + r.Name, part: plays})
+	}
+	for _, l := range x.about {
+		items = append(items, menuItem{label: l[0], part: l[1]})
+	}
+	items = append(items, menuItem{label: "Open", part: a.link(x.wish), run: func() tea.Cmd { return a.openNew(x) }})
+	a.choose(x.artist+" · why?", items, nil)
+}
+
+// Settings.
+
+func (a *App) askUser() tea.Cmd {
+	if a.o.Discover == nil {
+		return nil
+	}
+	cmd := a.askName("New music · your ListenBrainz user name", a.o.Config.ListenBrainz, func(name string) tea.Cmd {
+		c := a.o.Config
+		c.ListenBrainz = name
+		ok, cmd := a.save(c)
+		if !ok {
+			return cmd
+		}
+		a.disc.lists = suggest.Lists{}
+		a.showNew()
+		return a.discover(false)
+	})
+	a.prompt.note = func(string) (string, bool) {
+		return "ListenBrainz learns this name and which artists are looked up, once a day.", true
+	}
+	return cmd
+}
+
+// steps draws where a setting is between two ends.
+func steps(from string, at int, to string) string {
+	at = min(max(at, 1), 5)
+	return from + " " + strings.Repeat("─", 2*(at-1)) + "●" + strings.Repeat("─", 2*(5-at)) + " " + to
+}
+
+func orMiddle(n int) int {
+	if n < 1 || n > 5 {
+		return 3
+	}
+	return n
+}
+
+// tune shows the settings of the lists. When it is left, they are made anew if
+// anything differs from was.
+func (a *App) tune(row int, was config.Suggestions) {
+	s := a.o.Config.Suggestions
+	days := s.Days
+	if days < 1 || days > suggest.Horizon {
+		days = 60
+	}
+	onOff := func(on bool) string {
+		if on {
+			return "yes"
+		}
+		return "no"
+	}
+	set := func(at int, change func(s *config.Suggestions, by int)) func(int) tea.Cmd {
+		return func(by int) tea.Cmd {
+			c := a.o.Config
+			change(&c.Suggestions, by)
+			ok, cmd := a.save(c)
+			if ok {
+				a.tune(at, was)
+			}
+			return cmd
+		}
+	}
+	step := func(n, by int) int { return min(max(orMiddle(n)+by, 1), 5) }
+	without := strings.Join(s.Without, ", ")
+	if without == "" {
+		without = "none"
+	}
+	items := []menuItem{
+		{label: "Based on what you played", part: "‹ " + steps("lately", orMiddle(s.Taste), "in the past") + " ›", change: set(0, func(s *config.Suggestions, by int) { s.Taste = step(s.Taste, by) })},
+		{label: "Artists", part: "‹ " + steps("famous", orMiddle(s.Fame), "rare") + " ›", change: set(1, func(s *config.Suggestions, by int) { s.Fame = step(s.Fame, by) })},
+		{label: "Genres to leave out", part: without, run: func() tea.Cmd {
+			cmd := a.askName("Genres to leave out, such as country, metal", strings.Join(s.Without, ", "), func(text string) tea.Cmd {
+				c := a.o.Config
+				c.Suggestions.Without = nil
+				for _, g := range strings.Split(text, ",") {
+					if g = strings.TrimSpace(g); g != "" {
+						c.Suggestions.Without = append(c.Suggestions.Without, g)
+					}
+				}
+				_, cmd := a.save(c)
+				a.tune(2, was)
+				return cmd
+			})
+			a.prompt.label, a.prompt.empty = "Genres: ", true
+			return cmd
+		}},
+		{label: "New releases of the last", part: fmt.Sprintf("‹ %d days ›", days), change: set(3, func(s *config.Suggestions, by int) { s.Days = 30 + (days/30-1+by+3)%3*30 })},
+		{label: "Those that are coming", part: "‹ " + onOff(!s.OnlyOut) + " ›", change: set(4, func(s *config.Suggestions, _ int) { s.OnlyOut = !s.OnlyOut })},
+		{label: "By similar artists, too", part: "‹ " + onOff(!s.OnlyLiked) + " ›", change: set(5, func(s *config.Suggestions, _ int) { s.OnlyLiked = !s.OnlyLiked })},
+		{label: "Singles, too", part: "‹ " + onOff(s.Singles) + " ›", change: set(6, func(s *config.Suggestions, _ int) { s.Singles = !s.Singles })},
+		{label: "ListenBrainz user name", part: a.o.Config.ListenBrainz, run: a.askUser},
+	}
+	a.choose("New music · settings", items, nil)
+	a.menu.leave = func() tea.Cmd {
+		s := a.o.Config.Suggestions
+		if fmt.Sprint(s) == fmt.Sprint(was) || !a.canDiscover() {
+			return nil
+		}
+		return tea.Batch(a.say("Making the lists anew…", false), a.discover(false))
+	}
+	a.menu.list.Select(fmt.Sprint(row))
+}
+
+// Drawing.
+
+func (a *App) newView(w, h int) string {
+	iw, ih := panel.Inner(w, h)
+	counter := ""
+	switch {
+	case a.disc.busy:
+		counter = "asking ListenBrainz and your server…"
+	case !a.disc.lists.Monday.IsZero():
+		counter = "week of " + a.disc.lists.Monday.Format("2 January")
+	}
+	loading := slices.ContainsFunc(a.shelves, func(sh *shelf) bool { return sh.loading })
+	var body string
+	switch {
+	case a.newList.Len() > 0:
+		a.newList.SetHeight(max(ih, 1))
+		body = a.newList.View(a.theme, iw, true)
+	case a.o.Discover == nil:
+		body = a.middle(iw, ih, a.theme.Muted, "New music isn't available here.")
+	case a.o.Config.ListenBrainz == "":
+		body = a.middle(iw, ih, a.theme.Muted, "idelia can suggest music you don't have, from what you listened to.\nIt needs your ListenBrainz user name.\n\nPress Enter to type it. Nothing is asked before that.")
+	case a.disc.busy || loading:
+		body = a.middle(iw, ih, a.theme.Muted, "Looking for new music. The first time takes up to a minute…")
+	case a.disc.err != nil:
+		body = a.middle(iw, ih, a.theme.Error, a.disc.err.Error()+"\n\nPress r to try again, or Enter to change the user name.")
+	default:
+		body = a.middle(iw, ih, a.theme.Muted, "Nothing found with these settings. Press t to change them.")
+	}
+	return panel.Render(a.theme, panel.Opts{Title: "New music", Counter: counter, Focused: true, Width: w, Height: h}, body)
+}
+
+func (a *App) newRowView(r treelist.Row, w int) string {
+	x := r.Data.(newRow)
+	part := ""
+	if w >= 80 {
+		if rows := a.newList.Rows(); r.Group == 0 || rows[r.Group-1].Data.(newRow).part != x.part {
+			part = x.part
+		}
+		part = " " + col(part, 17)
+		w -= 18
+	}
+	return part + newColumns(x, w)
+}
+
+func newColumns(x newRow, w int) string {
+	note := w * 2 / 5
+	rest := max(w-1-2-2-note-1, 2)
+	artist := rest * 2 / 5
+	return " " + col(x.artist, artist) + "  " + col(x.title, rest-artist) + "  " + col(x.note, note) + " "
+}

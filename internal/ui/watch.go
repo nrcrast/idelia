@@ -112,7 +112,7 @@ func (a *App) checked(m checkedScanMsg) tea.Cmd {
 		}
 	}
 	a.arrange()
-	cmds := []tea.Cmd{a.moved()}
+	cmds := []tea.Cmd{a.moved(), a.settled()}
 	if a.shown.ID != "" && !a.asked[a.trackKey(a.shown)] {
 		cmds = append(cmds, a.read(a.shown))
 	}

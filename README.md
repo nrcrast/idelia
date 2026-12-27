@@ -35,6 +35,9 @@ The settings (`s`) say which copy plays:
 
 ## Suggestions
 
+Press `7` for new music with reasons, a wishlist and links to Qobuz. The same as
+commands:
+
     idelia suggest --user NAME   # your ListenBrainz user name, only the first time
     idelia suggest               # artists you may like and don't have
     idelia suggest --new         # new releases by artists you like, and similar ones
@@ -52,7 +55,7 @@ lists the rest. [How it works](https://cra.st/idelia/recommendations).
 
 ## Keys
 
-Enter plays, Space pauses, `a` adds to the queue, `/` filters, `1` to `6` change
+Enter plays, Space pauses, `a` adds to the queue, `/` filters, `1` to `7` change
 the screen, `.` shows what can be done, and `?` shows all keys. [Using idelia](https://cra.st/idelia/usage)
 explains the rest.
 

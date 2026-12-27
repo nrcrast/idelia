@@ -252,7 +252,7 @@ func (d Data) Fresh(s Settings, k Kinds) Fresh {
 	ids := map[string]Suggestion{}
 	place := map[string]int{}
 	if k.Similar {
-		for i, x := range d.score(s, func(string) bool { return true }) {
+		for i, x := range d.score(s, func(k string) bool { return !s.Skip[k] }) {
 			if x.ID != "" {
 				ids[x.ID], place[x.ID] = x, i
 			}

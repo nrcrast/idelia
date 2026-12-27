@@ -13,6 +13,8 @@ What you see at the start:
 
 - **Continue:** where the music stopped, also after a new start. Enter goes on
   at the same place in the track.
+- **Out now:** something from your wishlist that came out in the last two weeks.
+- **This week:** the first of this week's [new tracks](#new-music), once switched on.
 - **Rediscover:** in turn an album you played a lot, but not in the last 90 days,
   and one you have had for a while and never played. The choice changes every
   day. It needs a server that counts plays; albums that are only in a folder
@@ -113,6 +115,36 @@ Home".
 - Christmas music and comedy only play in their own stations.
 - Albums without a year aren't in stations with years.
 - Stations use the libraries that are shown, and nothing is sent anywhere.
+
+## New music
+
+`7` shows music you don't have, with the reason for each. Press Enter there once and
+type your [ListenBrainz](https://listenbrainz.org) user name; your plays have to go
+there, which Navidrome can do. Before that, nothing is asked. After it, ListenBrainz
+learns the name and which artists are looked up, once a day. The first time takes up
+to a minute, in the background.
+
+- **This week:** 25 tracks by artists you don't own or know. The list stays for the
+  week; its artists then rest for four weeks.
+- **New releases** by artists you play a lot, and by similar ones. Probable reissues
+  come after them.
+- **New artists.**
+- **Wishlist:** what you put there. Something is taken off once it is in your library.
+
+| Key | |
+| --- | --- |
+| Enter | search for it on Qobuz in your browser; plays the album if you have it by now |
+| `w` | on the wishlist, or off it |
+| `y` | I know this artist already: not suggested again |
+| `x` | not interested: neither the artist, nor this one release |
+| `u` | take back the last of these |
+| `i` | why it is suggested, and the link |
+| `t` | settings: lately or in the past, famous or rare, genres to leave out, kinds of releases |
+| `r` | ask the services again now |
+
+Changing the settings chooses this week's tracks anew. They count for `idelia suggest`
+as well. For another country's Qobuz, put for example `qobuz_store: gb-en` in the
+config file.
 
 ## Playlists
 
@@ -249,5 +281,5 @@ libraries that is for.
 | Where | What |
 | --- | --- |
 | `~/.config/idelia/config.yaml` | settings; gives access to your music |
-| `~/.local/state/idelia/` | the queue and your place in it, plays not yet counted, weekly track lists |
+| `~/.local/state/idelia/` | the queue and your place in it, plays not yet counted, stations, weekly track lists, your wishlist and what you said about suggestions |
 | `~/.cache/idelia/` | what was read from folders; can be deleted |

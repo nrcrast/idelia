@@ -60,6 +60,8 @@ func (a *App) radio() tea.Cmd {
 		return a.radioOf([]music.Album{x}, "")
 	case music.Artist:
 		return a.radioOf(a.albumsBy(x.ID), x.Name)
+	case newRow:
+		return a.say("A radio needs an artist from your library", false)
 	case music.Station:
 		return a.playStation(x)
 	}

@@ -21,11 +21,13 @@ import (
 
 // Options configures New.
 type Options struct {
-	ConfigPath   string
-	CacheDir     string // default: idelia in the user's cache folder
-	QueuePath    string // default: idelia/queue.json in the user's state folder
-	PlaysPath    string // default: plays.json beside the queue
-	StationsPath string // default: stations.json beside the queue
+	ConfigPath    string
+	CacheDir      string             // default: idelia in the user's cache folder
+	QueuePath     string             // default: idelia/queue.json in the user's state folder
+	PlaysPath     string             // default: plays.json beside the queue
+	ReactionsPath string             // default: reactions.json beside the queue
+	OpenLink      func(string) error // default: the user's browser
+	StationsPath  string             // default: stations.json beside the queue
 	// ListenBrainz knows similar artists, for the radio; nil for none.
 	ListenBrainz *listenbrainz.Client
 	MPV          string        // the mpv program; default "mpv"
@@ -142,6 +144,13 @@ func New(o Options) (*ui.App, func(), error) {
 		o.StationsPath = filepath.Join(filepath.Dir(o.QueuePath), "stations.json")
 	}
 	stations, saveStations := loadStations(o.StationsPath)
+	if o.ReactionsPath == "" {
+		o.ReactionsPath = filepath.Join(filepath.Dir(o.QueuePath), "reactions.json")
+	}
+	reactions, saveReactions := loadReactions(o.ReactionsPath)
+	if o.OpenLink == nil {
+		o.OpenLink = openLink
+	}
 	pl := newPlays(o.PlaysPath, from)
 	p := player.New(player.Options{Source: from.source, Check: from.check, Report: pl.report, Command: o.MPV, Args: o.MPVArgs}, loadQueue(o.QueuePath))
 	keep := func() error { return saveQueue(o.QueuePath, p.Saved()) }
@@ -151,16 +160,24 @@ func New(o Options) (*ui.App, func(), error) {
 			return suggest.Similar(ctx, o.ListenBrainz, mbid)
 		}
 	}
+	var discover func(context.Context, ui.Question) (suggest.Lists, error)
+	if o.ListenBrainz != nil {
+		discover = SuggestOptions{CacheDir: o.CacheDir, WeeksPath: filepath.Join(filepath.Dir(o.QueuePath), "weeks.json"), ListenBrainz: o.ListenBrainz}.lists
+	}
 	a, err := ui.New(ui.Options{
-		Similar:      similar,
-		Stations:     stations,
-		SaveStations: saveStations,
-		Config:       c,
-		Static:       o.Static,
-		CheckEvery:   o.CheckEvery,
-		Player:       p,
-		Keep:         keep,
-		Save:         func(c config.Config) error { return config.Save(o.ConfigPath, c) },
+		Discover:      discover,
+		Reactions:     reactions,
+		SaveReactions: saveReactions,
+		OpenLink:      o.OpenLink,
+		Similar:       similar,
+		Stations:      stations,
+		SaveStations:  saveStations,
+		Config:        c,
+		Static:        o.Static,
+		CheckEvery:    o.CheckEvery,
+		Player:        p,
+		Keep:          keep,
+		Save:          func(c config.Config) error { return config.Save(o.ConfigPath, c) },
 		Open: func(l config.Library) (music.Library, error) {
 			lib, err := open(l, o.CacheDir)
 			if err != nil {

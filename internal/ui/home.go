@@ -41,6 +41,7 @@ type homeRow struct {
 
 	station music.Station // instead of an album
 	isNew   bool          // it makes a station
+	fresh   *newRow       // new music
 }
 
 // pick chooses the albums on Home, once they are loaded. Until then, what is
@@ -71,6 +72,9 @@ func (a *App) showHome() {
 	now := time.Now()
 	if s := a.player.State(); s.Count > 0 && !s.Playing && !s.Over {
 		add("continue", homeRow{part: "Continue", album: a.albumOf(s.Track), note: s.Track.Title + ", at " + clock(s.Position), goOn: true})
+	}
+	for _, r := range a.homeNews() {
+		add("new "+r.fresh.id, r)
 	}
 	for _, al := range a.picks.rediscover {
 		add("rediscover "+al.ID, homeRow{part: "Rediscover", album: al, note: rediscoverNote(al, now)})
@@ -185,6 +189,8 @@ func (a *App) homeRow(r treelist.Row, w int) string {
 	note := min(36, w*2/5)
 	rest := max(w-1-2-2-note-1, 2)
 	switch {
+	case x.fresh != nil:
+		return part + newColumns(*x.fresh, w)
 	case x.isNew:
 		return part + " " + col("+ New station", rest+2) + "  " + col(x.note, note) + " "
 	case x.station.Is():

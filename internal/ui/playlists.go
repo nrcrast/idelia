@@ -782,6 +782,7 @@ type prompt struct {
 	in    textinput.Model
 	done  func(string) tea.Cmd
 	label string
+	empty bool // no text will do, too
 	// note says what the text means, and whether it will do; it may be nil.
 	note func(string) (string, bool)
 }
@@ -804,7 +805,7 @@ func (a *App) promptKey(msg tea.KeyMsg) tea.Cmd {
 		return nil
 	case tea.KeyEnter:
 		text := strings.TrimSpace(a.prompt.in.Value())
-		if text == "" {
+		if text == "" && !a.prompt.empty {
 			return nil
 		}
 		if a.prompt.note != nil {

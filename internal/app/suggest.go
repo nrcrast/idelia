@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -28,6 +29,12 @@ type SuggestOptions struct {
 	ListenBrainz *listenbrainz.Client // default: the public service
 	Now          time.Time            // default: now
 	Out, Notes   io.Writer            // the list; progress and warnings
+	// ReactionsPath is what the user said about suggestions; default:
+	// idelia/reactions.json in the user's state folder.
+	ReactionsPath string
+
+	stale bool // old answers will do if there are no new ones
+	old   bool // set if those were used
 }
 
 // tracks is how many a week's list has.
@@ -65,7 +72,9 @@ For new releases:
 
 // Suggest runs "idelia suggest" with its arguments.
 func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
-	s := suggest.Default
+	// The settings of the interface are where the command starts from.
+	c, failed := config.Load(o.ConfigPath)
+	s := settingsOf(c.Suggestions)
 	fs := flag.NewFlagSet("suggest", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	isNew := fs.Bool("new", false, "")
@@ -75,13 +84,13 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 	fs.IntVar(&s.Taste, "taste", s.Taste, "")
 	fs.IntVar(&s.Fame, "fame", s.Fame, "")
 	fs.IntVar(&s.Count, "count", s.Count, "")
-	without := fs.String("without", "", "")
+	without := fs.String("without", strings.Join(s.Without, ","), "")
 	links := fs.Bool("links", false, "")
 	refresh := fs.Bool("refresh", false, "")
-	days := fs.Int("days", 60, "")
-	coming := fs.Bool("coming", true, "")
-	similar := fs.Bool("similar", true, "")
-	singles := fs.Bool("singles", false, "")
+	days := fs.Int("days", daysOf(c.Suggestions), "")
+	coming := fs.Bool("coming", !c.Suggestions.OnlyOut, "")
+	similar := fs.Bool("similar", !c.Suggestions.OnlyLiked, "")
+	singles := fs.Bool("singles", c.Suggestions.Singles, "")
 	switch err := fs.Parse(args); {
 	case errors.Is(err, flag.ErrHelp):
 		_, err := fmt.Fprintf(o.Out, suggestHelp, s.Taste, s.Fame, s.Count, tracks, suggest.Horizon)
@@ -101,7 +110,12 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 	case *days < 1 || *days > suggest.Horizon:
 		return fmt.Errorf("--days goes from 1 to %d", suggest.Horizon)
 	}
-	s.Without = strings.Split(*without, ",")
+	s.Without = nil
+	for _, g := range strings.Split(*without, ",") {
+		if g = strings.TrimSpace(g); g != "" {
+			s.Without = append(s.Without, g)
+		}
+	}
 	if *isTracks {
 		counted := false
 		fs.Visit(func(f *flag.Flag) { counted = counted || f.Name == "count" })
@@ -117,9 +131,8 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 		return o.lastWeek(*links)
 	}
 
-	c, err := config.Load(o.ConfigPath)
-	if err != nil {
-		return err
+	if failed != nil {
+		return failed
 	}
 	name := strings.TrimSpace(*user)
 	if name == "" {
@@ -141,6 +154,15 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 	if o.ListenBrainz == nil {
 		o.ListenBrainz = listenbrainz.New(o.Version)
 	}
+	if o.ReactionsPath == "" {
+		path, err := statePath("reactions.json")
+		if err != nil {
+			return err
+		}
+		o.ReactionsPath = path
+	}
+	said, _ := loadReactions(o.ReactionsPath)
+	s.Skip = said.Skip(nil)
 	d, err := o.data(ctx, c, name, *refresh)
 	if err != nil {
 		return err
@@ -158,6 +180,7 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 		if err != nil {
 			return err
 		}
+		ts = slices.DeleteFunc(slices.Clone(ts), func(t suggest.Track) bool { return said.Hides(t.Artist) })
 		printTracks(&b, ts, monday(o.Now), *links)
 	} else if *isNew {
 		k := suggest.Kinds{From: o.Now.AddDate(0, 0, -*days), To: o.Now, Singles: *singles, Similar: *similar}
@@ -182,49 +205,67 @@ type kept struct {
 
 const keptVersion = 3
 
-// data returns the answers of the last day, or asks again.
+// data returns the answers for the command, which has to read the libraries.
 func (o SuggestOptions) data(ctx context.Context, c config.Config, user string, again bool) (suggest.Data, error) {
+	return o.answers(ctx, c, user, again, func() (suggest.Sources, bool, error) {
+		from := suggest.Sources{ListenBrainz: o.ListenBrainz, User: user, Now: o.Now}
+		whole, read := true, 0
+		for _, l := range c.Libraries {
+			lib, err := open(l, o.CacheDir)
+			if err == nil {
+				var as []music.Album
+				if err = lib.Albums(ctx, func(p []music.Album) { as = p }); err == nil {
+					from.Albums = append(from.Albums, as...)
+					read++
+				}
+			}
+			if ctx.Err() != nil {
+				return from, false, ctx.Err()
+			}
+			if err != nil {
+				whole = false
+				fmt.Fprintf(o.Notes, "%s can't be read, so the list may have music you own: %v\n", l.Name, err)
+				continue
+			}
+			if sv, ok := lib.(suggest.Server); ok {
+				from.Servers = append(from.Servers, sv)
+			}
+		}
+		if read == 0 {
+			return from, false, errors.New("no library can be read")
+		}
+		return from, whole, nil
+	})
+}
+
+// answers returns the services' answers of the last day, or asks again with
+// what sources returns, and whether that is everything.
+func (o *SuggestOptions) answers(ctx context.Context, c config.Config, user string, again bool, sources func() (suggest.Sources, bool, error)) (suggest.Data, error) {
 	path := filepath.Join(o.CacheDir, "suggest.json")
 	what := []string{user}
 	for _, l := range c.Libraries {
 		what = append(what, l.Type, l.URL, l.User, l.Path)
 	}
 	k := kept{}
-	if b, err := os.ReadFile(path); !again && err == nil && json.Unmarshal(b, &k) == nil &&
-		k.Version == keptVersion && k.For == strings.Join(what, "\n") {
+	b, err := os.ReadFile(path)
+	there := err == nil && json.Unmarshal(b, &k) == nil && k.Version == keptVersion && k.For == strings.Join(what, "\n")
+	if there && !again {
 		if age := o.Now.Sub(k.Made); age >= 0 && age < fresh {
 			return k.Data, nil
 		}
 	}
 
-	fmt.Fprintln(o.Notes, "Asking ListenBrainz and your libraries; this takes about half a minute …")
-	from := suggest.Sources{ListenBrainz: o.ListenBrainz, User: user, Now: o.Now}
-	whole, read := true, 0
-	for _, l := range c.Libraries {
-		lib, err := open(l, o.CacheDir)
-		if err == nil {
-			var as []music.Album
-			if err = lib.Albums(ctx, func(p []music.Album) { as = p }); err == nil {
-				from.Albums = append(from.Albums, as...)
-				read++
-			}
-		}
-		if ctx.Err() != nil {
-			return suggest.Data{}, ctx.Err()
-		}
-		if err != nil {
-			whole = false
-			fmt.Fprintf(o.Notes, "%s can't be read, so the list may have music you own: %v\n", l.Name, err)
-			continue
-		}
-		if sv, ok := lib.(suggest.Server); ok {
-			from.Servers = append(from.Servers, sv)
-		}
+	fmt.Fprintln(o.Notes, "Asking ListenBrainz and your libraries; this takes up to a minute …")
+	from, whole, err := sources()
+	var d suggest.Data
+	var warn error
+	if err == nil {
+		d, warn, err = suggest.Gather(ctx, from)
 	}
-	if read == 0 {
-		return suggest.Data{}, errors.New("no library can be read")
+	if err != nil && there && o.stale {
+		o.old = true
+		return k.Data, nil
 	}
-	d, warn, err := suggest.Gather(ctx, from)
 	if err != nil {
 		return d, err
 	}
@@ -286,6 +327,9 @@ func (o SuggestOptions) week(ctx context.Context, d suggest.Data, s suggest.Sett
 	what := fmt.Sprintf("%s\n%d %d %d %q", user, s.Taste, s.Fame, s.Count, s.Without)
 	if this != nil && this.For == what && !again {
 		return this.Tracks, nil
+	}
+	for k := range s.Skip {
+		artists[k] = true
 	}
 	s.Skip = artists
 	fmt.Fprintln(o.Notes, "Choosing tracks …")

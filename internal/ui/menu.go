@@ -22,6 +22,7 @@ type menu struct {
 	// to the one before, if any.
 	plain bool
 	back  func()
+	leave func() tea.Cmd // when it is closed without a choice
 }
 
 // menuItem is a line of the menu. Without a run function it does what its key
@@ -29,6 +30,7 @@ type menu struct {
 type menuItem struct {
 	part, key, label string
 	run              func() tea.Cmd
+	change           func(by int) tea.Cmd // for a setting: to the next, or the one before
 }
 
 func (a *App) openMenu() tea.Cmd {
@@ -147,6 +149,18 @@ func (a *App) itemMenu() (name, kind string, items []menuItem) {
 			add("c", "use another copy of the album")
 		}
 		return x.Title, "Album", items
+	case newRow:
+		add("enter", "open in Qobuz, or play if it is in your library now")
+		add("w", "on the wishlist, or off it")
+		if x.part != partWishes {
+			add("y", "I know "+x.artist+" already")
+			add("x", "not interested")
+		}
+		add("i", "why it is suggested")
+		if a.tab == tabHome {
+			items = append(items, menuItem{label: "show all new music", run: func() tea.Cmd { return a.changeTab(tabNew) }})
+		}
+		return x.artist, "New music", items
 	case music.Station:
 		add("enter", "play")
 		add("x", "remove; asks again")
@@ -210,6 +224,9 @@ func (a *App) listMenu() []menuItem {
 	case a.tab == tabHome:
 		add("S", "shuffle everything")
 		add("N", "new station: a genre and years")
+	case a.tab == tabNew:
+		add("t", "settings for new music")
+		add("r", "ask the services again")
 	case a.tab == tabPlaylists && a.pl.open == "":
 		add("N", "new playlist")
 	case a.tab == tabPlaylists:
@@ -231,7 +248,7 @@ func (a *App) listMenu() []menuItem {
 		}
 	}
 	switch a.tab {
-	case tabQueue:
+	case tabQueue, tabNew:
 	case tabHome, tabSearch:
 		add("/", "search")
 	default:
@@ -275,11 +292,22 @@ func (a *App) albumWith(t music.Track) (music.Album, bool) {
 
 func (a *App) menuKey(msg tea.KeyMsg) tea.Cmd {
 	m := a.menu
+	if r, ok := m.list.Current(); ok && r.Data.(menuItem).change != nil {
+		switch msg.String() {
+		case "enter", "right", "l", " ":
+			return r.Data.(menuItem).change(1)
+		case "left", "h":
+			return r.Data.(menuItem).change(-1)
+		}
+	}
 	switch k := msg.String(); k {
 	case "esc", ".", "q", "left", "h":
 		a.menu = nil
 		if m.back != nil {
 			m.back()
+		}
+		if m.leave != nil {
+			return m.leave()
 		}
 	case "up", "k":
 		m.list.Up()
@@ -323,6 +351,10 @@ func (a *App) runMenu(x menuItem) tea.Cmd {
 	}
 	if x.run != nil {
 		return x.run()
+	}
+	if m.plain { // it only tells something
+		a.menu = m
+		return nil
 	}
 	switch x.key {
 	case "enter":

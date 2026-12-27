@@ -17,6 +17,17 @@ const (
 	TypeFolder   = "folder"   // in a folder on this machine
 )
 
+// Suggestions is how the user tuned them. The zero value has the defaults.
+type Suggestions struct {
+	Taste     int      `yaml:"taste,omitempty"` // 1 for what was played lately, to 5 for the past; default 3
+	Fame      int      `yaml:"fame,omitempty"`  // 1 for famous artists, to 5 for rare ones; default 3
+	Without   []string `yaml:"without,omitempty"`
+	Days      int      `yaml:"days,omitempty"` // how far new releases go back; default 60
+	OnlyOut   bool     `yaml:"only_out,omitempty"`
+	OnlyLiked bool     `yaml:"only_liked,omitempty"`
+	Singles   bool     `yaml:"singles,omitempty"`
+}
+
 // Library is one place with music.
 type Library struct {
 	Name string `yaml:"name"`
@@ -56,6 +67,11 @@ type Config struct {
 	// View is the name of the library shown; empty for all of them.
 	View      string    `yaml:"view,omitempty"`
 	Libraries []Library `yaml:"libraries"`
+	// Suggestions tune the lists of new music.
+	Suggestions Suggestions `yaml:"suggestions,omitempty"`
+	// QobuzStore is the part of Qobuz's addresses for a country. Default
+	// "us-en".
+	QobuzStore string `yaml:"qobuz_store,omitempty"`
 	// ListenBrainz is the user name there. Without it, nothing is asked.
 	ListenBrainz string `yaml:"listenbrainz,omitempty"`
 }

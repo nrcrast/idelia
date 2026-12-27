@@ -26,9 +26,10 @@ const (
 	tabPlaylists
 	tabSearch
 	tabQueue
+	tabNew
 )
 
-var tabNames = []string{"Home", "Albums", "Artists", "Playlists", "Search", "Queue"}
+var tabNames = []string{"Home", "Albums", "Artists", "Playlists", "Search", "Queue", "New"}
 
 const (
 	// typingPause is how long to wait for another key before searching.
@@ -89,6 +90,8 @@ func (a *App) list() *treelist.Model {
 		return &a.foundList
 	case a.tab == tabQueue:
 		return &a.queueList
+	case a.tab == tabNew:
+		return &a.newList
 	}
 	return &a.albumList
 }
@@ -110,6 +113,8 @@ func (a *App) under() any {
 func dataOf(r treelist.Row) any {
 	if h, ok := r.Data.(homeRow); ok {
 		switch {
+		case h.fresh != nil:
+			return *h.fresh
 		case h.isNew:
 			return newStation{}
 		case h.station.Is():
@@ -610,6 +615,12 @@ var helpKeys = [][2]string{
 	{"R", "radio: music like it, without an end"},
 	{"N", "new station: a genre and years (on Home)"},
 	{"x", "remove a station (on Home)"},
+	{"w", "new music: on the wishlist, or off it"},
+	{"y", "new music: I know that artist already"},
+	{"x", "new music: not interested"},
+	{"i", "new music: why it is suggested"},
+	{"t", "new music: settings (on New)"},
+	{"u", "new music: take back the last answer"},
 	{"P", "add to a playlist"},
 	{"m  M", "mark this one, all of the list; again: unmark"},
 	{"", "a, A and P then add everything marked"},

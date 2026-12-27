@@ -455,3 +455,25 @@ func TestMarksRoundTripIncludingHidden(t *testing.T) {
 		t.Fatal("group marks not restored")
 	}
 }
+
+func TestStay(t *testing.T) {
+	gs := func(ids string) (out []Group) {
+		for _, c := range ids {
+			out = append(out, Group{ID: string(c)})
+		}
+		return out
+	}
+	for _, c := range []struct {
+		stay     bool
+		to, want string
+	}{{true, "abde", "d"}, {true, "abe", "e"}, {true, "ab", "b"}, {true, "xcy", "c"}, {false, "abde", "a"}} {
+		m := New(func(Row, int) string { return "" })
+		m.Stay = c.stay
+		m.SetGroups(gs("abcde"))
+		m.Select("c")
+		m.SetGroups(gs(c.to))
+		if r, _ := m.Current(); r.ID != c.want {
+			t.Errorf("%+v: at %s", c, r.ID)
+		}
+	}
+}

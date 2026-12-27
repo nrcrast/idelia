@@ -52,6 +52,10 @@ type RenderFunc func(r Row, width int) string
 
 // Model is the list state.
 type Model struct {
+	// Stay keeps the cursor near its place when its row goes away; otherwise it
+	// goes to the top.
+	Stay bool
+
 	groups   []Group
 	expanded map[string]bool
 	marked   map[string]bool
@@ -87,9 +91,14 @@ func New(render RenderFunc) Model {
 // start collapsed.
 func (m *Model) SetGroups(groups []Group) {
 	var curID string
+	var next []string // the rows from the cursor on
 	if m.cursor < len(m.rows) {
 		curID = m.rows[m.cursor].ID
+		for _, r := range m.rows[m.cursor:] {
+			next = append(next, r.ID)
+		}
 	}
+	was := m.cursor
 	m.groups = groups
 
 	// Drop state for IDs that no longer exist.
@@ -116,10 +125,19 @@ func (m *Model) SetGroups(groups []Group) {
 
 	m.rebuild()
 	m.cursor = 0
+	at := make(map[string]int, len(m.rows))
 	for i, r := range m.rows {
-		if r.ID == curID {
-			m.cursor = i
-			break
+		at[r.ID] = i
+	}
+	if i, ok := at[curID]; ok {
+		m.cursor = i
+	} else if m.Stay && curID != "" {
+		m.cursor = was // the last row, if there are fewer
+		for _, id := range next {
+			if i, ok := at[id]; ok {
+				m.cursor = i
+				break
+			}
 		}
 	}
 	m.clamp()

@@ -18,6 +18,7 @@ import (
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/player"
+	"github.com/nrcrast/idelia/internal/suggest"
 	"github.com/nrcrast/idelia/internal/ui/actionbar"
 	"github.com/nrcrast/idelia/internal/ui/panel"
 	"github.com/nrcrast/idelia/internal/ui/theme"
@@ -82,6 +83,13 @@ type Options struct {
 	// Stations are those on Home, and SaveStations keeps them.
 	Stations     []music.Station
 	SaveStations func([]music.Station) error
+	// Discover makes the lists of new music; nil if that isn't possible.
+	Discover func(context.Context, Question) (suggest.Lists, error)
+	// Reactions are what the user said about them.
+	Reactions     suggest.Reactions
+	SaveReactions func(suggest.Reactions) error
+	// OpenLink shows a page in the browser.
+	OpenLink func(string) error
 	// CheckEvery is how often servers are asked for changes; default a minute.
 	CheckEvery time.Duration
 	// Static stops cursors blinking, for tests.
@@ -199,7 +207,9 @@ type App struct {
 	quitting bool    // once playlists are saved
 
 	picks        picks
-	station      station             // that plays
+	station      station // that plays
+	disc         discovery
+	newList      treelist.Model
 	dropping     music.Station       // to remove when x is pressed again
 	genres       map[string][]string // of the albums shown; nil until needed
 	stationNotes map[music.Station]string
@@ -244,7 +254,10 @@ func New(o Options) (*App, error) {
 	a.albumList, a.trackList = treelist.New(a.albumRow), treelist.New(a.trackRow)
 	a.artistList, a.foundList, a.queueList = treelist.New(a.artistRow), treelist.New(a.foundRow), treelist.New(a.queueRow)
 	a.homeList, a.plList, a.plTracks = treelist.New(a.homeRow), treelist.New(a.playlistRow), treelist.New(a.playlistTrackRow)
-	for _, l := range []*treelist.Model{&a.albumList, &a.trackList, &a.artistList, &a.foundList, &a.queueList, &a.homeList, &a.plList, &a.plTracks} {
+	a.newList = treelist.New(a.newRowView)
+	a.disc.owned = suggest.NewOwned(nil)
+	a.newList.Stay, a.homeList.Stay = true, true
+	for _, l := range []*treelist.Model{&a.newList, &a.albumList, &a.trackList, &a.artistList, &a.foundList, &a.queueList, &a.homeList, &a.plList, &a.plTracks} {
 		l.Flat = true
 		l.IsChosen = func(r treelist.Row) bool { return len(a.marks.items) > 0 && a.marks.has(dataOf(r)) }
 	}
@@ -384,12 +397,16 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return a, cmd
 		}
+	case listsMsg:
+		return a, a.gotLists(msg)
+	case linkMsg:
+		return a, a.opened(msg)
 	case radioMsg:
 		return a, a.gotRadio(msg)
 	case mixMsg:
 		return a, a.gotMix(msg)
 	case checkMsg:
-		return a, tea.Batch(a.check(), a.checkLater())
+		return a, tea.Batch(a.check(), a.checkLater(), a.discoverLater())
 	case checkedScanMsg:
 		return a, a.checked(msg)
 	case scannedMsg:
@@ -522,7 +539,7 @@ func (a *App) gotAlbums(m albumsMsg) tea.Cmd {
 	if top {
 		a.albumList.Top()
 	}
-	return tea.Batch(cmd, a.moved())
+	return tea.Batch(cmd, a.moved(), a.settled())
 }
 
 // view returns the shelves shown.
@@ -584,6 +601,8 @@ func (a *App) arrange() {
 		all = music.Merge(lists...)
 	}
 	a.twins = music.Twins(all, a.libraries())
+	a.disc.owned = suggest.NewOwned(all)
+	a.showNew()
 	a.refilter()
 	a.showFound()
 }
@@ -864,6 +883,8 @@ func (a *App) enter() tea.Cmd {
 		return nil
 	}
 	switch x := a.under().(type) {
+	case newRow:
+		return a.openNew(x)
 	case music.Station:
 		return a.playStation(x)
 	case newStation:
@@ -1044,7 +1065,7 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 		}
 	case "L":
 		return a.repeat()
-	case "1", "2", "3", "4", "5", "6":
+	case "1", "2", "3", "4", "5", "6", "7":
 		return a.changeTab(tab(k[0] - '1'))
 	}
 	if a.help {
@@ -1060,6 +1081,11 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 	}
 	if a.tab == tabPlaylists {
 		if ok, cmd := a.playlistKeyPress(k); ok {
+			return cmd
+		}
+	}
+	if a.tab == tabHome || a.tab == tabNew {
+		if ok, cmd := a.newKey(k); ok {
 			return cmd
 		}
 	}
@@ -1165,6 +1191,12 @@ func (a *App) actions() []actionbar.Action {
 			acts = append(acts, act("x", "remove", run("x")), act("K", "up", run("K")), act("J", "down", run("J")), act("S", "shuffle the rest", a.shuffle), act("X", "clear", run("X")))
 		}
 		acts = append(acts, act(".", "more", a.openMenu))
+	} else if a.tab == tabNew {
+		run := func(k string) func() tea.Cmd { return func() tea.Cmd { _, cmd := a.newKey(k); return cmd } }
+		if a.newList.Len() > 0 {
+			acts = append(acts, act("w", "wishlist", run("w")), act("y", "know it", run("y")), act("x", "not interested", run("x")), act("i", "why", run("i")))
+		}
+		acts = append(acts, act("t", "tune", run("t")), act(".", "more", a.openMenu))
 	} else {
 		all := "shuffle"
 		if a.tab == tabHome {
@@ -1267,6 +1299,8 @@ func (a *App) View() string {
 		middle = a.helpView(a.w, h)
 	case a.settings != nil:
 		middle = a.settingsView(a.w, h)
+	case a.tab == tabNew:
+		middle = a.newView(a.w, h)
 	case a.tab == tabHome:
 		middle = a.homeView(a.w, h)
 	case a.tab == tabArtists && a.artist.ID == "":
