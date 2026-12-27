@@ -20,13 +20,14 @@ import (
 type tab int
 
 const (
-	tabAlbums tab = iota
+	tabHome tab = iota
+	tabAlbums
 	tabArtists
 	tabSearch
 	tabQueue
 )
 
-var tabNames = []string{"Albums", "Artists", "Search", "Queue"}
+var tabNames = []string{"Home", "Albums", "Artists", "Search", "Queue"}
 
 const (
 	// typingPause is how long to wait for another key before searching.
@@ -59,6 +60,7 @@ type (
 		seq    int
 		tracks []music.Track
 		at     int
+		err    error // some can't be read
 	}
 )
 
@@ -74,6 +76,8 @@ type search struct {
 // list returns the main list of the screen.
 func (a *App) list() *treelist.Model {
 	switch {
+	case a.tab == tabHome:
+		return &a.homeList
 	case a.tab == tabArtists && a.artist.ID == "":
 		return &a.artistList
 	case a.tab == tabSearch:
@@ -86,6 +90,22 @@ func (a *App) list() *treelist.Model {
 
 // onAlbums reports whether the main list has albums, with tracks beside it.
 func (a *App) onAlbums() bool { return a.list() == &a.albumList }
+
+// under returns the album, artist or track under the cursor of the main list,
+// or nil.
+func (a *App) under() any {
+	r, ok := a.list().Current()
+	if !ok {
+		return nil
+	}
+	if h, ok := r.Data.(homeRow); ok {
+		if h.album.ID == "" {
+			return nil
+		}
+		return h.album
+	}
+	return r.Data
+}
 
 // changeTab goes to another screen.
 func (a *App) changeTab(to tab) tea.Cmd {
@@ -105,6 +125,9 @@ func (a *App) changeTab(to tab) tea.Cmd {
 	a.filter.SetValue("")
 	a.refilter()
 	switch to {
+	case tabHome:
+		a.pick()
+		a.showHome()
 	case tabAlbums:
 		a.albumList.Select(a.albumWas)
 	case tabSearch:
@@ -284,10 +307,10 @@ func (a *App) playFound(t music.Track) tea.Cmd {
 			ts, err := lib.Tracks(context.Background(), t.AlbumID)
 			at := slices.IndexFunc(ts, func(x music.Track) bool { return x.ID == t.ID })
 			if err == nil && at >= 0 {
-				return trackAlbumMsg{seq, ts, at}
+				return trackAlbumMsg{seq, ts, at, nil}
 			}
 		}
-		return trackAlbumMsg{seq, []music.Track{t}, 0} // better than nothing
+		return trackAlbumMsg{seq, []music.Track{t}, 0, nil} // better than nothing
 	}
 }
 
@@ -353,8 +376,8 @@ func (a *App) add(next bool) tea.Cmd {
 		if r, ok := a.trackList.Current(); ok {
 			data = r.Data
 		}
-	} else if r, ok := a.list().Current(); ok {
-		data = r.Data
+	} else {
+		data = a.under()
 	}
 	switch x := data.(type) {
 	case music.Track:
@@ -531,6 +554,7 @@ func (a *App) queueView(w, h int) string {
 		body = a.queueList.View(a.theme, iw, true)
 	}
 	counter := plural(n, "track") + ", " + clock(length)
+	counter += repeatName(a.player.State().Repeat)
 	if next := a.queueParts[1] - a.queueParts[0]; next > 0 && n > 0 {
 		counter += fmt.Sprintf(", %d up next", next)
 	}
@@ -544,11 +568,13 @@ var helpKeys = [][2]string{
 	{"n  p", "next, previous"},
 	{"[  ]", "10 seconds back, forward"},
 	{"-  +", "quieter, louder"},
+	{"L", "repeat the queue, the track, or nothing"},
 	{"", ""},
 	{"Albums and tracks", ""},
 	{"enter", "play it, and the rest of the album"},
 	{"a  A", "add to Up next: at its end, or first"},
 	{"→  ←", "to the tracks, and back (or tab)"},
+	{"S", "shuffle the album, or all of the artist"},
 	{"c", "another copy of the album"},
 	{"o", "order of the albums"},
 	{"/", "filter; esc clears it"},
@@ -560,12 +586,13 @@ var helpKeys = [][2]string{
 	{"Queue", ""},
 	{"", "Up next is what you added; it plays before the rest"},
 	{"enter", "play from here"},
+	{"S", "shuffle the rest"},
 	{"J  K", "move down, up (or shift+↓ ↑)"},
 	{"x  X", "remove, remove everything"},
 	{"", ""},
 	{"Everywhere", ""},
 	{"↑↓ PgUp PgDn", "move; g and G go to the start and end"},
-	{"1 2 3 4", "albums, artists, search, queue"},
+	{"1 2 3 4 5", "home, albums, artists, search, queue"},
 	{"v", "next library, or all of them"},
 	{"s", "settings and libraries"},
 	{"r", "read the libraries again"},

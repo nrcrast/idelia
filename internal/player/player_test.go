@@ -678,3 +678,97 @@ func TestShortFile(t *testing.T) {
 	}
 	wait(t, p, "b", on("b"))
 }
+
+func TestRepeat(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	var mu sync.Mutex
+	played := 0
+	p.o.Report = func(_ music.Track, yes bool, _ time.Time) error {
+		mu.Lock()
+		defer mu.Unlock()
+		if yes {
+			played++
+		}
+		return nil
+	}
+	ts := files(t, dir, 2*time.Second, "a", "b")
+	if r := p.ChangeRepeat(); r != RepeatAll {
+		t.Fatal(r)
+	}
+	if err := p.Play(ts[:1], 0); err != nil {
+		t.Fatal(err)
+	}
+	p.Add(ts[1:], false)
+	wait(t, p, "b", on("b"))
+	wait(t, p, "a again", on("a"))
+	if got := up(p); got != "a b" {
+		t.Errorf("queue %s", got)
+	}
+	if r := p.ChangeRepeat(); r != RepeatOne {
+		t.Fatal(r)
+	}
+	mu.Lock()
+	before := played
+	mu.Unlock()
+	time.Sleep(4500 * time.Millisecond)
+	mu.Lock()
+	if n := played - before; n < 2 || n > 3 {
+		t.Errorf("a counted %d times in 4.5 seconds", n)
+	}
+	mu.Unlock()
+	if s := p.State(); s.Track.ID != "a" || !s.Playing {
+		t.Errorf("%+v", s)
+	}
+	p.Next() // goes on all the same
+	wait(t, p, "b", on("b"))
+	p.ChangeRepeat()
+	wait(t, p, "end", func(s State) bool { return !s.Playing && s.Over })
+}
+
+func TestShuffleKeepsUpNext(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	var ids []string
+	for i := range 30 {
+		ids = append(ids, fmt.Sprintf("t%02d", i))
+	}
+	ts := files(t, dir, time.Minute, ids...)
+	if err := p.Play(ts[:28], 2); err != nil {
+		t.Fatal(err)
+	}
+	p.Add(ts[28:], false)
+	before := up(p)
+	p.Shuffle()
+	after := up(p)
+	const kept = "t00 t01 t02 [t28 t29] "
+	if !strings.HasPrefix(after, kept) || after == before || len(after) != len(before) {
+		t.Errorf("before %s\nafter  %s", before, after)
+	}
+}
+
+func TestGoesOnWhereItWas(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	ts := files(t, dir, time.Minute, "a", "b")
+	if err := p.Play(ts, 1); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, p, "b", on("b"))
+	p.Seek(20 * time.Second)
+	wait(t, p, "seek", func(s State) bool { return s.Position > 19*time.Second })
+	p.Close()
+	q := New(p.o, p.Saved())
+	t.Cleanup(q.Close)
+	if s := q.State(); s.Playing || s.Over || s.Index != 1 || s.Position < 19*time.Second {
+		t.Fatalf("%+v", s)
+	}
+	if err := q.TogglePause(); err != nil {
+		t.Fatal(err)
+	}
+	s := wait(t, q, "b", on("b"))
+	wait(t, q, "progress", func(now State) bool { return now.Position > s.Position })
+	if s.Position < 19*time.Second || s.Position > 25*time.Second {
+		t.Errorf("went on at %s", s.Position)
+	}
+}

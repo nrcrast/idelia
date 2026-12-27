@@ -25,6 +25,8 @@ type Album struct {
 	// Changed is when it was added or one of its files last changed, or about
 	// then; zero when unknown.
 	Changed time.Time
+	Plays   int       // of its tracks, together, as far as a server counts them
+	Played  time.Time // last; zero when never or unknown
 
 	// Copies says where the album is. Merge fills it in.
 	Copies []Copy

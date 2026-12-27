@@ -32,6 +32,8 @@ type Album struct {
 	Empty             bool     // listed, but its tracks are gone
 	Created           time.Time
 	Changed           time.Time // default: Created
+	Plays             int
+	Played            time.Time
 }
 
 // Server is a fake server.
@@ -74,13 +76,14 @@ func (s *Server) SetSimilar(artist string, similar ...string) {
 }
 
 // SetDown makes every request fail, or work again.
-func (s *Server) SetDown(v bool) { s.mu.Lock(); s.down = v; s.mu.Unlock() }
+func (s *Server) SetDown(v bool) { s.mu.Lock(); s.down, s.cut = v, false; s.mu.Unlock() }
 
 // SetMute makes the server count plays but fail to answer, or work again.
 func (s *Server) SetMute(v bool) { s.mu.Lock(); s.mute = v; s.mu.Unlock() }
 
-// CutNext makes the server break off the next file early and go down.
-func (s *Server) CutNext() { s.mu.Lock(); s.cut = true; s.mu.Unlock() }
+// Cut makes the server go away while it sends files: only the first twentieth
+// of each arrives. SetDown(false) ends that.
+func (s *Server) Cut() { s.mu.Lock(); s.cut = true; s.mu.Unlock() }
 
 // Count returns how often a track was counted as played.
 func (s *Server) Count(trackID string) int {
@@ -111,9 +114,12 @@ func (s *Server) Hold(albumID string) (release func()) {
 	return sync.OnceFunc(func() { close(ch) })
 }
 
+// HoldLists makes lists of albums arrive only once release is called.
+func (s *Server) HoldLists() (release func()) { return s.Hold("") }
+
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
-	hold := s.held[r.URL.Query().Get("id")]
+	hold := s.held[r.URL.Query().Get("id")] // requests for lists have none
 	s.mu.Unlock()
 	if hold != nil {
 		<-hold
@@ -121,7 +127,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.requests = append(s.requests, r)
-	if s.down {
+	if s.down || s.cut && r.URL.Path == "/rest/ping.view" {
 		w.WriteHeader(http.StatusBadGateway)
 		return
 	}
@@ -207,18 +213,33 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		music := Silence(s.length)
-		if s.cut && r.Header.Get("Range") == "" || s.cut && r.Header.Get("Range") == "bytes=0-" {
-			// The connection breaks in the middle, and the server is gone.
-			s.down, s.cut = true, false
-			w.Header().Set("Content-Length", strconv.Itoa(len(music)))
-			w.Header().Set("Accept-Ranges", "bytes")
-			_, _ = w.Write(music[:len(music)/20])
+		if s.cut {
+			broken(w, r, music)
 			return
 		}
 		http.ServeContent(w, r, "x.wav", time.Time{}, bytes.NewReader(music))
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// broken sends the part of a file that is before the break.
+func broken(w http.ResponseWriter, r *http.Request, file []byte) {
+	from, end := 0, len(file)/20
+	if _, err := fmt.Sscanf(r.Header.Get("Range"), "bytes=%d-", &from); err == nil {
+		if from >= end {
+			w.WriteHeader(http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", from, len(file)-1, len(file)))
+	}
+	w.Header().Set("Accept-Ranges", "bytes")
+	w.Header().Set("Content-Type", "audio/wav")
+	w.Header().Set("Content-Length", strconv.Itoa(len(file)-from))
+	if r.Header.Get("Range") != "" {
+		w.WriteHeader(http.StatusPartialContent)
+	}
+	_, _ = w.Write(file[from:end])
 }
 
 func (s *Server) albumsJSON(as []Album) []map[string]any {
@@ -228,6 +249,9 @@ func (s *Server) albumsJSON(as []Album) []map[string]any {
 			"songCount": len(a.Tracks), "duration": len(a.Tracks) * int(s.length.Seconds())}
 		if !a.Created.IsZero() {
 			x["created"] = a.Created.Format(time.RFC3339Nano)
+		}
+		if a.Plays > 0 {
+			x["playCount"], x["played"] = a.Plays, a.Played.Format(time.RFC3339Nano)
 		}
 		out = append(out, x)
 	}

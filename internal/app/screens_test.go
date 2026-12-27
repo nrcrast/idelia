@@ -57,7 +57,7 @@ func TestArtistsAndOrder(t *testing.T) {
 	saved(t, o.ConfigPath, func(c config.Config) bool { return c.Order == "added" })
 
 	// One artist from both libraries.
-	s.press("2")
+	s.press("3")
 	s.sees("Artists · 2 artists", "2 albums", "Disk + Home")
 	s.press("enter")
 	s.sees("Bjork · 2 albums", "Early", "Later")
@@ -69,7 +69,7 @@ func TestArtistsAndOrder(t *testing.T) {
 	s.sees("1 of 2 artists")
 	s.press("enter", "enter")
 	s.sees("Zed · 1 album", "Alone")
-	s.press("1")
+	s.press("2")
 	s.sees("3 albums, recently added")
 }
 
@@ -79,7 +79,7 @@ func TestSearch(t *testing.T) {
 	o, srv := twoLibraries(t, time.Minute)
 	s := start(t, 130, 30, o)
 	s.sees("3 albums")
-	s.press("3")
+	s.press("4")
 	s.sees("Type to search")
 	s.press("rain")
 	s.sees("2 results", "Rain Song", "Rain Again", "Home", "Disk")
@@ -97,7 +97,7 @@ func TestSearch(t *testing.T) {
 	s.sees("Bjork · 2 albums", "Tracks · ")
 	// A failing library doesn't hold back the other.
 	srv.SetDown(true)
-	s.press("3", "/", "x", "backspace", "enter")
+	s.press("4", "/", "x", "backspace", "enter")
 	s.until("no search", func(f string) bool { return strings.Contains(f, "no tracks from Home") })
 	s.sees("Rain Again")
 	// The view applies to the search.
@@ -113,13 +113,13 @@ func TestQueue(t *testing.T) {
 	o, _ := twoLibraries(t, time.Minute)
 	s := start(t, 130, 30, o)
 	s.sees("3 albums")
-	s.press("4")
+	s.press("5")
 	s.sees("The queue is empty")
-	s.press("1", "/", "early", "enter", "a")
+	s.press("2", "/", "early", "enter", "a")
 	s.sees("3 tracks added to Up next", "Press space to play the queue: 3 tracks")
 	s.press("/", "backspace", "backspace", "backspace", "backspace", "backspace", "later", "enter")
 	s.sees("Rain Again")
-	s.press("right", "down", "a", "4")
+	s.press("right", "down", "a", "5")
 	s.sees("4 tracks, 4:00, 4 up next", "▹ Up next  Rain Song", "Two")
 
 	order := func(want string) {
@@ -172,7 +172,7 @@ func TestQueue(t *testing.T) {
 	}
 	s = start(t, 130, 30, o)
 	s.sees("Nothing playing", "Press space to play the queue: 3 tracks")
-	s.press("4")
+	s.press("5")
 	s.sees("▹ Up next  Other")
 	s.press("space")
 	s.sees("Playing · 2 of 3 · Home MP3 · volume 90%")
@@ -236,7 +236,7 @@ func TestAllScreensFit(t *testing.T) {
 	for _, size := range [][2]int{{40, 12}, {80, 24}, {110, 24}, {200, 60}} {
 		s := start(t, size[0], size[1], o)
 		s.sees("Early")
-		for _, k := range []string{"2", "3", "esc", "4", "1", "?", "esc", "s", "a", "esc", "esc"} {
+		for _, k := range []string{"3", "4", "esc", "5", "2", "?", "esc", "s", "a", "esc", "esc"} {
 			s.press(k)
 			s.until(fmt.Sprintf("wrong size after %q", k), func(f string) bool { return lipgloss.Height(f) == size[1] && lipgloss.Width(f) == size[0] })
 		}
@@ -257,7 +257,7 @@ func TestUpNextAndAlbums(t *testing.T) {
 	}
 	s.press("early", "enter", "enter")
 	s.sees("Playing · 1 of 5 · Home MP3")
-	s.press("4")
+	s.press("5")
 	s.sees("Up next  Rain Again", "Then     Other", "5 tracks, 5:00, 2 up next")
 	s.press("n")
 	s.sees("2 of 5 · Disk WAV", "Up next  Two")
@@ -268,21 +268,21 @@ func TestLeavingTheSearchField(t *testing.T) {
 	o, _ := twoLibraries(t, time.Minute)
 	s := start(t, 130, 30, o)
 	s.sees("3 albums")
-	s.press("2", "3")
+	s.press("3", "4")
 	s.sees("Type to search", "tab to the results")
 	s.press("4") // text, not a screen
 	s.sees("Search: 4")
 	s.press("backspace", "esc") // nothing found: back to where it was opened
 	s.sees("Artists · 2 artists")
-	s.press("3", "rain")
+	s.press("4", "rain")
 	s.sees("2 results")
 	s.press("tab")
 	s.loses("tab to the results")
 	s.press("tab")
 	s.sees("tab to the results")
-	s.press("esc", "1")
+	s.press("esc", "2")
 	s.sees("3 albums")
-	s.press("3", "esc")
+	s.press("4", "esc")
 	s.sees("3 albums")
 }
 
@@ -328,7 +328,7 @@ func TestServerGoneInTheMiddle(t *testing.T) {
 	o, srv := twoLibraries(t, time.Minute)
 	s := start(t, 130, 30, o)
 	s.sees("3 albums")
-	srv.CutNext()
+	srv.Cut()
 	s.press("/", "early", "enter", "enter")
 	s.sees("Playing · 1 of 3")
 	s.sees(`Stopped at "Rain Song": Home can't be reached`, "go on with Rain Song at 0:0")
@@ -376,7 +376,7 @@ func TestSearchForInitials(t *testing.T) {
 	s := start(t, 118, 30, app.Options{ConfigPath: filepath.Join(t.TempDir(), "c.yaml")})
 	signIn(s, srv.URL)
 	s.sees("61 albums")
-	s.press("3")
+	s.press("4")
 	for _, q := range []string{"R.E.M.", "rem"} {
 		s.press(q)
 		s.until("R.E.M. isn't first for "+q, func(f string) bool {

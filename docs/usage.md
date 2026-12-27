@@ -7,6 +7,21 @@ nav_order: 2
 
 `?` shows the keys in the app.
 
+## Home
+
+What you see at the start:
+
+- **Continue:** where the music stopped, also after a new start. Enter goes on
+  at the same place in the track.
+- **Rediscover:** in turn an album you played a lot, but not in the last 90 days,
+  and one you have had for a while and never played. The choice changes every
+  day. It needs a server that counts plays; albums that are only in a folder
+  aren't in it, and neither are singles with fewer than four tracks.
+- **Recently changed:** albums that were added or whose files changed, see
+  [below](#albums-artists-and-tracks).
+
+Enter plays an album, `→` opens it, and `/` searches everything.
+
 ## Playing
 
 | Key | |
@@ -15,6 +30,7 @@ nav_order: 2
 | `n` `p` | next, previous; `p` goes to the start of the track first |
 | `[` `]` | 10 seconds back, forward |
 | `-` `+` | quieter, louder |
+| `L` | repeat the whole queue, then only the track, then nothing |
 
 These work on every screen, except while you type.
 
@@ -26,6 +42,7 @@ These work on every screen, except while you type.
 | `a` | add to the end of Up next |
 | `A` | add to the start of Up next |
 | `→` `←` or Tab | to the tracks and back |
+| `S` | shuffle the album, or everything by the artist |
 | `c` | another copy of the album |
 | `o` | order of the albums |
 | `/` | filter; Esc clears it |
@@ -51,7 +68,7 @@ are elsewhere, or in both places, have a name beside them.
 | Esc | to the results, then to the screen you came from |
 
 Numbers are part of the text while you are in the field. After Tab or Esc, `1` to
-`4` change the screen.
+`5` change the screen.
 
 ## Queue
 
@@ -66,16 +83,17 @@ after the album's first track.
 | --- | --- |
 | Enter | play from here |
 | `J` `K` | move down, up |
+| `S` | shuffle the rest; Up next stays as it is |
 | `x` | remove |
 | `X` | remove everything, which stops the music |
 
-The queue is kept when you quit. idelia never starts playing by itself.
+The queue and your place in it are kept when you quit. idelia never starts playing by itself.
 
 ## Everywhere
 
 | Key | |
 | --- | --- |
-| `1` `2` `3` `4` | albums, artists, search, queue |
+| `1` `2` `3` `4` `5` | home, albums, artists, search, queue |
 | `↑` `↓` `PgUp` `PgDn` `g` `G` | move in a list |
 | `v` | show the next library, or all |
 | `s` | settings; add and remove libraries |
@@ -96,5 +114,5 @@ The queue is kept when you quit. idelia never starts playing by itself.
 | Where | What |
 | --- | --- |
 | `~/.config/idelia/config.yaml` | settings; gives access to your music |
-| `~/.local/state/idelia/` | the queue, plays not yet counted, weekly track lists |
+| `~/.local/state/idelia/` | the queue and your place in it, plays not yet counted, weekly track lists |
 | `~/.cache/idelia/` | what was read from folders; can be deleted |

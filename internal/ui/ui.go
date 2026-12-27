@@ -37,6 +37,8 @@ const (
 	noticeTime = 8 * time.Second
 	// keepAfter is how long after a change the queue is saved.
 	keepAfter = time.Second
+	// keepEvery is how often it is saved while a track plays.
+	keepEvery = 30 * time.Second
 
 	seekStep   = 10 * time.Second
 	volumeStep = 5
@@ -55,6 +57,8 @@ type Player interface {
 	Previous()
 	Seek(by time.Duration)
 	ChangeVolume(by int)
+	Shuffle()
+	ChangeRepeat() player.Repeat
 	State() player.State
 	Queue() []music.Track
 	Changed() <-chan struct{}
@@ -128,7 +132,11 @@ const (
 	playIt use = iota
 	addLast
 	addNext
+	shuffleIt
 )
+
+// plays reports whether it starts music.
+func (u use) plays() bool { return u == playIt || u == shuffleIt }
 
 // App is the program's model.
 type App struct {
@@ -156,13 +164,17 @@ type App struct {
 	query       textinput.Model
 	typing      bool // the filter or, on the search screen, the query has focus
 	search      search
-	edit        int // the player's last
-	wish        int // changes with each thing the user wants to hear
+	edit        int           // the player's last
+	keptAt      time.Duration // in keepEvery
+	wish        int           // changes with each thing the user wants to hear
 
 	queueParts   [2]int // from where to where the queue was added by hand
 	usualInQueue string
 
+	picks      picks
+	homeLate   bool // Home has waited long enough
 	pane       pane
+	homeList   treelist.Model
 	artistList treelist.Model
 	foundList  treelist.Model
 	queueList  treelist.Model
@@ -197,7 +209,8 @@ func New(o Options) (*App, error) {
 	}
 	a.albumList, a.trackList = treelist.New(a.albumRow), treelist.New(a.trackRow)
 	a.artistList, a.foundList, a.queueList = treelist.New(a.artistRow), treelist.New(a.foundRow), treelist.New(a.queueRow)
-	for _, l := range []*treelist.Model{&a.albumList, &a.trackList, &a.artistList, &a.foundList, &a.queueList} {
+	a.homeList = treelist.New(a.homeRow)
+	for _, l := range []*treelist.Model{&a.albumList, &a.trackList, &a.artistList, &a.foundList, &a.queueList, &a.homeList} {
 		l.Flat = true
 	}
 	a.edit = o.Player.State().Edit
@@ -236,6 +249,9 @@ func (a *App) reload() tea.Cmd {
 	for _, sh := range a.shelves {
 		cmds = append(cmds, a.load(sh))
 	}
+	a.homeLate = false
+	gen := a.gen
+	cmds = append(cmds, tea.Tick(homeWait, func(time.Time) tea.Msg { return homeMsg{gen} }))
 	a.arrange()
 	return tea.Batch(append(cmds, a.moved())...)
 }
@@ -321,7 +337,20 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.gotFound(msg)
 	case trackAlbumMsg:
 		if msg.seq == a.wish {
-			return a, a.play(msg.tracks, msg.at)
+			cmd := tea.Cmd(nil)
+			if len(msg.tracks) > 0 || msg.err == nil {
+				cmd = a.play(msg.tracks, msg.at)
+			}
+			if msg.err != nil {
+				cmd = tea.Batch(cmd, a.say("Not everything can be read: "+msg.err.Error(), true))
+			}
+			return a, cmd
+		}
+	case homeMsg:
+		if msg.gen == a.gen {
+			a.homeLate = true
+			a.pick()
+			a.showHome()
 		}
 	case playerMsg:
 		cmds := []tea.Cmd{a.waitPlayer()}
@@ -333,7 +362,12 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if s.Edit != a.edit {
 			a.edit = s.Edit
 			a.showQueue()
+			a.showHome()
 			cmds = append(cmds, tea.Tick(keepAfter, func(time.Time) tea.Msg { return keepMsg{s.Edit} }))
+		}
+		if at := s.Position / keepEvery; s.Playing && at != a.keptAt { // the place in the track
+			a.keptAt = at
+			cmds = append(cmds, func() tea.Msg { return keptMsg{a.o.Keep()} })
 		}
 		return a, tea.Batch(cmds...)
 	case keepMsg:
@@ -441,7 +475,7 @@ func (a *App) changeView(by int) tea.Cmd {
 	c.View = names[(at+by+len(names))%len(names)]
 	_, cmd := a.save(c)
 	a.o.Config = c // even if it won't be remembered
-	a.pane, a.artist = paneAlbums, music.Artist{}
+	a.pane, a.artist, a.picks = paneAlbums, music.Artist{}, picks{}
 	a.arrange()
 	if a.search.text != "" {
 		cmd = tea.Batch(cmd, a.find())
@@ -461,6 +495,8 @@ func (a *App) arrange() {
 		in[i] = place(librariesOf(al))
 	}
 	a.usual = usual(in)
+	a.pick()
+	a.showHome()
 	all := a.albums
 	if len(lists) < len(a.shelves) {
 		lists = nil
@@ -653,7 +689,7 @@ func (a *App) otherCopy() tea.Cmd {
 func (a *App) newWish() int {
 	a.wish++
 	for k, uses := range a.when {
-		if uses = slices.DeleteFunc(uses, func(u use) bool { return u == playIt }); len(uses) > 0 {
+		if uses = slices.DeleteFunc(uses, func(u use) bool { return u.plays() }); len(uses) > 0 {
 			a.when[k] = uses
 		} else {
 			delete(a.when, k)
@@ -675,8 +711,11 @@ func (a *App) play(ts []music.Track, i int) tea.Cmd {
 
 // use plays tracks, or adds them to the queue.
 func (a *App) use(ts []music.Track, what use) tea.Cmd {
-	if what == playIt {
+	switch what {
+	case playIt:
 		return a.play(ts, 0)
+	case shuffleIt:
+		return a.play(shuffled(ts), 0)
 	}
 	if len(ts) == 0 {
 		return a.say("That album has no tracks", true)
@@ -694,7 +733,7 @@ func (a *App) fetch(al music.Album, what use) tea.Cmd {
 	if l, ok := a.tracks[k]; ok {
 		return a.use(l.tracks, what)
 	}
-	if what == playIt {
+	if what.plays() {
 		a.newWish()
 	}
 	a.when[k] = append(a.when[k], what)
@@ -721,6 +760,9 @@ func (a *App) enter() tea.Cmd {
 	if !ok {
 		return nil
 	}
+	if h, ok := r.Data.(homeRow); ok && h.goOn {
+		return a.togglePause()
+	}
 	if a.tab == tabQueue {
 		a.newWish()
 		if err := a.player.Jump(a.queueList.Cursor()); err != nil {
@@ -728,7 +770,7 @@ func (a *App) enter() tea.Cmd {
 		}
 		return nil
 	}
-	switch x := r.Data.(type) {
+	switch x := a.under().(type) {
 	case music.Artist:
 		return a.openArtist(x.ID, "")
 	case music.Album:
@@ -744,11 +786,7 @@ func (a *App) right() tea.Cmd {
 	if a.onAlbums() {
 		return a.focusTracks()
 	}
-	r, ok := a.list().Current()
-	if !ok {
-		return nil
-	}
-	switch x := r.Data.(type) {
+	switch x := a.under().(type) {
 	case music.Artist:
 		return a.openArtist(x.ID, "")
 	case music.Album:
@@ -790,6 +828,12 @@ func (a *App) input() *textinput.Model {
 
 // type_ puts the focus into the field.
 func (a *App) type_() tea.Cmd {
+	if a.tab == tabHome { // it has no filter, and most often an album is wanted
+		a.query.SetValue("")
+		a.search = search{seq: a.search.seq + 1}
+		a.showFound()
+		return a.changeTab(tabSearch)
+	}
 	a.typing, a.pane = true, paneAlbums
 	return a.input().Focus()
 }
@@ -868,7 +912,9 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 	case "+", "=":
 		a.player.ChangeVolume(volumeStep)
 		return nil
-	case "1", "2", "3", "4":
+	case "L":
+		return a.repeat()
+	case "1", "2", "3", "4", "5":
 		return a.changeTab(tab(k[0] - '1'))
 	}
 	if a.help {
@@ -922,6 +968,16 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 	return a.moved()
 }
 
+func (a *App) togglePause() tea.Cmd {
+	if !a.player.State().Playing {
+		a.newWish()
+	}
+	if err := a.player.TogglePause(); err != nil {
+		return a.say(err.Error(), true)
+	}
+	return nil
+}
+
 // actions returns the keys shown at the bottom, the most useful ones first.
 func (a *App) actions() []actionbar.Action {
 	act := func(k, label string, run func() tea.Cmd) actionbar.Action {
@@ -938,15 +994,7 @@ func (a *App) actions() []actionbar.Action {
 		if s.Paused || !s.Playing {
 			label = "play"
 		}
-		acts = append(acts, act(" ", label, func() tea.Cmd {
-			if !s.Playing {
-				a.newWish()
-			}
-			if err := a.player.TogglePause(); err != nil {
-				return a.say(err.Error(), true)
-			}
-			return nil
-		}))
+		acts = append(acts, act(" ", label, a.togglePause))
 		if s.Playing {
 			acts = append(acts, act("n", "next", do(a.player.Next)), act("p", "previous", do(a.player.Previous)))
 		}
@@ -963,12 +1011,12 @@ func (a *App) actions() []actionbar.Action {
 	if a.tab == tabQueue {
 		run := func(k string) func() tea.Cmd { return func() tea.Cmd { _, cmd := a.queueKey(k); return cmd } }
 		if a.queueList.Len() > 0 {
-			acts = append(acts, act("x", "remove", run("x")), act("K", "up", run("K")), act("J", "down", run("J")), act("X", "clear", run("X")))
+			acts = append(acts, act("x", "remove", run("x")), act("K", "up", run("K")), act("J", "down", run("J")), act("S", "shuffle the rest", a.shuffle), act("X", "clear", run("X")))
 		}
 	} else {
-		acts = append(acts, act("a", "add to queue", func() tea.Cmd { return a.add(false) }), act("A", "play next", func() tea.Cmd { return a.add(true) }))
+		acts = append(acts, act("a", "add to queue", func() tea.Cmd { return a.add(false) }), act("A", "play next", func() tea.Cmd { return a.add(true) }), act("S", "shuffle", a.shuffle))
 		label := "filter"
-		if a.tab == tabSearch {
+		if a.tab == tabSearch || a.tab == tabHome {
 			label = "search"
 		}
 		acts = append(acts, act("/", label, a.type_))
@@ -1051,6 +1099,8 @@ func (a *App) View() string {
 		middle = a.helpView(a.w, h)
 	case a.settings != nil:
 		middle = a.settingsView(a.w, h)
+	case a.tab == tabHome:
+		middle = a.homeView(a.w, h)
 	case a.tab == tabArtists && a.artist.ID == "":
 		middle = a.artistsView(a.w, h)
 	case a.tab == tabSearch:
@@ -1238,7 +1288,7 @@ func (a *App) nowView() string {
 		hint := "Press Enter on an album or a track."
 		if s.Count > 0 {
 			hint = "Press space to play the queue: " + plural(s.Count, "track") + "."
-			if s.Position > 0 {
+			if s.Position >= time.Second {
 				hint = fmt.Sprintf("Press space to go on with %s at %s.", s.Track.Title, clock(s.Position))
 			}
 		}
@@ -1255,6 +1305,7 @@ func (a *App) nowView() string {
 	if s.Volume != player.MaxVolume {
 		o.Counter += fmt.Sprintf(" · volume %d%%", s.Volume)
 	}
+	o.Counter += repeatName(s.Repeat)
 	by := s.Track.Artist + " · " + s.Track.Album
 	title := ansi.Truncate(s.Track.Title, max(iw-2, 0), "…")
 	line := " " + a.fg(a.theme.Fg).Bold(true).Render(title)

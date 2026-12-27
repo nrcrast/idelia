@@ -116,6 +116,7 @@ func (a *App) removeLibrary(sh *shelf) tea.Cmd {
 	a.shelves = slices.DeleteFunc(a.shelves, func(x *shelf) bool { return x == sh })
 	a.settings.row = min(a.settings.row, len(a.shelves)+1)
 	a.forgetTracks()
+	a.picks = picks{}
 	a.arrange()
 	if len(a.shelves) == 0 {
 		a.settings = nil

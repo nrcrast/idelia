@@ -1,0 +1,19 @@
+# Tasks
+
+## 1. Home and shuffle
+
+- [x] 1.1 Play counts, choosing albums to rediscover. Verify: tests without network for each rule.
+- [x] 1.2 Home screen, and going on in the middle of a track after a new start. Verify: end-to-end test, also with a silent server.
+- [x] 1.3 Shuffle and repeat. Verify: player tests with the real mpv.
+- [ ] 1.4 The user tries it. Verify: the user says what to change before the playlists.
+
+## 2. Playlists
+
+- [ ] 2.1 Read, change and delete playlists, also in the fake server. Verify: client tests, including a read-only one.
+- [ ] 2.2 Playlist screen. Verify: end-to-end test; one with 10,000 tracks opens quickly and is shuffled as a whole.
+- [ ] 2.3 The user tries it.
+
+## 3. Action menu
+
+- [ ] 3.1 Menu for albums, artists, tracks, queue and playlists. Verify: end-to-end test that it has every key of the help that applies.
+- [ ] 3.2 The user tries it.

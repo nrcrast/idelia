@@ -313,6 +313,8 @@ type (
 		SongCount int    `json:"songCount"`
 		Duration  int    `json:"duration"`
 		Created   string `json:"created"`
+		PlayCount int    `json:"playCount"`
+		Played    string `json:"played"`
 	}
 	songJSON struct {
 		ID       string `json:"id"`
@@ -332,8 +334,9 @@ func albums(js []albumJSON) []music.Album {
 	out := make([]music.Album, len(js))
 	for i, a := range js {
 		added, _ := time.Parse(time.RFC3339, a.Created) // zero if it isn't there
+		played, _ := time.Parse(time.RFC3339, a.Played)
 		out[i] = music.Album{ID: a.ID, Title: music.Printable(a.Name), Artist: music.Printable(a.Artist),
-			Year: a.Year, Tracks: a.SongCount, Length: time.Duration(a.Duration) * time.Second, Added: added}
+			Year: a.Year, Tracks: a.SongCount, Length: time.Duration(a.Duration) * time.Second, Added: added, Plays: a.PlayCount, Played: played}
 	}
 	return out
 }

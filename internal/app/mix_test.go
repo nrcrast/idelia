@@ -61,6 +61,8 @@ func TestFolderOnly(t *testing.T) {
 		s.press("backspace")
 	}
 	s.press("enter")
+	s.sees("─ Home ", "added today") // a folder has dates, but no plays
+	s.press("2")
 	s.sees("Homemade", "● Records", "Uno")
 	s.press("enter")
 	s.sees("Playing", "1 of 2 · Records WAV", "▸    1  Uno")

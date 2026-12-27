@@ -9,6 +9,7 @@ package player
 import (
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"os/exec"
 	"slices"
 	"strings"
@@ -39,6 +40,15 @@ var ErrNoMPV = errors.New("idelia needs mpv to play music: install it with your 
 
 // MaxVolume is the loudest volume, at which the music is unchanged.
 const MaxVolume = 100
+
+// Repeat says what plays after the last track, or after every one.
+type Repeat int
+
+const (
+	RepeatOff Repeat = iota
+	RepeatAll        // the queue starts again
+	RepeatOne        // the track plays again, until the user goes on
+)
 
 // Options configures a Player.
 type Options struct {
@@ -71,6 +81,8 @@ type State struct {
 	Position time.Duration
 	Length   time.Duration
 	Volume   int
+	Repeat   Repeat
+	Over     bool // the queue was played to its end
 	// Notice is the last problem, for the user. NoticeID changes with each.
 	Notice   string
 	NoticeID int
@@ -84,6 +96,13 @@ type Saved struct {
 	Index  int           `json:"index"`
 	Added  []int         `json:"added,omitempty"` // those added by hand
 	Volume int           `json:"volume"`
+	Repeat Repeat        `json:"repeat,omitempty"`
+	// Position is where the current track goes on, Counted whether it has
+	// been reported as played, and Over whether the queue was played to its
+	// end.
+	Position time.Duration `json:"position,omitempty"`
+	Counted  bool          `json:"counted,omitempty"`
+	Over     bool          `json:"over,omitempty"`
 }
 
 // item is a track in the queue. The same track can be there twice.
@@ -147,6 +166,11 @@ func New(o Options, from Saved) *Player {
 	}
 	if from.Index >= 0 && from.Index < len(p.queue) {
 		p.cur = p.queue[from.Index]
+		p.state.Position = max(from.Position, 0)
+		p.meter.counted, p.over = from.Counted, from.Over
+	}
+	if from.Repeat == RepeatAll || from.Repeat == RepeatOne {
+		p.state.Repeat = from.Repeat
 	}
 	p.state.Volume = min(max(from.Volume, 0), MaxVolume)
 	go p.report()
@@ -198,6 +222,7 @@ func (p *Player) State() State {
 	s := p.state
 	s.Index, s.Count = max(p.index(p.cur), 0), len(p.queue)
 	s.NextFrom, s.NextTo = p.waiting()
+	s.Over = p.over && !s.Playing
 	if p.cur != nil {
 		s.Track = p.cur.Track
 	}
@@ -223,7 +248,8 @@ func (p *Player) tracks() []music.Track {
 func (p *Player) Saved() Saved {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	s := Saved{Queue: p.tracks(), Index: max(p.index(p.cur), 0), Volume: p.state.Volume}
+	s := Saved{Queue: p.tracks(), Index: max(p.index(p.cur), 0), Volume: p.state.Volume, Repeat: p.state.Repeat,
+		Position: p.state.Position, Counted: p.meter.counted, Over: p.over && !p.state.Playing}
 	for i, it := range p.queue {
 		if it.mine {
 			s.Added = append(s.Added, i)
@@ -416,25 +442,54 @@ func (p *Player) Clear() {
 	})
 }
 
+// Shuffle mixes the rest of the queue. What was added by hand stays as it is.
+func (p *Player) Shuffle() {
+	p.edit(func() {
+		_, to := p.waiting()
+		rest := p.queue[to:]
+		rand.Shuffle(len(rest), func(i, j int) { rest[i], rest[j] = rest[j], rest[i] })
+	})
+}
+
+// ChangeRepeat goes to the next way to repeat, and returns it.
+func (p *Player) ChangeRepeat() Repeat {
+	p.edit(func() { p.state.Repeat = (p.state.Repeat + 1) % 3 })
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.state.Repeat
+}
+
 // edit changes the queue, and tells mpv if another track is next now.
 func (p *Player) edit(change func()) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	next, gen := p.after(p.cur), p.gen
+	next, gen := p.next(), p.gen
 	change()
 	p.state.Edit++
-	if p.state.Playing && gen == p.gen && p.begun && p.after(p.cur) != next {
+	if p.state.Playing && gen == p.gen && p.begun && p.next() != next {
 		p.prepare()
 	}
 	p.notify()
 }
 
-// after returns the item that follows it in the queue, or nil.
+// after returns the item that follows it in the queue, or nil. When all is
+// repeated, the first follows the last.
 func (p *Player) after(it *item) *item {
-	if i := p.index(it); i >= 0 && i+1 < len(p.queue) {
+	switch i := p.index(it); {
+	case i >= 0 && i+1 < len(p.queue):
 		return p.queue[i+1]
+	case i >= 0 && p.state.Repeat == RepeatAll:
+		return p.queue[0]
 	}
 	return nil
+}
+
+// next returns the item that plays when the current one has ended, or nil.
+func (p *Player) next() *item {
+	if p.state.Repeat == RepeatOne && p.index(p.cur) >= 0 {
+		return p.cur
+	}
+	return p.after(p.cur)
 }
 
 // forget makes everything mpv was told so far, and everything asked for it,
@@ -543,7 +598,8 @@ func (p *Player) started(entry int64) {
 		p.forward()
 		return
 	}
-	if it != p.cur {
+	if it != p.cur || p.begun { // begun: it plays again
+		p.wrapped(it)
 		p.show(it, 0)
 	}
 	p.begun = true
@@ -551,11 +607,24 @@ func (p *Player) started(entry int64) {
 }
 
 // forward plays the track after the current one, or ends.
-func (p *Player) forward() {
-	if next := p.after(p.cur); next != nil {
-		p.load(p.index(next), 0)
-	} else {
+func (p *Player) forward() { p.goTo(p.after(p.cur)) }
+
+func (p *Player) goTo(next *item) {
+	if next == nil {
 		p.end()
+		return
+	}
+	p.wrapped(next)
+	p.load(p.index(next), 0)
+}
+
+// wrapped is called before next plays. If the queue starts again with it,
+// nothing in it is still to come from the user.
+func (p *Player) wrapped(next *item) {
+	if next == p.queue[0] && p.cur == p.queue[len(p.queue)-1] && p.state.Repeat == RepeatAll {
+		for _, it := range p.queue {
+			it.mine = false
+		}
 	}
 }
 
@@ -566,7 +635,7 @@ func (p *Player) forward() {
 func (p *Player) prepare() {
 	p.mpv.send(nil, "playlist-clear")
 	p.prep++
-	prep, next := p.prep, p.after(p.cur)
+	prep, next := p.prep, p.next()
 	if next == nil {
 		return
 	}
@@ -725,6 +794,7 @@ func (p *Player) TogglePause() error {
 		return nil
 	}
 	p.state.Paused = !p.state.Paused
+	p.state.Edit++ // the position is worth keeping now
 	p.mpv.send(nil, "set_property", "pause", p.state.Paused)
 	p.notify()
 	return nil
@@ -874,7 +944,7 @@ func (p *Player) property(msg message) bool {
 		if !p.ending || msg.Data.Bool == nil || !*msg.Data.Bool {
 			return false
 		}
-		p.forward() // there is another if it was added at the last moment
+		p.goTo(p.next()) // there is one if it was added at the last moment
 	case "pause":
 		if msg.Data.Bool == nil || p.state.Paused == *msg.Data.Bool {
 			return false

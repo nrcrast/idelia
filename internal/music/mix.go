@@ -59,6 +59,7 @@ func Merge(lists ...List) []Album {
 				out[i].Copies = append(out[i].Copies, c)
 				out[i].Added = later(out[i].Added, a.Added)
 				out[i].Changed = later(out[i].Changed, a.Changed)
+				out[i].Plays, out[i].Played = max(out[i].Plays, a.Plays), later(out[i].Played, a.Played)
 				continue
 			}
 			at[k] = len(out)

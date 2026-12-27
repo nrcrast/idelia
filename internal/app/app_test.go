@@ -23,6 +23,7 @@ type screen struct {
 	t    *testing.T
 	prog *tea.Program
 	w, h int
+	quit func() // like the q key; the cleanup does it if the test doesn't
 
 	mu    sync.Mutex
 	frame string
@@ -50,7 +51,17 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
+// start runs the program and goes to the albums, once there is a library.
 func start(t *testing.T, w, h int, o app.Options) *screen {
+	t.Helper()
+	s := startHome(t, w, h, o)
+	if _, err := os.Stat(o.ConfigPath); err == nil {
+		s.press("2")
+	}
+	return s
+}
+
+func startHome(t *testing.T, w, h int, o app.Options) *screen {
 	t.Helper()
 	o.Static, o.MPVArgs = true, []string{"--ao=null"}
 	if o.CacheDir == "" {
@@ -68,10 +79,13 @@ func start(t *testing.T, w, h int, o app.Options) *screen {
 	done := make(chan struct{})
 	go func() { _, _ = s.prog.Run(); close(done) }()
 	s.prog.Send(tea.WindowSizeMsg{Width: w, Height: h})
-	t.Cleanup(func() {
+	s.quit = sync.OnceFunc(func() {
 		s.prog.Quit()
 		<-done
 		end()
+	})
+	t.Cleanup(func() {
+		s.quit()
 		if s.bad != "" {
 			t.Errorf("larger than %dx%d:\n%s", w, h, s.bad)
 		}
@@ -138,6 +152,8 @@ func signIn(s *screen, address string) {
 	s.t.Helper()
 	s.sees("Where is your music?")
 	s.press("enter", address, "enter", subsonictest.User, "enter", subsonictest.Password, "enter")
+	s.sees("─ Home ")
+	s.press("2")
 }
 
 func TestFromFirstStartToMusic(t *testing.T) {
@@ -156,6 +172,8 @@ func TestFromFirstStartToMusic(t *testing.T) {
 		t.Error("saved before the sign-in worked")
 	}
 	s.press(subsonictest.Password, "enter")
+	s.sees("─ Home ", "nothing to suggest yet")
+	s.press("2")
 	s.sees("● Navidrome", "The Examples", "Élan", "2 albums", "Nothing playing")
 	b, err := os.ReadFile(path)
 	if err != nil || strings.Contains(string(b), subsonictest.Password) {
