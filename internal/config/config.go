@@ -41,6 +41,9 @@ type Config struct {
 	// Order is how albums are listed: "artist" (the default), "title",
 	// "year", "added" or "changed".
 	Order string `yaml:"order,omitempty"`
+	// ShuffleShortest is how many seconds a track has at least to be played
+	// when everything is shuffled; 0 for any. Default 60.
+	ShuffleShortest *int `yaml:"shuffle_shortest,omitempty"`
 	// View is the name of the library shown; empty for all of them.
 	View      string    `yaml:"view,omitempty"`
 	Libraries []Library `yaml:"libraries"`

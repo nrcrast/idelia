@@ -8,7 +8,7 @@ The user SHALL be able to play an album, or everything by an artist, in random o
 - **THEN** the tracks of all three play in random order, each once
 
 ### Requirement: Shuffle everything
-The user SHALL be able to shuffle all music of the libraries shown. It SHALL go on without end, adding tracks before the queue runs out, also after a new start. No track SHALL come twice until all have been played or a new shuffle starts. An album that is in several libraries SHALL count once, and its preferred copy SHALL play.
+The user SHALL be able to shuffle all music of the libraries shown. It SHALL go on without end, adding tracks before the queue runs out, also after a new start. No track SHALL come twice until all have been played or a new shuffle starts. An album that is in several libraries SHALL count once, and its preferred copy SHALL play. Tracks shorter than a minute SHALL be left out; the user SHALL be able to change that length in the settings, or to turn it off.
 
 #### Scenario: Near the end of the queue
 - **WHEN** everything is shuffled and few tracks are left in the queue

@@ -195,3 +195,32 @@ func TestShuffleEverything(t *testing.T) {
 		t.Error("still shuffling")
 	}
 }
+
+func TestShuffleLeavesOutShortTracks(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	o := app.Options{ConfigPath: filepath.Join(t.TempDir(), "c.yaml")}
+	short := folder(t, 40*time.Second, subsonictest.Album{Title: "Skits", Artist: "S", Tracks: []string{"Skit"}})
+	long := folder(t, time.Minute, subsonictest.Album{Title: "Songs", Artist: "L", Tracks: []string{"Song", "Other"}})
+	if err := config.Save(o.ConfigPath, config.Config{Libraries: []config.Library{
+		{Name: "Short", Type: config.TypeFolder, Path: short}, {Name: "Long", Type: config.TypeFolder, Path: long}}}); err != nil {
+		t.Fatal(err)
+	}
+	s := startHome(t, 118, 30, o)
+	s.sees("Skits", "Songs")
+	s.press("S")
+	s.sees("Playing · shuffling Short + Long")
+	s.press("5")
+	s.sees("2 tracks, 2:00")
+
+	s.press("s", "down")
+	s.sees("Leave out tracks under a minute")
+	s.press("left")
+	s.sees("Leave out tracks under 30 seconds")
+	saved(t, o.ConfigPath, func(c config.Config) bool { return c.ShuffleShortest != nil && *c.ShuffleShortest == 30 })
+	s.press("left")
+	s.sees("Play all tracks")
+	saved(t, o.ConfigPath, func(c config.Config) bool { return c.ShuffleShortest != nil && *c.ShuffleShortest == 0 })
+	s.press("esc", "1", "S", "5")
+	s.sees("3 tracks, 2:40")
+}

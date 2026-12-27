@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"slices"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -23,14 +24,58 @@ var preferences = []struct {
 	{music.PreferServer, "Server first", "The server's copy, whatever its quality."},
 }
 
-// settings is the settings screen. Its rows are the preference, the
-// libraries, and adding a library.
+// shortest are the choices for tracks to leave out when everything is
+// shuffled.
+var shortest = []struct {
+	seconds int
+	name    string
+}{{0, "Play all tracks"}, {30, "Leave out tracks under 30 seconds"}, {60, "Leave out tracks under a minute"}, {120, "Leave out tracks under 2 minutes"}}
+
+// The rows of the settings screen. Adding a library comes after the last one.
+const (
+	rowPrefer = iota
+	rowShortest
+	rowLibraries
+)
+
+// settings is the settings screen.
 type settings struct {
 	row    int
 	remove string // the library to remove when x is pressed again
 }
 
 func (a *App) prefer() music.Prefer { return music.Prefer(a.o.Config.PreferCopy).Valid() }
+
+// shortest is how long a track has to be when everything is shuffled.
+func (a *App) shortest() time.Duration {
+	if s := a.o.Config.ShuffleShortest; s != nil {
+		return time.Duration(max(*s, 0)) * time.Second
+	}
+	return time.Minute
+}
+
+func (a *App) changeShortest(by int) tea.Cmd {
+	// A value from the file that isn't a choice counts as the next one.
+	i := slices.IndexFunc(shortest, func(x struct {
+		seconds int
+		name    string
+	}) bool {
+		return time.Duration(x.seconds)*time.Second >= a.shortest()
+	})
+	c := a.o.Config
+	c.ShuffleShortest = &shortest[(max(i, 0)+by)%len(shortest)].seconds
+	_, cmd := a.save(c)
+	return cmd
+}
+
+func (a *App) shortestName() string {
+	for _, x := range shortest {
+		if time.Duration(x.seconds)*time.Second == a.shortest() {
+			return x.name
+		}
+	}
+	return "Leave out tracks under " + clock(a.shortest())
+}
 
 // save keeps a changed config, or says why it can't.
 func (a *App) save(c config.Config) (bool, tea.Cmd) {
@@ -43,7 +88,7 @@ func (a *App) save(c config.Config) (bool, tea.Cmd) {
 
 func (a *App) settingsKey(k string) tea.Cmd {
 	s := a.settings
-	last := len(a.shelves) + 1
+	last := len(a.shelves) + rowLibraries
 	remove := s.remove
 	s.remove = ""
 	switch k {
@@ -55,22 +100,28 @@ func (a *App) settingsKey(k string) tea.Cmd {
 		s.row = min(s.row+1, last)
 	case "enter", "left", "right", " ":
 		switch {
-		case s.row == 0:
+		case s.row == rowPrefer:
 			by := 1
 			if k == "left" {
 				by = len(preferences) - 1
 			}
 			return a.changePreference(by)
+		case s.row == rowShortest:
+			by := 1
+			if k == "left" {
+				by = len(shortest) - 1
+			}
+			return a.changeShortest(by)
 		case s.row == last && k == "enter":
 			a.addLibrary()
 		}
 	case "a":
 		a.addLibrary()
 	case "x", "delete":
-		if s.row == 0 || s.row == last {
+		if s.row < rowLibraries || s.row == last {
 			return nil
 		}
-		sh := a.shelves[s.row-1]
+		sh := a.shelves[s.row-rowLibraries]
 		if remove != sh.name() {
 			s.remove = sh.name()
 			return nil
@@ -114,7 +165,7 @@ func (a *App) removeLibrary(sh *shelf) tea.Cmd {
 		f.Forget()
 	}
 	a.shelves = slices.DeleteFunc(a.shelves, func(x *shelf) bool { return x == sh })
-	a.settings.row = min(a.settings.row, len(a.shelves)+1)
+	a.settings.row = min(a.settings.row, len(a.shelves)+rowLibraries)
 	a.forgetTracks()
 	a.picks = picks{}
 	a.arrange()
@@ -142,8 +193,12 @@ func (a *App) settingsView(w, h int) string {
 			name, note = p.name, p.note
 		}
 	}
-	lines := []string{muted("When several libraries have an album, play:"), line(0, "‹ "+name+" ›"), muted(note), "", muted("Libraries")}
+	lines := []string{muted("When several libraries have an album, play:"), line(rowPrefer, "‹ "+name+" ›"), muted(note), "",
+		muted("When everything is shuffled:"), line(rowShortest, "‹ "+a.shortestName()+" ›"), "", muted("Libraries")}
 	selected := 1
+	if s.row == rowShortest {
+		selected = 5
+	}
 	for i, sh := range a.shelves {
 		text := col(sh.name(), 20) + "  "
 		switch {
@@ -156,17 +211,17 @@ func (a *App) settingsView(w, h int) string {
 		default:
 			text += plural(len(sh.albums), "album")
 		}
-		if s.row == i+1 {
+		if s.row == i+rowLibraries {
 			selected = len(lines)
 		}
-		lines = append(lines, line(i+1, text))
+		lines = append(lines, line(i+rowLibraries, text))
 	}
-	if s.row == len(a.shelves)+1 {
+	if s.row == len(a.shelves)+rowLibraries {
 		selected = len(lines)
 	}
-	lines = append(lines, line(len(a.shelves)+1, "+ Add a library"))
+	lines = append(lines, line(len(a.shelves)+rowLibraries, "+ Add a library"))
 	from := max(selected-ih+1, 0)
 	lines = lines[from:min(from+ih, len(lines))]
-	return panel.Render(a.theme, panel.Opts{Title: "Settings", Counter: fmt.Sprintf("%d of %d", s.row+1, len(a.shelves)+2), Focused: true, Width: w, Height: h},
+	return panel.Render(a.theme, panel.Opts{Title: "Settings", Counter: fmt.Sprintf("%d of %d", s.row+1, len(a.shelves)+rowLibraries+1), Focused: true, Width: w, Height: h},
 		lipgloss.JoinVertical(lipgloss.Left, lines...))
 }

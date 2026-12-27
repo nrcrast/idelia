@@ -81,7 +81,7 @@ func (a *App) draw(from []string, first bool, had []music.Track) tea.Cmd {
 			}
 		}
 	}
-	wish, libs, prefer := a.wish, a.libraries(), a.prefer()
+	wish, libs, prefer, least := a.wish, a.libraries(), a.prefer(), a.shortest()
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
@@ -123,7 +123,7 @@ func (a *App) draw(from []string, first bool, had []music.Track) tea.Cmd {
 				}
 				t := drawn[i][0]
 				drawn[i] = drawn[i][1:]
-				if !seen[t.Key()] {
+				if short := t.Length > 0 && t.Length < least; !short && !seen[t.Key()] {
 					seen[t.Key()] = true
 					m.tracks = append(m.tracks, better(ctx, t, copies, libs, prefer))
 				}
