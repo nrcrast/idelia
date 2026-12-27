@@ -172,7 +172,7 @@ type kept struct {
 	Data    suggest.Data
 }
 
-const keptVersion = 1
+const keptVersion = 2
 
 // data returns the answers of the last day, or asks again.
 func (o SuggestOptions) data(ctx context.Context, c config.Config, user string, again bool) (suggest.Data, error) {

@@ -22,12 +22,12 @@ func artists(xs []Suggestion) string { return names(xs, func(s Suggestion) strin
 func data() Data {
 	d := Data{
 		Lately: []Seed{
-			{Name: "L1", Plays: 100, Similar: [][]string{{"both", "famous", "rare", "owned", "known", "lonely"}}},
-			{Name: "L2", Plays: 50, Similar: [][]string{{"famous", "rare", "owned", "known"}, {"metal"}}},
+			{Name: "L1", Plays: 100, Weight: 100, Similar: [][]string{{"both", "famous", "rare", "owned", "known", "lonely"}}},
+			{Name: "L2", Plays: 50, Weight: 50, Similar: [][]string{{"famous", "rare", "owned", "known"}, {"metal"}}},
 		},
 		Past: []Seed{
-			{Name: "P1", Plays: 900, Similar: [][]string{{"old", "both", "metal"}}},
-			{Name: "P2", Plays: 400, Similar: [][]string{{"old"}}},
+			{Name: "P1", Plays: 900, Weight: 900, Similar: [][]string{{"old", "both", "metal"}}},
+			{Name: "P2", Plays: 400, Weight: 400, Similar: [][]string{{"old"}}},
 		},
 		Plays: map[string]int{"known": 6, "both": 5}, Owned: map[string]bool{"owned": true},
 		Liked: map[string]int{"id-l1": 100}, Titles: map[string]bool{titleKey("L1", "Have It"): true},
@@ -84,7 +84,7 @@ func TestWithoutGenres(t *testing.T) {
 }
 
 func TestReasonsAndLeads(t *testing.T) {
-	d := Data{Artists: map[string]Artist{}, Lately: []Seed{{Name: "Loud", Plays: 100, Similar: [][]string{{}}}, {Name: "Quiet", Plays: 4, Similar: [][]string{{}}}}}
+	d := Data{Artists: map[string]Artist{}, Lately: []Seed{{Name: "Loud", Plays: 100, Weight: 100, Similar: [][]string{{}}}, {Name: "Quiet", Plays: 4, Similar: [][]string{{}}}}}
 	for i := range 5 {
 		k := fmt.Sprint("x", i)
 		d.Artists[k] = Artist{Name: k}
@@ -151,5 +151,16 @@ func TestOldMusicAndSeasons(t *testing.T) {
 		if seasonal.MatchString(s) != want {
 			t.Errorf("season %q", s)
 		}
+	}
+}
+
+func TestRecentPlaysWeighMore(t *testing.T) {
+	names := map[string]string{"old": "old", "new": "new"}
+	got := most(map[string]int{"old": 30, "new": 20}, map[string]float64{"old": 5, "new": 18}, names)
+	if got[0].Name != "new" || got[0].Plays != 20 || got[0].Weight != 18 {
+		t.Errorf("%+v", got)
+	}
+	if got = most(map[string]int{"old": 30, "new": 20}, nil, names); got[0].Name != "old" || got[0].Weight != 30 {
+		t.Errorf("without weights: %+v", got)
 	}
 }

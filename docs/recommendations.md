@@ -64,7 +64,7 @@ about 20 similar ones each. An answer it doesn't have yet took half a second.
 There are two lists, because "lately" and "in the past" lead to different music:
 
 - **Lately:** the 40 artists played most in the last 90 days, from the plays
-  themselves.
+  themselves. A play counts half after 30 days, a quarter after 60.
 - **Past:** the 40 played most ever that aren't in the first list, and had less
   than a tenth of their plays in those 90 days.
 
@@ -80,6 +80,8 @@ Christmas albums. Genres and titles give those away.
 once a day: the difference between two days shows what was played when.
 
 ## Step 2: votes
+
+Why it is done this way: [Research behind it](#research-behind-it).
 
 Each artist votes for its similar artists, once for Navidrome's list and once
 for ListenBrainz's. Artists played more have stronger votes, and so does a place
@@ -283,6 +285,21 @@ A reason is the list of artists that voted, and how much they were played:
 
 "I know it" is for music heard elsewhere, such as on the radio or on records.
 
+### Idea: learn from reactions
+
+Not planned in detail yet. What happens to a suggestion says something about the
+artists that led to it:
+
+| Reaction | Could mean |
+| --- | --- |
+| wishlist, opened, preview heard to the end, album added | votes of the same artists count a little more |
+| `x`, preview skipped | they count a little less; a skip much less so than `x` |
+| nothing | nothing: it may not have been seen |
+
+Changes have to stay small and fade with time, or a few skips would narrow the
+list. `i` has to show them, and one key has to undo them all. It stays on the
+computer.
+
 ## When something is missing
 
 | Missing | What happens |
@@ -323,6 +340,62 @@ good, no screen will help.
 4. **Choosing albums** with the token, and facts from MusicBrainz.
 5. **The weekly playlist** on Home, perhaps with previews.
 6. **For people without ListenBrainz:** the daily totals.
+
+## Research behind it
+
+What each decision rests on. **Direct** means a study tested much the same
+thing; **related** means it supports the idea, but not our way of doing it.
+Mostly the abstracts were read, not the full papers. All of these studies had far
+more listeners than one idelia user, so they give reasons, not proof.
+
+| Decision | What was found | Support |
+| --- | --- | --- |
+| **Votes add up by place in a list:** 1 ÷ (1 + place ÷ 10) | The same form as *reciprocal rank fusion*. Merging search results with it did better than two other ways of merging, and nearly always than the best single list. Its constant is 60, ours is about 10; the choice "was not critical" ([Cormack et al., 2009][rrf]). | direct, but for searching text |
+| **"Lately" and "past" are two lists** | Taste has a slow part and a fast one; a model with both predicted the next track better ([Spotify, 2022][slow]). What people play departs from their usual taste with the situation and what came before ([Hansen, 2021][hansen]). | related |
+| **Recent plays count more** | Taking into account when songs were played, and that taste changes, gave better recommendations ([Sánchez-Moreno et al., 2020][time]). | related |
+| **"Famous – rare", and dividing by the number of listeners** | Recommenders favour mainstream music over niche music that may fit better. Working against it can also make results better ([Salganik et al., 2023][fair]). | related |
+| **At most two suggestions through the same artist; artists rest for four weeks** | Listening through recommendations goes with less variety, and people whose listening became more varied relied on them less ([Anderson et al., 2020][anderson]). In an experiment, personal podcast suggestions raised listening by 29% and lowered each person's variety by 12% ([Holtz et al., 2020][holtz]). | related |
+| **Every suggestion has a reason** | A survey of 55 papers counts explanations, variety and novelty among the six main challenges ([Deldjoo et al., 2021][survey]). | related |
+| **Similar artists come from what people play** | This is how streaming services usually do it; it fails for new artists nobody has played yet ([Deezer, 2021][cold]). idelia has the same gap. | direct |
+
+For ideas that aren't built:
+
+| Idea | What was found | Support |
+| --- | --- | --- |
+| **Learn from skips** | Adding skips to several recommenders made all of them better, on three sets of music data ([Seshadri et al., 2024][skips]). | direct |
+| **One skip isn't a verdict; suggest again after some weeks** | Interest in a new song rises with the first plays, peaks, then falls ([Deezer, 2022][exposure] and [2023][ex2vec]). | related |
+| **Some known songs in the weekly playlist** | Listening sessions are often a balance of known and new tracks ([Deezer, 2025][beyond]). | related |
+| **Sound as another vote** (AudioMuse-AI) | Artist similarity got better when connections between artists were combined with features of the music ([Korzeniowski et al., 2021][gnn]). | related |
+
+**Without research behind them,** chosen by trying them out on one library: the
+square root of the plays, two votes at least, 40 artists per list, the 30 days
+after which a play counts half, the numbers of listeners the steps aim at, and
+how long artists rest. A half-life of 14 days let a few days of listening decide
+the whole list; 30 days changed 3 of 10 suggestions compared with none.
+
+**Where idelia differs on purpose:** services mostly measure how much people
+listen. [Spotify says][spotify] that commercial considerations can influence its
+recommendations. idelia has nothing to sell, so it can aim at music worth
+finding.
+
+A [survey by Schedl et al.][schedl] is a good introduction to the whole field.
+
+[rrf]: https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf
+[slow]: https://research.atspotify.com/2022/02/modeling-users-according-to-their-slow-and-fast-moving-interests
+[hansen]: https://arxiv.org/abs/2109.06736
+[time]: https://arxiv.org/abs/2008.11432
+[fair]: https://arxiv.org/abs/2308.14601
+[anderson]: https://www.cs.utoronto.ca/~ashton/pubs/alg-effects-spotify-www2020.pdf
+[holtz]: https://arxiv.org/abs/2003.08203
+[survey]: https://arxiv.org/abs/2107.11803
+[cold]: https://arxiv.org/abs/2108.01053
+[skips]: https://arxiv.org/abs/2409.07367
+[exposure]: https://arxiv.org/abs/2210.16226
+[ex2vec]: https://arxiv.org/abs/2311.10635
+[beyond]: https://arxiv.org/abs/2507.17356
+[gnn]: https://arxiv.org/abs/2107.14541
+[spotify]: https://www.spotify.com/uk/safetyandprivacy/understanding-recommendations
+[schedl]: https://arxiv.org/abs/1710.03208
 
 ## Not known yet
 

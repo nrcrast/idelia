@@ -39,6 +39,8 @@ type Data struct {
 type Seed struct {
 	Name  string
 	Plays int
+	// Weight is Plays, with older plays counting less in Lately.
+	Weight float64
 	// Similar has a list from each service, best first.
 	Similar [][]string
 }
@@ -130,7 +132,7 @@ func (d Data) score(s Settings, may func(key string) bool) []Suggestion {
 			}
 			for _, list := range seed.Similar {
 				for place, k := range list {
-					v := math.Sqrt(float64(seed.Plays)) / (1 + float64(place)/10)
+					v := math.Sqrt(seed.Weight) / (1 + float64(place)/10)
 					sums[k] += v
 					top = max(top, sums[k])
 					if by[k] == nil {

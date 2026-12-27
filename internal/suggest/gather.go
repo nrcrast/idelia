@@ -16,6 +16,7 @@ import (
 const (
 	seeds      = 40 // artists of each list
 	latelyDays = 90
+	halfLife   = 30      // days after which a play in Lately counts half
 	perSeed    = 30      // similar artists from ListenBrainz
 	noise      = 1000    // listeners below which similarity says little
 	resting    = 1 / 10. // of the plays, at most, are recent for a past favourite
@@ -117,6 +118,7 @@ func (d *Data) taste(ctx context.Context, s Sources) (map[string]string, error) 
 		d.Plays[note(a.Name, a.ID)] += a.Count
 	}
 	lately, all := map[string]int{}, map[string]int{}
+	weight := map[string]float64{}
 	for _, l := range recent {
 		k := note(l.Artist, l.ArtistID)
 		all[k]++
@@ -125,9 +127,10 @@ func (d *Data) taste(ctx context.Context, s Sources) (map[string]string, error) 
 		}
 		if !seasonal.MatchString(l.Release) && !seasonal.MatchString(l.Track) {
 			lately[k]++
+			weight[k] += math.Exp2(-s.Now.Sub(l.At).Hours() / 24 / halfLife)
 		}
 	}
-	d.Lately = most(lately, names)
+	d.Lately = most(lately, weight, names)
 	now := map[string]bool{}
 	for _, x := range d.Lately {
 		now[music.Fold(x.Name)] = true
@@ -141,19 +144,24 @@ func (d *Data) taste(ctx context.Context, s Sources) (map[string]string, error) 
 			d.Liked[ids[k]] = n
 		}
 	}
-	d.Past = most(past, names)
+	d.Past = most(past, nil, names)
 	return ids, nil
 }
 
-// most returns the artists with the most plays.
-func most(plays map[string]int, names map[string]string) []Seed {
+// most returns the artists with the most weight, which is the number of plays
+// if weight is nil.
+func most(plays map[string]int, weight map[string]float64, names map[string]string) []Seed {
 	var out []Seed
 	for k, n := range plays {
 		if k != "" && k != "various artists" && k != "unknown artist" {
-			out = append(out, Seed{Name: names[k], Plays: n})
+			w := float64(n)
+			if weight != nil {
+				w = weight[k]
+			}
+			out = append(out, Seed{Name: names[k], Plays: n, Weight: w})
 		}
 	}
-	slices.SortFunc(out, func(a, b Seed) int { return cmp.Or(cmp.Compare(b.Plays, a.Plays), strings.Compare(a.Name, b.Name)) })
+	slices.SortFunc(out, func(a, b Seed) int { return cmp.Or(cmp.Compare(b.Weight, a.Weight), strings.Compare(a.Name, b.Name)) })
 	return out[:min(seeds, len(out))]
 }
 
