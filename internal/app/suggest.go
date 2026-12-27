@@ -1,0 +1,300 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/listenbrainz"
+	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/suggest"
+)
+
+// SuggestOptions configures Suggest.
+type SuggestOptions struct {
+	ConfigPath   string
+	CacheDir     string // default: idelia in the user's cache folder
+	Version      string
+	ListenBrainz *listenbrainz.Client // default: the public service
+	Now          time.Time            // default: now
+	Out, Notes   io.Writer            // the list; progress and warnings
+}
+
+// fresh is how long the answers of the services are used again.
+const fresh = 24 * time.Hour
+
+const suggestHelp = `idelia suggest prints artists you may like and don't have.
+idelia suggest --new prints new releases by artists you like, and similar ones.
+
+It needs your ListenBrainz user name once: idelia suggest --user NAME
+ListenBrainz then learns that name, and which artists are looked up.
+
+Settings for both:
+  --taste 1-5     1 what you played lately ... 5 what you played in the past (%d)
+  --fame 1-5      1 famous artists ... 5 rare ones (%d)
+  --without LIST  genres to leave out, such as "country,metal"
+  --links         show links to Qobuz, where known
+  --refresh       ask again now; otherwise answers are used for a day
+
+For suggestions:
+  --count N       how many artists (%d)
+
+For new releases:
+  --days N        how far back, up to %d (60)
+  --coming=false  leave out what isn't out yet
+  --similar=false only artists you like
+  --singles       singles too
+`
+
+// Suggest runs "idelia suggest" with its arguments.
+func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
+	s := suggest.Default
+	fs := flag.NewFlagSet("suggest", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	isNew := fs.Bool("new", false, "")
+	user := fs.String("user", "", "")
+	fs.IntVar(&s.Taste, "taste", s.Taste, "")
+	fs.IntVar(&s.Fame, "fame", s.Fame, "")
+	fs.IntVar(&s.Count, "count", s.Count, "")
+	without := fs.String("without", "", "")
+	links := fs.Bool("links", false, "")
+	refresh := fs.Bool("refresh", false, "")
+	days := fs.Int("days", 60, "")
+	coming := fs.Bool("coming", true, "")
+	similar := fs.Bool("similar", true, "")
+	singles := fs.Bool("singles", false, "")
+	switch err := fs.Parse(args); {
+	case errors.Is(err, flag.ErrHelp):
+		_, err := fmt.Fprintf(o.Out, suggestHelp, s.Taste, s.Fame, s.Count, suggest.Horizon)
+		return err
+	case err != nil:
+		return fmt.Errorf("%w; see idelia suggest --help", err)
+	case fs.NArg() > 0:
+		return fmt.Errorf("%q isn't a setting; see idelia suggest --help", fs.Arg(0))
+	case s.Taste < 1 || s.Taste > 5 || s.Fame < 1 || s.Fame > 5:
+		return errors.New("--taste and --fame go from 1 to 5")
+	case s.Count < 1:
+		return errors.New("--count has to be 1 or more")
+	case *days < 1 || *days > suggest.Horizon:
+		return fmt.Errorf("--days goes from 1 to %d", suggest.Horizon)
+	}
+	s.Without = strings.Split(*without, ",")
+
+	c, err := config.Load(o.ConfigPath)
+	if err != nil {
+		return err
+	}
+	name := strings.TrimSpace(*user)
+	if name == "" {
+		name = c.ListenBrainz
+	}
+	if name == "" {
+		return errors.New("suggestions need your ListenBrainz user name. Run this once:\n  idelia suggest --user NAME")
+	}
+	if len(c.Libraries) == 0 {
+		return errors.New("there is no library yet; start idelia to add one")
+	}
+	if o.Now.IsZero() {
+		o.Now = time.Now()
+	}
+	if o.CacheDir == "" {
+		dir, err := os.UserCacheDir()
+		if err != nil {
+			return err
+		}
+		o.CacheDir = filepath.Join(dir, "idelia")
+	}
+	if o.ListenBrainz == nil {
+		o.ListenBrainz = listenbrainz.New(o.Version)
+	}
+	d, err := o.data(ctx, c, name, *refresh)
+	if err != nil {
+		return err
+	}
+	if name != c.ListenBrainz { // it exists
+		c.ListenBrainz = name
+		if err := config.Save(o.ConfigPath, c); err != nil {
+			return fmt.Errorf("the user name can't be saved: %w", err)
+		}
+	}
+
+	var b strings.Builder
+	if *isNew {
+		k := suggest.Kinds{From: o.Now.AddDate(0, 0, -*days), To: o.Now, Singles: *singles, Similar: *similar}
+		if *coming {
+			k.To = o.Now.AddDate(0, 0, suggest.Horizon)
+		}
+		printFresh(&b, d.Fresh(s, k), o.Now, *links)
+	} else {
+		printNew(&b, d.New(s), *links)
+	}
+	_, err = io.WriteString(o.Out, b.String())
+	return err
+}
+
+// kept is the file with the services' answers.
+type kept struct {
+	Version int
+	For     string // whom and what they are for
+	Made    time.Time
+	Data    suggest.Data
+}
+
+const keptVersion = 1
+
+// data returns the answers of the last day, or asks again.
+func (o SuggestOptions) data(ctx context.Context, c config.Config, user string, again bool) (suggest.Data, error) {
+	path := filepath.Join(o.CacheDir, "suggest.json")
+	what := []string{user}
+	for _, l := range c.Libraries {
+		what = append(what, l.Type, l.URL, l.User, l.Path)
+	}
+	k := kept{}
+	if b, err := os.ReadFile(path); !again && err == nil && json.Unmarshal(b, &k) == nil &&
+		k.Version == keptVersion && k.For == strings.Join(what, "\n") {
+		if age := o.Now.Sub(k.Made); age >= 0 && age < fresh {
+			return k.Data, nil
+		}
+	}
+
+	fmt.Fprintln(o.Notes, "Asking ListenBrainz and your libraries; this takes about half a minute …")
+	from := suggest.Sources{ListenBrainz: o.ListenBrainz, User: user, Now: o.Now}
+	whole, read := true, 0
+	for _, l := range c.Libraries {
+		lib, err := open(l, o.CacheDir)
+		if err == nil {
+			var as []music.Album
+			if err = lib.Albums(ctx, func(p []music.Album) { as = p }); err == nil {
+				from.Albums = append(from.Albums, as...)
+				read++
+			}
+		}
+		if ctx.Err() != nil {
+			return suggest.Data{}, ctx.Err()
+		}
+		if err != nil {
+			whole = false
+			fmt.Fprintf(o.Notes, "%s can't be read, so the list may have music you own: %v\n", l.Name, err)
+			continue
+		}
+		if sv, ok := lib.(suggest.Server); ok {
+			from.Servers = append(from.Servers, sv)
+		}
+	}
+	if read == 0 {
+		return suggest.Data{}, errors.New("no library can be read")
+	}
+	d, warn, err := suggest.Gather(ctx, from)
+	if err != nil {
+		return d, err
+	}
+	if warn != nil {
+		whole = false
+		fmt.Fprintf(o.Notes, "Similar artists are only from ListenBrainz: %v\n", warn)
+	}
+	if whole {
+		b, err := json.Marshal(kept{Version: keptVersion, For: strings.Join(what, "\n"), Made: o.Now, Data: d})
+		if err == nil {
+			err = writeFile(path, b)
+		}
+		if err != nil {
+			fmt.Fprintf(o.Notes, "The answers can't be kept for next time: %v\n", err)
+		}
+	}
+	return d, nil
+}
+
+func printNew(b *strings.Builder, xs []suggest.Suggestion, links bool) {
+	if len(xs) == 0 {
+		b.WriteString("Nothing found with these settings.\n")
+		return
+	}
+	b.WriteString("New to you\n\n")
+	for i, x := range xs {
+		about := ""
+		if x.Listeners > 0 {
+			about = " · " + thousands(x.Listeners) + " listeners"
+		}
+		if n := min(2, len(x.Genres)); n > 0 {
+			about += " · " + strings.Join(x.Genres[:n], ", ")
+		}
+		fmt.Fprintf(b, "%3d  %s%s\n     similar to %s\n", i+1, x.Name, about, because(x.Because, true))
+		if links && x.Qobuz != "" {
+			fmt.Fprintf(b, "     %s\n", x.Qobuz)
+		}
+	}
+}
+
+func printFresh(b *strings.Builder, f suggest.Fresh, now time.Time, links bool) {
+	if len(f.Liked)+len(f.Similar)+len(f.Reissues) == 0 {
+		b.WriteString("Nothing found with these settings.\n")
+		return
+	}
+	today := now.Format(time.DateOnly)
+	for _, p := range []struct {
+		title string
+		list  []suggest.Release
+	}{{"By artists you like", f.Liked}, {"By similar artists", f.Similar}, {"Probably reissues", f.Reissues}} {
+		if len(p.list) == 0 {
+			continue
+		}
+		if b.Len() > 0 {
+			b.WriteByte('\n')
+		}
+		b.WriteString(p.title + "\n\n")
+		for _, r := range p.list {
+			date := r.Date
+			if d, err := time.Parse(time.DateOnly, r.Date); err == nil {
+				date = d.Format("_2 Jan")
+			}
+			more := ""
+			if r.Kind != "Album" && !strings.HasSuffix(strings.TrimRight(r.Title, ")"), r.Kind) {
+				more = " (" + r.Kind + ")"
+			}
+			if r.Date > today {
+				more += " · coming"
+			}
+			fmt.Fprintf(b, "  %s  %s – %s%s\n          ", date, r.Artist, r.Title, more)
+			if r.Plays > 0 {
+				fmt.Fprintf(b, "played %s times\n", thousands(r.Plays))
+			} else {
+				fmt.Fprintf(b, "similar to %s\n", because(r.Because, false))
+			}
+			if links && r.Qobuz != "" {
+				fmt.Fprintf(b, "          %s\n", r.Qobuz)
+			}
+		}
+	}
+}
+
+// because lists the artists that led to something.
+func because(rs []suggest.Reason, plays bool) string {
+	var out []string
+	for _, r := range rs {
+		n := r.Name
+		if plays && r.Lately {
+			n += fmt.Sprintf(" (%d plays lately)", r.Plays)
+		} else if plays {
+			n += fmt.Sprintf(" (%s plays in all)", thousands(r.Plays))
+		}
+		out = append(out, n)
+	}
+	return strings.Join(out, ", ")
+}
+
+func thousands(n int) string {
+	s := strconv.Itoa(n)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}

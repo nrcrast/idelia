@@ -39,6 +39,7 @@ type Server struct {
 	length   time.Duration
 	missing  map[string]bool
 	down     bool
+	similar  map[string][]string
 	requests []*http.Request
 }
 
@@ -52,6 +53,17 @@ func New(t testing.TB, length time.Duration, albums ...Album) *Server {
 
 // Lose makes the server unable to send a track's file.
 func (s *Server) Lose(trackID string) { s.mu.Lock(); s.missing[trackID] = true; s.mu.Unlock() }
+
+// SetSimilar sets the artists similar to one. An artist's ID is "ar-" and the
+// name.
+func (s *Server) SetSimilar(artist string, similar ...string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.similar == nil {
+		s.similar = map[string][]string{}
+	}
+	s.similar[artist] = similar
+}
 
 // SetDown makes every request fail, or work again.
 func (s *Server) SetDown(v bool) { s.mu.Lock(); s.down = v; s.mu.Unlock() }
@@ -99,6 +111,18 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		answer(w, "failed", map[string]any{"error": map[string]any{"code": 70, "message": "Album not found"}})
+	case "/rest/getArtists.view":
+		as := []map[string]any{}
+		for _, a := range s.albums {
+			as = append(as, map[string]any{"id": "ar-" + a.Artist, "name": a.Artist})
+		}
+		answer(w, "ok", map[string]any{"artists": map[string]any{"index": []any{map[string]any{"name": "#", "artist": as}}}})
+	case "/rest/getArtistInfo2.view":
+		as := []map[string]any{}
+		for _, n := range s.similar[strings.TrimPrefix(q.Get("id"), "ar-")] {
+			as = append(as, map[string]any{"name": n})
+		}
+		answer(w, "ok", map[string]any{"artistInfo2": map[string]any{"similarArtist": as}})
 	case "/rest/search3.view":
 		songs := []map[string]any{}
 		for _, a := range s.albums {

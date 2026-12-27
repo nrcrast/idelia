@@ -161,6 +161,36 @@ func (c *Client) Search(ctx context.Context, text string) ([]music.Track, error)
 	return c.tracks(r.SearchResult.Song), err
 }
 
+// ArtistIDs returns the IDs of the artists with albums, by their names as
+// music.Fold gives them.
+func (c *Client) ArtistIDs(ctx context.Context) (map[string]string, error) {
+	r, err := c.get(ctx, "getArtists", nil)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, i := range r.Artists.Index {
+		for _, a := range i.Artist {
+			out[music.Fold(a.Name)] = a.ID
+		}
+	}
+	return out, nil
+}
+
+// SimilarArtists returns the names of artists similar to one, best first,
+// also of those that aren't in the library.
+func (c *Client) SimilarArtists(ctx context.Context, artistID string) ([]string, error) {
+	r, err := c.get(ctx, "getArtistInfo2", url.Values{"id": {artistID}, "count": {"30"}, "includeNotPresent": {"true"}})
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, a := range r.ArtistInfo.Similar {
+		out = append(out, music.Printable(a.Name))
+	}
+	return out, nil
+}
+
 // Playing tells the server that a track is playing now. Played counts it as
 // played.
 func (c *Client) Playing(ctx context.Context, trackID string) error {
@@ -209,6 +239,18 @@ type (
 		SearchResult struct {
 			Song []songJSON `json:"song"`
 		} `json:"searchResult3"`
+		Artists struct {
+			Index []struct {
+				Artist []artistJSON `json:"artist"`
+			} `json:"index"`
+		} `json:"artists"`
+		ArtistInfo struct {
+			Similar []artistJSON `json:"similarArtist"`
+		} `json:"artistInfo2"`
+	}
+	artistJSON struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
 	}
 	albumJSON struct {
 		ID        string `json:"id"`

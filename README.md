@@ -33,6 +33,21 @@ The settings (`s`) say which copy plays:
 
 `c` changes to another copy of the album you are looking at.
 
+## Suggestions
+
+    idelia suggest --user NAME   # your ListenBrainz user name, only the first time
+    idelia suggest               # artists you may like and don't have
+    idelia suggest --new         # new releases by artists you like, and similar ones
+
+This needs an account at [ListenBrainz](https://listenbrainz.org) that your plays
+go to; Navidrome can send them there. No token is needed. ListenBrainz learns the
+user name and which artists are looked up, and nothing is asked before you give
+the name.
+
+`--taste 1` to `5` goes from what you played lately to what you played in the
+past, `--fame 1` to `5` from famous artists to rare ones. `idelia suggest --help`
+lists the rest. [How it works](https://cra.st/idelia/recommendations).
+
 ## Keys
 
 | Key | |

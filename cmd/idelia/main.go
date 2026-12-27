@@ -1,11 +1,13 @@
 // Command idelia plays music from a Navidrome or other Subsonic server in the
-// terminal.
+// terminal. "idelia suggest" prints music the user may like.
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
+	"os/signal"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -24,18 +26,26 @@ func main() {
 		fmt.Println("idelia", version)
 		return
 	}
-	if err := run(*path); err != nil {
+	if err := run(*path, flag.Args()); err != nil {
 		fmt.Fprintln(os.Stderr, "idelia:", err)
 		os.Exit(1)
 	}
 }
 
-func run(path string) error {
+func run(path string, args []string) error {
 	if path == "" {
 		var err error
 		if path, err = config.DefaultPath(); err != nil {
 			return err
 		}
+	}
+	if len(args) > 0 {
+		if args[0] != "suggest" {
+			return fmt.Errorf("there is no command %q; there is: suggest", args[0])
+		}
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+		defer stop()
+		return app.Suggest(ctx, app.SuggestOptions{ConfigPath: path, Version: version, Out: os.Stdout, Notes: os.Stderr}, args[1:])
 	}
 	a, end, err := app.New(app.Options{ConfigPath: path})
 	if err != nil {

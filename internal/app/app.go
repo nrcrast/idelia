@@ -97,6 +97,13 @@ func tell(ctx context.Context, sv server, id string, played bool) error {
 	return sv.Playing(ctx, id)
 }
 
+func open(l config.Library, cacheDir string) (music.Library, error) {
+	if l.Type == config.TypeFolder {
+		return local.New(l.Name, l.Path, cacheDir), nil
+	}
+	return subsonic.New(l.Name, l.URL, subsonic.Credentials{User: l.User, Salt: l.Salt, Token: l.Token})
+}
+
 // New returns the program's model, and a function that ends the music.
 func New(o Options) (*ui.App, func(), error) {
 	c, err := config.Load(o.ConfigPath)
@@ -125,16 +132,9 @@ func New(o Options) (*ui.App, func(), error) {
 		Keep:   keep,
 		Save:   func(c config.Config) error { return config.Save(o.ConfigPath, c) },
 		Open: func(l config.Library) (music.Library, error) {
-			var lib music.Library
-			switch l.Type {
-			case config.TypeFolder:
-				lib = local.New(l.Name, l.Path, o.CacheDir)
-			default:
-				s, err := subsonic.New(l.Name, l.URL, subsonic.Credentials{User: l.User, Salt: l.Salt, Token: l.Token})
-				if err != nil {
-					return nil, err
-				}
-				lib = s
+			lib, err := open(l, o.CacheDir)
+			if err != nil {
+				return nil, err
 			}
 			from.add(lib)
 			return lib, nil

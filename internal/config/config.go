@@ -44,6 +44,8 @@ type Config struct {
 	// View is the name of the library shown; empty for all of them.
 	View      string    `yaml:"view,omitempty"`
 	Libraries []Library `yaml:"libraries"`
+	// ListenBrainz is the user name there. Without it, nothing is asked.
+	ListenBrainz string `yaml:"listenbrainz,omitempty"`
 }
 
 // DefaultPath returns $XDG_CONFIG_HOME/idelia/config.yaml, or
