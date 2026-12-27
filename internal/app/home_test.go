@@ -116,7 +116,7 @@ func TestShuffleAndRepeat(t *testing.T) {
 	s.sees("repeat track")
 	s.press("2", "G", "S") // Fresh
 	s.sees("Playing · 1 of 4", "Ddd · Fresh")
-	s.press("5")
+	s.press("6")
 	orders := map[string]bool{}
 	for range 40 { // an order can come twice
 		s.press("S")
@@ -149,14 +149,14 @@ func TestShuffleEverything(t *testing.T) {
 	s.sees("added today")
 	s.press("S")
 	s.sees("Playing · shuffling Far + Disk")
-	s.press("5")
+	s.press("6")
 	s.sees("50 tracks", "more will follow")
 	s.press("G", "up", "up", "up", "enter") // near the end more are added
 	s.sees("100 tracks")
 	// A new start goes on with it, until everything has been there once.
 	s.quit()
 	s = startHome(t, 118, 30, o)
-	s.press("5")
+	s.press("6")
 	s.sees("100 tracks", "more will follow")
 	s.press("G", "enter")
 	s.sees("122 tracks")
@@ -210,7 +210,7 @@ func TestShuffleLeavesOutShortTracks(t *testing.T) {
 	s.sees("Skits", "Songs")
 	s.press("S")
 	s.sees("Playing · shuffling Short + Long")
-	s.press("5")
+	s.press("6")
 	s.sees("2 tracks, 2:00")
 
 	s.press("s", "down")
@@ -221,6 +221,6 @@ func TestShuffleLeavesOutShortTracks(t *testing.T) {
 	s.press("left")
 	s.sees("Play all tracks")
 	saved(t, o.ConfigPath, func(c config.Config) bool { return c.ShuffleShortest != nil && *c.ShuffleShortest == 0 })
-	s.press("esc", "1", "S", "5")
+	s.press("esc", "1", "S", "6")
 	s.sees("3 tracks, 2:40")
 }

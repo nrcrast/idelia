@@ -80,10 +80,14 @@ classDiagram
         +Played(ctx, trackID, at) error
     }
     class Playlists {
-        <<interface, stage 4>>
+        <<interface>>
         +Playlists(ctx) list
         +PlaylistTracks(ctx, id) list
-        +Change(ctx, id, edit) error
+        +CreatePlaylist(ctx, name, tracks) error
+        +AddToPlaylist(ctx, id, tracks) error
+        +ReplacePlaylist(ctx, id, was, now, gone) error
+        +RenamePlaylist(ctx, id, name) error
+        +DeletePlaylist(ctx, id) error
     }
     class Similar {
         <<interface, stage 5>>

@@ -173,6 +173,13 @@ type App struct {
 	queueParts   [2]int // from where to where the queue was added by hand
 	usualInQueue string
 
+	pl       playlists
+	plList   treelist.Model
+	plTracks treelist.Model
+	picker   *picker // nil when not shown
+	prompt   *prompt // the same
+	quitting bool    // once playlists are saved
+
 	picks      picks
 	mixing     bool // more tracks for a mix are on their way
 	mixAt      int  // the place in the queue where they were last asked for
@@ -202,7 +209,7 @@ type App struct {
 // New returns the program's model.
 func New(o Options) (*App, error) {
 	th, _ := theme.Get(o.Config.Theme)
-	a := &App{mixAt: -1, o: o, theme: th, player: o.Player, forced: map[string]int{}}
+	a := &App{mixAt: -1, pl: newPlaylists(), o: o, theme: th, player: o.Player, forced: map[string]int{}}
 	a.forgetTracks()
 	for _, in := range []*textinput.Model{&a.filter, &a.query} {
 		*in = textinput.New()
@@ -213,8 +220,8 @@ func New(o Options) (*App, error) {
 	}
 	a.albumList, a.trackList = treelist.New(a.albumRow), treelist.New(a.trackRow)
 	a.artistList, a.foundList, a.queueList = treelist.New(a.artistRow), treelist.New(a.foundRow), treelist.New(a.queueRow)
-	a.homeList = treelist.New(a.homeRow)
-	for _, l := range []*treelist.Model{&a.albumList, &a.trackList, &a.artistList, &a.foundList, &a.queueList, &a.homeList} {
+	a.homeList, a.plList, a.plTracks = treelist.New(a.homeRow), treelist.New(a.playlistRow), treelist.New(a.playlistTrackRow)
+	for _, l := range []*treelist.Model{&a.albumList, &a.trackList, &a.artistList, &a.foundList, &a.queueList, &a.homeList, &a.plList, &a.plTracks} {
 		l.Flat = true
 	}
 	a.edit = o.Player.State().Edit
@@ -300,7 +307,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 	case tea.KeyMsg:
 		if msg.String() == "ctrl+c" {
-			return a, tea.Quit
+			return a, a.quit()
 		}
 		if a.setup != nil {
 			done, cmd := a.setup.key(msg)
@@ -352,6 +359,20 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case mixMsg:
 		return a, a.gotMix(msg)
+	case playlistsMsg:
+		return a, a.gotPlaylists(msg)
+	case playlistMsg:
+		return a, a.gotPlaylist(msg)
+	case savePlaylistMsg:
+		if e := a.pl.edits[msg.key]; e != nil && e.seq == msg.seq {
+			return a, a.savePlaylist(msg.key)
+		}
+	case savedPlaylistMsg:
+		return a, a.savedPlaylist(msg)
+	case playlistDoneMsg:
+		return a, a.playlistDone(msg)
+	case quitMsg:
+		return a, tea.Quit
 	case homeMsg:
 		if msg.gen == a.gen {
 			a.homeLate = true
@@ -392,12 +413,17 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.notice = ""
 		}
 	case tea.MouseMsg:
-		if a.setup == nil && a.settings == nil && !a.help {
+		if a.setup == nil && a.settings == nil && !a.help && a.picker == nil && a.prompt == nil {
 			return a, a.mouse(msg)
 		}
 	default:
 		if a.setup != nil {
 			return a, a.setup.input(msg)
+		}
+		if a.prompt != nil {
+			var cmd tea.Cmd
+			a.prompt.in, cmd = a.prompt.in.Update(msg)
+			return a, cmd
 		}
 		if a.typing {
 			var cmd tea.Cmd
@@ -489,6 +515,9 @@ func (a *App) changeView(by int) tea.Cmd {
 	if a.search.text != "" {
 		cmd = tea.Batch(cmd, a.find())
 	}
+	if a.tab == tabPlaylists {
+		cmd = tea.Batch(cmd, a.loadPlaylists(a.viewNames()...))
+	}
 	return tea.Batch(cmd, a.moved())
 }
 
@@ -539,6 +568,10 @@ func (a *App) withTwins(ts []music.Track) []music.Track {
 // refilter lists the artists and albums that match the filter: each of its
 // words is in the name, or in the artist or the title.
 func (a *App) refilter() {
+	if a.tab == tabPlaylists {
+		a.showPlaylists()
+		return
+	}
 	words := strings.Fields(music.Fold(a.filter.Value()))
 	var gs []treelist.Group
 	if a.tab == tabArtists && a.artist.ID == "" {
@@ -709,7 +742,7 @@ func (a *App) newWish() int {
 
 func (a *App) play(ts []music.Track, i int) tea.Cmd {
 	if len(ts) == 0 {
-		return a.say("That album has no tracks", true)
+		return a.say("There are no tracks in it", true)
 	}
 	a.newWish()
 	if err := a.player.Play(a.withTwins(ts), i); err != nil {
@@ -727,7 +760,7 @@ func (a *App) use(ts []music.Track, what use) tea.Cmd {
 		return a.play(shuffled(ts), 0)
 	}
 	if len(ts) == 0 {
-		return a.say("That album has no tracks", true)
+		return a.say("There are no tracks in it", true)
 	}
 	a.player.Add(a.withTwins(ts), what == addNext)
 	if what == addNext {
@@ -769,8 +802,13 @@ func (a *App) enter() tea.Cmd {
 	if !ok {
 		return nil
 	}
-	if h, ok := r.Data.(homeRow); ok && h.goOn {
-		return a.togglePause()
+	switch x := r.Data.(type) {
+	case homeRow:
+		if x.goOn {
+			return a.togglePause()
+		}
+	case playlistRow:
+		return a.play(a.pl.tracks[a.pl.open], x.at)
 	}
 	if a.tab == tabQueue {
 		a.newWish()
@@ -784,6 +822,8 @@ func (a *App) enter() tea.Cmd {
 		return a.openArtist(x.ID, "")
 	case music.Album:
 		return a.fetch(x, playIt)
+	case music.Playlist:
+		return a.usePlaylist(playlistKey(x), playIt)
 	case music.Track:
 		return a.playFound(x)
 	}
@@ -798,6 +838,8 @@ func (a *App) right() tea.Cmd {
 	switch x := a.under().(type) {
 	case music.Artist:
 		return a.openArtist(x.ID, "")
+	case music.Playlist:
+		return a.openPlaylist(x)
 	case music.Album:
 		return a.openArtist(music.ArtistID(x.Artist), x.ID)
 	}
@@ -814,6 +856,8 @@ func (a *App) back(esc bool) {
 		a.refilter()
 	case a.artist.ID != "":
 		a.closeArtist()
+	case a.tab == tabPlaylists && a.pl.open != "":
+		a.closePlaylist()
 	case esc && a.tab == tabSearch:
 		a.changeTab(a.tabWas)
 	}
@@ -886,10 +930,15 @@ func (a *App) typed(msg tea.KeyMsg) tea.Cmd {
 }
 
 func (a *App) key(msg tea.KeyMsg) tea.Cmd {
-	if a.typing {
+	k := msg.String()
+	switch {
+	case a.prompt != nil:
+		return a.promptKey(msg)
+	case a.picker != nil:
+		return a.pickerKey(k)
+	case a.typing:
 		return a.typed(msg)
 	}
-	k := msg.String()
 	if a.help {
 		switch k {
 		case "up", "k":
@@ -921,9 +970,11 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 	case "+", "=":
 		a.player.ChangeVolume(volumeStep)
 		return nil
+	case "P": // on the queue, too
+		return a.addToPlaylist()
 	case "L":
 		return a.repeat()
-	case "1", "2", "3", "4", "5":
+	case "1", "2", "3", "4", "5", "6":
 		return a.changeTab(tab(k[0] - '1'))
 	}
 	if a.help {
@@ -934,6 +985,11 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 	}
 	if a.tab == tabQueue {
 		if ok, cmd := a.queueKey(k); ok {
+			return cmd
+		}
+	}
+	if a.tab == tabPlaylists {
+		if ok, cmd := a.playlistKeyPress(k); ok {
 			return cmd
 		}
 	}
@@ -960,6 +1016,9 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 	case "esc":
 		a.back(true)
 	case "r":
+		if a.tab == tabPlaylists {
+			return tea.Batch(a.reload(), a.loadPlaylists(a.viewNames()...))
+		}
 		return a.reload()
 	case "up", "k":
 		list.Up()
@@ -1017,6 +1076,11 @@ func (a *App) actions() []actionbar.Action {
 			act("x", "remove", func() tea.Cmd { return a.settingsKey("x") }),
 			act("esc", "back", func() tea.Cmd { return a.settingsKey("esc") }), help)
 	}
+	if a.tab == tabPlaylists {
+		for _, x := range a.playlistActions() {
+			acts = append(acts, act(x[0], x[1], func() tea.Cmd { _, cmd := a.playlistKeyPress(x[0]); return cmd }))
+		}
+	}
 	if a.tab == tabQueue {
 		run := func(k string) func() tea.Cmd { return func() tea.Cmd { _, cmd := a.queueKey(k); return cmd } }
 		if a.queueList.Len() > 0 {
@@ -1027,7 +1091,7 @@ func (a *App) actions() []actionbar.Action {
 		if a.tab == tabHome {
 			all = "shuffle everything"
 		}
-		acts = append(acts, act("a", "add to queue", func() tea.Cmd { return a.add(false) }), act("A", "play next", func() tea.Cmd { return a.add(true) }), act("S", all, a.shuffle))
+		acts = append(acts, act("a", "add to queue", func() tea.Cmd { return a.add(false) }), act("A", "play next", func() tea.Cmd { return a.add(true) }), act("S", all, a.shuffle), act("P", "to playlist", a.addToPlaylist))
 		label := "filter"
 		if a.tab == tabSearch || a.tab == tabHome {
 			label = "search"
@@ -1046,7 +1110,7 @@ func (a *App) actions() []actionbar.Action {
 	return append(acts,
 		act("s", "settings", func() tea.Cmd { a.settings = &settings{}; return nil }),
 		help,
-		act("q", "quit", func() tea.Cmd { return tea.Quit }))
+		act("q", "quit", a.quit))
 }
 
 // layout returns the height of the lists' panels and the widths of the
@@ -1108,6 +1172,10 @@ func (a *App) View() string {
 	switch {
 	case a.setup != nil:
 		middle = a.setup.view(a.w, h)
+	case a.prompt != nil:
+		middle = a.promptView(a.w, h)
+	case a.picker != nil:
+		middle = a.pickerView(a.w, h)
 	case a.help:
 		middle = a.helpView(a.w, h)
 	case a.settings != nil:
@@ -1116,6 +1184,8 @@ func (a *App) View() string {
 		middle = a.homeView(a.w, h)
 	case a.tab == tabArtists && a.artist.ID == "":
 		middle = a.artistsView(a.w, h)
+	case a.tab == tabPlaylists:
+		middle = a.playlistsView(a.w, h)
 	case a.tab == tabSearch:
 		middle = a.foundView(a.w, h)
 	case a.tab == tabQueue:
@@ -1347,6 +1417,9 @@ func (a *App) bottom() string {
 	}
 	if a.setup != nil {
 		return a.fg(a.theme.Muted).Render(col(" enter next  ↑↓ move  esc cancel", a.w))
+	}
+	if a.prompt != nil || a.picker != nil {
+		return a.fg(a.theme.Muted).Render(col(a.hint(), a.w))
 	}
 	if a.typing {
 		hint := " enter to the list  esc clear and back"

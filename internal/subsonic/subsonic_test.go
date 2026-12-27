@@ -217,3 +217,65 @@ func TestChanged(t *testing.T) {
 		t.Errorf("%v, want %s", got, want)
 	}
 }
+
+func TestPlaylists(t *testing.T) {
+	s := subsonictest.New(t, time.Second, subsonictest.Album{ID: "a", Title: "A", Artist: "X", Tracks: []string{"One", "Two", "Three"}})
+	s.SetPlaylists(subsonictest.Playlist{ID: "p", Name: "Mine", Tracks: []string{"a-1", "gone", "a-2", "a-3"}},
+		subsonictest.Playlist{ID: "smart", Name: "Smart", Tracks: []string{"a-1"}, ReadOnly: true})
+	c, _ := client(t, s.URL, subsonictest.Password)
+	ls, err := c.Playlists(ctx)
+	if err != nil || len(ls) != 2 || ls[0].Name != "Mine" || ls[0].Tracks != 4 || ls[0].ReadOnly || !ls[1].ReadOnly {
+		t.Fatalf("%+v %v", ls, err)
+	}
+	is := func(want string) {
+		t.Helper()
+		if got := fmt.Sprint(s.Playlist("p")); got != want {
+			t.Errorf("the server has %s, want %s", got, want)
+		}
+	}
+	ts, err := c.PlaylistTracks(ctx, "p")
+	if err != nil || len(ts) != 3 || ts[1].Title != "Two" {
+		t.Fatalf("%+v %v", ts, err)
+	}
+	if err := errors.Join(c.AddToPlaylist(ctx, "p", []string{"a-1"}), c.RenamePlaylist(ctx, "p", "Yours & mine")); err != nil {
+		t.Fatal(err)
+	}
+	is("[Yours & mine a-1 gone a-2 a-3 a-1]")
+
+	// Nothing is lost that the user doesn't know of.
+	was := []string{"a-1", "a-2", "a-3", "a-1"}
+	if err := c.ReplacePlaylist(ctx, "p", was, was[1:], 0); !errors.Is(err, music.ErrChanged) {
+		t.Errorf("lost a track without asking: %v", err)
+	}
+	if err := c.ReplacePlaylist(ctx, "p", was[1:], was, 1); !errors.Is(err, music.ErrChanged) {
+		t.Errorf("replaced another list: %v", err)
+	}
+	is("[Yours & mine a-1 gone a-2 a-3 a-1]")
+	if err := c.ReplacePlaylist(ctx, "p", was, []string{"a-3", "a-1"}, 1); err != nil {
+		t.Fatal(err)
+	}
+	is("[Yours & mine a-3 a-1]")
+	if err := c.ReplacePlaylist(ctx, "p", []string{"a-3", "a-1"}, nil, 0); err != nil {
+		t.Fatal(err)
+	}
+	is("[Yours & mine]")
+
+	var long []string
+	for range 5000 {
+		long = append(long, "a-1")
+	}
+	if err := c.CreatePlaylist(ctx, "Long", long); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.DeletePlaylist(ctx, "p"); err != nil {
+		t.Fatal(err)
+	}
+	if ls, err := c.Playlists(ctx); err != nil || len(ls) != 2 || ls[1].Name != "Long" || ls[1].Tracks != 5000 {
+		t.Errorf("%+v %v", ls, err)
+	}
+	for _, r := range s.Requests("createPlaylist") {
+		if len(r.URL.RawQuery) > 0 {
+			t.Error("parameters are in the address")
+		}
+	}
+}

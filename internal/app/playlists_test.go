@@ -1,0 +1,176 @@
+package app_test
+
+import (
+	"fmt"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/nrcrast/idelia/internal/app"
+	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/subsonic"
+	"github.com/nrcrast/idelia/internal/subsonictest"
+)
+
+// withServer returns options for the server as the library Far, and folders.
+func withServer(t *testing.T, srv *subsonictest.Server, folders ...string) app.Options {
+	t.Helper()
+	cred := subsonic.NewCredentials(subsonictest.User, subsonictest.Password)
+	c := config.Config{Libraries: []config.Library{{Name: "Far", Type: config.TypeSubsonic, URL: srv.URL, User: cred.User, Salt: cred.Salt, Token: cred.Token}}}
+	for i, dir := range folders {
+		c.Libraries = append(c.Libraries, config.Library{Name: fmt.Sprint("Disk", i), Type: config.TypeFolder, Path: dir})
+	}
+	o := app.Options{ConfigPath: filepath.Join(t.TempDir(), "c.yaml"), CacheDir: t.TempDir(), QueuePath: filepath.Join(t.TempDir(), "queue.json")}
+	if err := config.Save(o.ConfigPath, c); err != nil {
+		t.Fatal(err)
+	}
+	return o
+}
+
+// has waits until a playlist on the server is as wanted: its name and tracks.
+func has(t *testing.T, srv *subsonictest.Server, id string, want ...string) {
+	t.Helper()
+	for range 500 {
+		if slices.Equal(srv.Playlist(id), want) {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Errorf("the server has %q, want %q", srv.Playlist(id), want)
+}
+
+func TestPlaylists(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	both := subsonictest.Album{ID: "b", Title: "Both", Artist: "Bee", Tracks: []string{"Shared"}}
+	srv := subsonictest.New(t, time.Minute, subsonictest.Album{ID: "a", Title: "Album", Artist: "Ann", Tracks: []string{"One", "Two", "Three"}}, both)
+	srv.SetPlaylists(subsonictest.Playlist{ID: "p", Name: "Mine", Tracks: []string{"a-1", "a-2", "gone", "a-3"}},
+		subsonictest.Playlist{ID: "smart", Name: "Smart", Tracks: []string{"a-2", "a-1"}, ReadOnly: true})
+	s := startHome(t, 118, 30, withServer(t, srv, folder(t, time.Minute, both, subsonictest.Album{Title: "Near", Artist: "Me", Tracks: []string{"Here"}})))
+	s.press("4")
+	s.sees("2 playlists", "Mine", "4 tracks", "Smart", "read-only")
+
+	// A change says first what gets lost with it.
+	s.press("right")
+	s.sees("Three", "1 hidden without a file")
+	s.press("J")
+	s.sees("Press J again")
+	time.Sleep(1200 * time.Millisecond)
+	has(t, srv, "p", "Mine", "a-1", "a-2", "gone", "a-3")
+	s.press("J")
+	has(t, srv, "p", "Mine", "a-2", "a-1", "a-3")
+	s.loses("saving…")
+	s.press("x")
+	has(t, srv, "p", "Mine", "a-2", "a-3")
+	s.press("u")
+	has(t, srv, "p", "Mine", "a-2", "a-1", "a-3")
+	s.loses("saving…")
+	s.press("enter")
+	s.sees("Playing · 2 of 3")
+
+	// Someone else's change isn't overwritten.
+	srv.SetPlaylists(subsonictest.Playlist{ID: "p", Name: "Mine", Tracks: []string{"a-3", "a-3"}},
+		subsonictest.Playlist{ID: "smart", Name: "Smart", Tracks: []string{"a-2", "a-1"}, ReadOnly: true})
+	s.press("x")
+	s.sees("wasn't saved: it was changed somewhere else", "2 tracks, 2:00")
+	has(t, srv, "p", "Mine", "a-3", "a-3")
+
+	// Read-only ones only play.
+	s.press("esc", "down")
+	s.sees("2 playlists")
+	s.press("D")
+	s.sees("Smart can't be changed")
+	s.press("enter")
+	s.sees("Playing · 1 of 2")
+
+	// New, rename, delete.
+	s.press("N")
+	s.sees("Name of the new playlist on Far")
+	s.press("q", "1", "enter")
+	s.sees("3 playlists", "q1")
+	has(t, srv, "new2", "q1")
+	s.press("down", "e")
+	s.sees("New name for q1")
+	s.press("x", "enter")
+	has(t, srv, "new2", "q1x")
+	s.sees("q1 is called q1x now")
+	s.press("up", "up", "D")
+	s.sees("Press D again to delete Mine")
+	s.press("down", "D") // another one: asks again
+	s.sees("Smart can't be changed")
+	if srv.Playlist("p") == nil {
+		t.Fatal("deleted without asking")
+	}
+	s.press("up", "D", "D")
+	s.sees("Mine is deleted", "2 playlists")
+	has(t, srv, "p")
+
+	// Adding: the server's copy of what plays from the folder.
+	s.press("2")
+	s.sees("Both")
+	s.press("/", "b", "o", "t", "h", "enter", "P")
+	s.sees("Add Both to", "New playlist", "q1x")
+	s.press("down", "enter")
+	has(t, srv, "new2", "q1x", "b-1")
+	s.press("esc", "/", "n", "e", "a", "r", "enter", "P")
+	s.sees("That is only in a folder")
+	s.press("esc", "/", "a", "l", "b", "u", "m", "enter")
+	s.sees("Two")
+	s.press("right", "down", "P", "enter")
+	s.sees("Name of the new playlist")
+	s.press("z", "enter")
+	s.sees("z is on Far now")
+	has(t, srv, "new2", "q1x", "b-1")
+}
+
+// A change is saved even if idelia is quit at once.
+func TestQuitSavesPlaylist(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	srv := subsonictest.New(t, time.Minute, subsonictest.Album{ID: "a", Title: "Album", Artist: "Ann", Tracks: []string{"One", "Two"}})
+	srv.SetPlaylists(subsonictest.Playlist{ID: "p", Name: "Mine", Tracks: []string{"a-1", "a-2"}})
+	s := startHome(t, 118, 30, withServer(t, srv))
+	s.press("4")
+	s.sees("1 playlist")
+	s.press("right")
+	s.sees("Two")
+	s.press("x", "q")
+	has(t, srv, "p", "Mine", "a-2")
+}
+
+func TestLongPlaylist(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	al := subsonictest.Album{ID: "a", Title: "Album", Artist: "Ann"}
+	p := subsonictest.Playlist{ID: "p", Name: "Long", ReadOnly: true}
+	for i := range 10000 {
+		al.Tracks = append(al.Tracks, fmt.Sprint("Track ", i))
+		p.Tracks = append(p.Tracks, fmt.Sprintf("a-%d", i+1))
+	}
+	srv := subsonictest.New(t, time.Minute, al)
+	srv.SetPlaylists(p)
+	s := startHome(t, 118, 30, withServer(t, srv))
+	s.press("4")
+	s.sees("10000 tracks")
+	began := time.Now()
+	s.press("right")
+	s.sees("Track 5")
+	t.Log("opened after", time.Since(began))
+	began = time.Now()
+	for range 50 {
+		s.press("down")
+	}
+	s.sees("Track 50 ")
+	if d := time.Since(began); d > 5*time.Second {
+		t.Errorf("50 rows down took %v", d)
+	}
+	s.press("S")
+	s.sees("Playing · 1 of 10000")
+	s.press("6")
+	s.sees("10000 tracks")
+	if f := s.now(); strings.Contains(f, "Track 1 ") && strings.Contains(f, "Track 2 ") {
+		t.Error("not shuffled")
+	}
+}

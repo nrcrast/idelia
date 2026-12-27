@@ -10,8 +10,8 @@
 
 ## 2. Playlists
 
-- [ ] 2.1 Read, change and delete playlists, also in the fake server. Verify: client tests, including a read-only one.
-- [ ] 2.2 Playlist screen. Verify: end-to-end test; one with 10,000 tracks opens quickly and is shuffled as a whole.
+- [x] 2.1 Read, change and delete playlists, also in the fake server. Verify: client tests, including a read-only one.
+- [x] 2.2 Playlist screen. Verify: end-to-end test; one with 10,000 tracks opens quickly and is shuffled as a whole.
 - [ ] 2.3 The user tries it.
 
 ## 3. Action menu

@@ -1,0 +1,862 @@
+package ui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/charmbracelet/bubbles/cursor"
+	"github.com/charmbracelet/bubbles/textinput"
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/ui/panel"
+	"github.com/nrcrast/idelia/internal/ui/treelist"
+)
+
+const (
+	// playlistTime is how long the server may take for a playlist. Some have
+	// ten thousand tracks.
+	playlistTime = 60 * time.Second
+	// quitTime is how long quitting waits for changes to be saved.
+	quitTime = 10 * time.Second
+)
+
+// playlists is the state of the playlist screen. Playlists are known by
+// playlistKey.
+type playlists struct {
+	lists   map[string][]music.Playlist // by library
+	failed  map[string]error
+	waiting map[string]bool
+	open    string // whose tracks are listed; empty for the list of playlists
+	tracks  map[string][]music.Track
+	asked   map[string]int  // changes when an answer with tracks is out of date
+	trust   map[string]bool // changed by idelia itself, so what is here is right
+	edits   map[string]*playlistEdit
+	agreed  map[string]bool // the user knows that tracks without a file get lost
+	confirm string          // what the same key does when pressed again
+	undo    []music.Track   // of the open one, before the last change
+	canUndo bool
+}
+
+// playlistEdit is a change on its way to the server.
+type playlistEdit struct {
+	was    []string // the server's list
+	gone   int      // tracks without a file, which get lost
+	seq    int
+	saving bool
+	more   bool // changed again while saving
+}
+
+// playlistRow is a track of the open playlist.
+type playlistRow struct {
+	music.Track
+	at int
+}
+
+type (
+	playlistsMsg struct {
+		library string
+		list    []music.Playlist
+		err     error
+	}
+	playlistMsg struct {
+		key    string
+		asked  int
+		tracks []music.Track
+		err    error
+		what   []use // what to do with them
+		wish   int
+	}
+	savePlaylistMsg struct {
+		key string
+		seq int
+	}
+	savedPlaylistMsg struct {
+		key string
+		now []string
+		err error
+	}
+	// playlistDoneMsg is the result of any other change.
+	playlistDoneMsg struct {
+		library, text string
+		err           error
+	}
+	quitMsg struct{}
+)
+
+func newPlaylists() playlists {
+	return playlists{lists: map[string][]music.Playlist{}, failed: map[string]error{}, waiting: map[string]bool{}, tracks: map[string][]music.Track{},
+		asked: map[string]int{}, trust: map[string]bool{}, edits: map[string]*playlistEdit{}, agreed: map[string]bool{}}
+}
+
+func playlistKey(p music.Playlist) string { return p.Library + "\x00" + p.ID }
+
+// keeper returns the library with that name if it keeps playlists, or nil.
+func (a *App) keeper(library string) music.Playlists {
+	for _, sh := range a.shelves {
+		if l, ok := sh.lib.(music.Playlists); ok && sh.name() == library {
+			return l
+		}
+	}
+	return nil
+}
+
+// playlist returns what is known of a playlist.
+func (a *App) playlist(key string) (music.Playlist, bool) {
+	library, _, _ := strings.Cut(key, "\x00")
+	for _, p := range a.pl.lists[library] {
+		if playlistKey(p) == key {
+			return p, true
+		}
+	}
+	return music.Playlist{}, false
+}
+
+// loadPlaylists reads the names of the playlists again.
+func (a *App) loadPlaylists(libraries ...string) tea.Cmd {
+	var cmds []tea.Cmd
+	for _, name := range libraries {
+		l := a.keeper(name)
+		if l == nil {
+			continue
+		}
+		a.pl.waiting[name] = true
+		cmds = append(cmds, func() tea.Msg {
+			ctx, cancel := context.WithTimeout(context.Background(), playlistTime)
+			defer cancel()
+			ps, err := l.Playlists(ctx)
+			return playlistsMsg{name, ps, err}
+		})
+	}
+	return tea.Batch(cmds...)
+}
+
+func (a *App) viewNames() []string {
+	var out []string
+	for _, sh := range a.view() {
+		out = append(out, sh.name())
+	}
+	return out
+}
+
+func (a *App) gotPlaylists(m playlistsMsg) tea.Cmd {
+	delete(a.pl.waiting, m.library)
+	delete(a.pl.failed, m.library)
+	if m.err != nil {
+		a.pl.failed[m.library] = m.err
+		a.showPlaylists()
+		return a.say(m.library+": "+m.err.Error(), true)
+	}
+	old := a.pl.lists[m.library]
+	a.pl.lists[m.library] = m.list
+	var cmd tea.Cmd
+	for _, p := range old {
+		k := playlistKey(p)
+		now, there := a.playlist(k)
+		same := there && now.Tracks == p.Tracks && now.Changed.Equal(p.Changed)
+		if same || a.pl.edits[k] != nil {
+			continue
+		}
+		if ours := a.pl.trust[k]; ours {
+			delete(a.pl.trust, k)
+			if there && now.Tracks == len(a.pl.tracks[k]) {
+				continue
+			}
+		}
+		switch {
+		case a.pl.open != k:
+			delete(a.pl.tracks, k)
+		case there:
+			cmd = a.askPlaylist(k)
+		default:
+			a.pl.open = ""
+		}
+	}
+	a.showPlaylists()
+	a.showPicker()
+	return cmd
+}
+
+// askPlaylist reads the tracks of a playlist, and then does something with
+// them.
+func (a *App) askPlaylist(key string, what ...use) tea.Cmd {
+	library, id, _ := strings.Cut(key, "\x00")
+	l := a.keeper(library)
+	if l == nil {
+		return nil
+	}
+	if slices.ContainsFunc(what, use.plays) {
+		a.newWish()
+	}
+	a.pl.asked[key]++
+	asked, wish := a.pl.asked[key], a.wish
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), playlistTime)
+		defer cancel()
+		ts, err := l.PlaylistTracks(ctx, id)
+		return playlistMsg{key, asked, ts, err, what, wish}
+	}
+}
+
+func (a *App) gotPlaylist(m playlistMsg) tea.Cmd {
+	if m.err != nil {
+		return a.say("Can't read the playlist: "+m.err.Error(), true)
+	}
+	if m.asked == a.pl.asked[m.key] {
+		a.pl.tracks[m.key] = m.tracks
+		if a.pl.open == m.key {
+			a.pl.canUndo = false
+			a.showPlaylists()
+		}
+	}
+	var cmds []tea.Cmd
+	for _, w := range m.what {
+		if !w.plays() || m.wish == a.wish {
+			cmds = append(cmds, a.use(m.tracks, w))
+		}
+	}
+	return tea.Batch(cmds...)
+}
+
+// usePlaylist plays a playlist or adds it to the queue.
+func (a *App) usePlaylist(key string, what use) tea.Cmd {
+	if ts, ok := a.pl.tracks[key]; ok {
+		return a.use(ts, what)
+	}
+	p, _ := a.playlist(key)
+	return tea.Batch(a.say("Reading "+p.Name+"…", false), a.askPlaylist(key, what))
+}
+
+func (a *App) openPlaylist(p music.Playlist) tea.Cmd {
+	a.pl.open, a.pl.canUndo = playlistKey(p), false
+	a.filter.SetValue("")
+	a.plTracks.Top()
+	a.showPlaylists()
+	a.plTracks.Top()
+	if _, ok := a.pl.tracks[a.pl.open]; ok {
+		return nil
+	}
+	return a.askPlaylist(a.pl.open)
+}
+
+func (a *App) closePlaylist() {
+	key := a.pl.open
+	a.pl.open = ""
+	a.filter.SetValue("")
+	a.showPlaylists()
+	a.plList.Select(key)
+}
+
+// showPlaylists lists the playlists, or the tracks of the open one, that match
+// the filter.
+func (a *App) showPlaylists() {
+	words := strings.Fields(music.Fold(a.filter.Value()))
+	if a.tab != tabPlaylists {
+		words = nil
+	}
+	var gs []treelist.Group
+	if a.pl.open != "" {
+		for i, t := range a.pl.tracks[a.pl.open] {
+			if music.Matches(words, t.Title, t.Artist, t.Album) {
+				gs = append(gs, treelist.Group{ID: fmt.Sprint(i), Data: playlistRow{t, i}})
+			}
+		}
+		a.plTracks.SetGroups(gs)
+		return
+	}
+	for _, name := range a.viewNames() {
+		for _, p := range a.pl.lists[name] {
+			if music.Matches(words, p.Name) {
+				gs = append(gs, treelist.Group{ID: playlistKey(p), Data: p})
+			}
+		}
+	}
+	a.plList.SetGroups(gs)
+}
+
+// playlistActions are the keys that only this screen has.
+func (a *App) playlistActions() [][2]string {
+	if a.pl.open == "" {
+		out := [][2]string{{"N", "new"}}
+		if r, ok := a.plList.Current(); ok && !r.Data.(music.Playlist).ReadOnly {
+			out = append(out, [2]string{"e", "rename"}, [2]string{"D", "delete"})
+		}
+		return out
+	}
+	var out [][2]string
+	if p, _ := a.playlist(a.pl.open); !p.ReadOnly && a.plTracks.Len() > 0 {
+		out = append(out, [2]string{"x", "remove"}, [2]string{"K", "up"}, [2]string{"J", "down"})
+	}
+	if a.pl.canUndo {
+		out = append(out, [2]string{"u", "undo"})
+	}
+	return out
+}
+
+// playlistKeyPress deals with the keys that change playlists, and reports
+// whether k is one.
+func (a *App) playlistKeyPress(k string) (bool, tea.Cmd) {
+	confirmed := a.pl.confirm
+	a.pl.confirm = ""
+	if a.pl.open != "" {
+		return a.trackKeyPress(k, confirmed)
+	}
+	r, ok := a.plList.Current()
+	switch k {
+	case "N":
+		return true, a.newPlaylist(nil)
+	case "e", "D", "delete":
+	default:
+		return false, nil
+	}
+	if !ok {
+		return true, nil
+	}
+	p := r.Data.(music.Playlist)
+	if p.ReadOnly {
+		return true, a.say(p.Name+" can't be changed: the server makes it, or it is someone else's", false)
+	}
+	if k == "e" {
+		return true, a.askName("New name for "+p.Name, p.Name, func(name string) tea.Cmd {
+			return a.change(p.Library, p.Name+" is called "+name+" now", func(ctx context.Context, l music.Playlists) error {
+				return l.RenamePlaylist(ctx, p.ID, name)
+			})
+		})
+	}
+	if confirmed != "delete "+playlistKey(p) {
+		a.pl.confirm = "delete " + playlistKey(p)
+		return true, a.say("Press "+k+" again to delete "+p.Name+" from "+p.Library+" for good. The music itself stays.", true)
+	}
+	return true, a.change(p.Library, p.Name+" is deleted", func(ctx context.Context, l music.Playlists) error { return l.DeletePlaylist(ctx, p.ID) })
+}
+
+func (a *App) trackKeyPress(k, confirmed string) (bool, tea.Cmd) {
+	by := 0
+	switch k {
+	case "x", "delete", "u":
+	case "K", "shift+up":
+		by = -1
+	case "J", "shift+down":
+		by = 1
+	default:
+		return false, nil
+	}
+	key := a.pl.open
+	p, _ := a.playlist(key)
+	ts, loaded := a.pl.tracks[key]
+	r, ok := a.plTracks.Current()
+	switch {
+	case !loaded || !ok && k != "u":
+		return true, nil
+	case p.ReadOnly:
+		return true, a.say(p.Name+" can't be changed: the server makes it, or it is someone else's", false)
+	case by != 0 && a.filter.Value() != "":
+		return true, a.say("Clear the filter (esc) to move tracks", false)
+	}
+	if gone := p.Tracks - len(ts); gone > 0 && a.pl.edits[key] == nil && !a.pl.agreed[key] {
+		if confirmed != "lose "+key {
+			a.pl.confirm = "lose " + key
+			return true, a.say(plural(gone, "track")+" of this playlist "+isAre(gone)+" hidden, as the file is missing. A change here drops "+itThem(gone)+" for good. Press "+k+" again to go on.", true)
+		}
+		a.pl.agreed[key] = true
+	}
+	var now []music.Track
+	at := 0
+	text := ""
+	switch {
+	case k == "u":
+		if !a.pl.canUndo {
+			return true, nil
+		}
+		now, at = a.pl.undo, a.plTracks.Cursor()
+		a.pl.canUndo = false
+	case by != 0:
+		at = r.Data.(playlistRow).at
+		to := at + by
+		if to < 0 || to >= len(ts) {
+			return true, nil
+		}
+		now = slices.Clone(ts)
+		now[at], now[to] = now[to], now[at]
+		at = to
+	default:
+		at = r.Data.(playlistRow).at
+		now = slices.Delete(slices.Clone(ts), at, at+1)
+		text = r.Data.(playlistRow).Title + " is removed; u puts it back"
+	}
+	if k != "u" {
+		a.pl.undo, a.pl.canUndo = ts, true
+	}
+	cursor := a.plTracks.Cursor()
+	cmd := a.changeTracks(key, p, now)
+	a.showPlaylists()
+	if by != 0 || k == "u" {
+		a.plTracks.Select(fmt.Sprint(at))
+	} else if rows := a.plTracks.Rows(); len(rows) > 0 {
+		a.plTracks.Select(rows[min(cursor, len(rows)-1)].ID)
+	}
+	if text != "" {
+		cmd = tea.Batch(cmd, a.say(text, false))
+	}
+	return true, cmd
+}
+
+func isAre(n int) string {
+	if n == 1 {
+		return "is"
+	}
+	return "are"
+}
+
+func itThem(n int) string {
+	if n == 1 {
+		return "it"
+	}
+	return "them"
+}
+
+func ids(ts []music.Track) []string {
+	out := make([]string, len(ts))
+	for i, t := range ts {
+		out[i] = t.ID
+	}
+	return out
+}
+
+// changeTracks changes the tracks of a playlist here at once, and on the
+// server after a moment without another change.
+func (a *App) changeTracks(key string, p music.Playlist, now []music.Track) tea.Cmd {
+	e := a.pl.edits[key]
+	if e == nil {
+		was := a.pl.tracks[key]
+		e = &playlistEdit{was: ids(was), gone: max(p.Tracks-len(was), 0)}
+		a.pl.edits[key] = e
+	}
+	a.pl.tracks[key] = now
+	a.pl.asked[key]++ // what is on its way is out of date
+	e.seq++
+	e.more = e.saving
+	seq := e.seq
+	return tea.Tick(keepAfter, func(time.Time) tea.Msg { return savePlaylistMsg{key, seq} })
+}
+
+func (a *App) savePlaylist(key string) tea.Cmd {
+	e := a.pl.edits[key]
+	if e == nil || e.saving {
+		return nil
+	}
+	library, id, _ := strings.Cut(key, "\x00")
+	l := a.keeper(library)
+	if l == nil {
+		delete(a.pl.edits, key)
+		return nil
+	}
+	e.saving, e.more = true, false
+	was, now, gone := e.was, ids(a.pl.tracks[key]), e.gone
+	return func() tea.Msg {
+		if slices.Equal(was, now) {
+			return savedPlaylistMsg{key, now, nil}
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), playlistTime)
+		defer cancel()
+		return savedPlaylistMsg{key, now, l.ReplacePlaylist(ctx, id, was, now, gone)}
+	}
+}
+
+func (a *App) savedPlaylist(m savedPlaylistMsg) tea.Cmd {
+	e := a.pl.edits[m.key]
+	if e == nil {
+		return nil
+	}
+	library, _, _ := strings.Cut(m.key, "\x00")
+	e.saving = false
+	if m.err == nil && e.more { // changed again meanwhile
+		e.was, e.gone = m.now, 0
+		return a.savePlaylist(m.key)
+	}
+	delete(a.pl.edits, m.key)
+	a.pl.canUndo = a.pl.canUndo && m.err == nil
+	cmds := []tea.Cmd{a.loadPlaylists(library)}
+	if m.err != nil { // show what the server has
+		p, _ := a.playlist(m.key)
+		cmds = append(cmds, a.say("The change to "+p.Name+" wasn't saved: "+m.err.Error(), true), a.askPlaylist(m.key))
+	} else {
+		a.pl.trust[m.key] = true
+		delete(a.pl.agreed, m.key)
+		for i, p := range a.pl.lists[library] {
+			if playlistKey(p) == m.key {
+				a.pl.lists[library][i].Tracks = len(m.now)
+			}
+		}
+	}
+	if a.quitting && len(a.pl.edits) == 0 {
+		return tea.Quit
+	}
+	return tea.Batch(cmds...)
+}
+
+// quit ends idelia, after changes to playlists are saved.
+func (a *App) quit() tea.Cmd {
+	if a.quitting || len(a.pl.edits) == 0 {
+		return tea.Quit
+	}
+	a.quitting = true
+	cmds := []tea.Cmd{a.say("Saving the playlist… (press again to quit at once)", false), tea.Tick(quitTime, func(time.Time) tea.Msg { return quitMsg{} })}
+	for k := range a.pl.edits {
+		cmds = append(cmds, a.savePlaylist(k))
+	}
+	return tea.Batch(cmds...)
+}
+
+// change does something else with the playlists of a library.
+func (a *App) change(library, text string, do func(context.Context, music.Playlists) error) tea.Cmd {
+	l := a.keeper(library)
+	if l == nil {
+		return a.say(library+" is gone", true)
+	}
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), playlistTime)
+		defer cancel()
+		return playlistDoneMsg{library, text, do(ctx, l)}
+	}
+}
+
+func (a *App) playlistDone(m playlistDoneMsg) tea.Cmd {
+	say := a.say(m.text, false)
+	if m.err != nil {
+		say = a.say("That didn't work: "+m.err.Error(), true)
+	}
+	return tea.Batch(say, a.loadPlaylists(m.library))
+}
+
+// Adding to a playlist.
+
+// picker asks for the playlist that tracks are added to.
+type picker struct {
+	library string
+	what    string // is added, such as a title
+	ids     func(context.Context) ([]string, error)
+	list    treelist.Model
+}
+
+// addToPlaylist asks which playlist gets what is under the cursor.
+func (a *App) addToPlaylist() tea.Cmd {
+	var data any
+	switch {
+	case a.onAlbums() && a.pane == paneAlbums:
+		if a.shown.ID != "" {
+			data = a.shown
+		}
+	case a.pane == paneTracks:
+		if r, ok := a.trackList.Current(); ok {
+			data = r.Data
+		}
+	default:
+		data = a.under()
+	}
+	pk := &picker{}
+	switch x := data.(type) {
+	case music.Album:
+		pk.what = x.Title
+		for _, c := range x.Copies {
+			if l := a.keeper(c.Library); l != nil {
+				pk.library, pk.ids = c.Library, func(ctx context.Context) ([]string, error) {
+					ts, err := l.Tracks(ctx, c.ID)
+					return ids(ts), err
+				}
+				break
+			}
+		}
+	case music.Track:
+		pk.what = x.Title
+		if a.keeper(x.Library) != nil {
+			pk.library, pk.ids = x.Library, func(context.Context) ([]string, error) { return []string{x.ID}, nil }
+			break
+		}
+		for _, c := range a.twins[music.Copy{Library: x.Library, ID: x.AlbumID}] {
+			if l := a.keeper(c.Library); l != nil {
+				pk.library, pk.ids = c.Library, func(ctx context.Context) ([]string, error) {
+					ts, err := l.Tracks(ctx, c.ID)
+					if err != nil {
+						return nil, err
+					}
+					if i := music.SameTrack(x, ts); i >= 0 {
+						return []string{ts[i].ID}, nil
+					}
+					return nil, errors.New("the server doesn't have that track")
+				}
+				break
+			}
+		}
+	default:
+		return a.say("Only albums and tracks can be added to a playlist", false)
+	}
+	if pk.ids == nil {
+		return a.say("That is only in a folder. Playlists are on the server, and can only have its music.", false)
+	}
+	pk.list = treelist.New(func(r treelist.Row, w int) string {
+		p, ok := r.Data.(music.Playlist)
+		if !ok {
+			return col(" + New playlist", w)
+		}
+		return " " + col(p.Name, w-1-2-13-1) + "  " + rcol(plural(p.Tracks, "track"), 13) + " "
+	})
+	pk.list.Flat = true
+	a.picker = pk
+	a.showPicker()
+	return a.loadPlaylists(pk.library)
+}
+
+func (a *App) showPicker() {
+	if a.picker == nil {
+		return
+	}
+	gs := []treelist.Group{{ID: "new"}}
+	for _, p := range a.pl.lists[a.picker.library] {
+		if !p.ReadOnly {
+			gs = append(gs, treelist.Group{ID: playlistKey(p), Data: p})
+		}
+	}
+	a.picker.list.SetGroups(gs)
+}
+
+func (a *App) pickerKey(k string) tea.Cmd {
+	pk := a.picker
+	switch k {
+	case "esc", "q", "left", "h":
+		a.picker = nil
+	case "up", "k":
+		pk.list.Up()
+	case "down", "j":
+		pk.list.Down()
+	case "pgup":
+		pk.list.PageUp()
+	case "pgdown":
+		pk.list.PageDown()
+	case "home", "g":
+		pk.list.Top()
+	case "end", "G":
+		pk.list.Bottom()
+	case "enter":
+		r, ok := pk.list.Current()
+		if !ok {
+			return nil
+		}
+		a.picker = nil
+		p, ok := r.Data.(music.Playlist)
+		if !ok {
+			return a.newPlaylist(pk)
+		}
+		if a.pl.edits[playlistKey(p)] != nil {
+			return a.say(p.Name+" is still being saved; try again in a moment", false)
+		}
+		return a.change(p.Library, pk.what+" is added to "+p.Name, func(ctx context.Context, l music.Playlists) error {
+			ts, err := pk.ids(ctx)
+			if err != nil {
+				return err
+			}
+			return l.AddToPlaylist(ctx, p.ID, ts)
+		})
+	}
+	return nil
+}
+
+// newPlaylist asks for a name and makes a playlist, with what was picked if pk
+// isn't nil.
+func (a *App) newPlaylist(pk *picker) tea.Cmd {
+	library := ""
+	if pk != nil {
+		library = pk.library
+	} else {
+		for _, name := range a.viewNames() {
+			if a.keeper(name) != nil {
+				library = name
+				break
+			}
+		}
+	}
+	if library == "" {
+		return a.say("Playlists need a server", false)
+	}
+	return a.askName("Name of the new playlist on "+library, "", func(name string) tea.Cmd {
+		return a.change(library, name+" is on "+library+" now", func(ctx context.Context, l music.Playlists) error {
+			var ts []string
+			if pk != nil {
+				var err error
+				if ts, err = pk.ids(ctx); err != nil {
+					return err
+				}
+			}
+			return l.CreatePlaylist(ctx, name, ts)
+		})
+	})
+}
+
+// prompt asks for a line of text.
+type prompt struct {
+	title string
+	in    textinput.Model
+	done  func(string) tea.Cmd
+}
+
+func (a *App) askName(title, text string, done func(string) tea.Cmd) tea.Cmd {
+	in := textinput.New()
+	in.Prompt, in.CharLimit, in.Width = "", 200, 44
+	if a.o.Static {
+		in.Cursor.SetMode(cursor.CursorStatic)
+	}
+	in.SetValue(text)
+	a.prompt = &prompt{title, in, done}
+	return a.prompt.in.Focus()
+}
+
+func (a *App) promptKey(msg tea.KeyMsg) tea.Cmd {
+	switch msg.Type {
+	case tea.KeyEsc:
+		a.prompt = nil
+		return nil
+	case tea.KeyEnter:
+		text := strings.TrimSpace(a.prompt.in.Value())
+		if text == "" {
+			return nil
+		}
+		done := a.prompt.done
+		a.prompt = nil
+		return done(text)
+	}
+	var cmd tea.Cmd
+	a.prompt.in, cmd = a.prompt.in.Update(msg)
+	return cmd
+}
+
+// Drawing.
+
+func (a *App) promptView(w, h int) string {
+	iw, _ := panel.Inner(w, h)
+	a.prompt.in.Width = max(min(iw-6, 60), 1)
+	return panel.Render(a.theme, panel.Opts{Title: a.prompt.title, Focused: true, Width: w, Height: h},
+		"\n "+a.fg(a.theme.Accent).Render("Name: ")+a.prompt.in.View())
+}
+
+func (a *App) pickerView(w, h int) string {
+	iw, ih := panel.Inner(w, h)
+	counter := ""
+	if a.pl.waiting[a.picker.library] {
+		counter = "loading…"
+	}
+	a.picker.list.SetHeight(max(ih, 1))
+	return panel.Render(a.theme, panel.Opts{Title: "Add " + a.picker.what + " to", Counter: counter, Focused: true, Width: w, Height: h}, a.picker.list.View(a.theme, iw, true))
+}
+
+func (a *App) playlistsView(w, h int) string {
+	iw, ih := panel.Inner(w, h)
+	waiting, keepers := false, 0
+	var failed error
+	for _, name := range a.viewNames() {
+		if a.keeper(name) != nil {
+			keepers++
+		}
+		waiting = waiting || a.pl.waiting[name]
+		if err := a.pl.failed[name]; err != nil && failed == nil {
+			failed = err
+		}
+	}
+	list, title := a.list(), "Playlists"
+	var counter, body string
+	if a.pl.open != "" {
+		p, _ := a.playlist(a.pl.open)
+		ts, loaded := a.pl.tracks[a.pl.open]
+		title = p.Name
+		var length time.Duration
+		for _, t := range ts {
+			length += t.Length
+		}
+		counter = plural(len(ts), "track") + ", " + clock(length)
+		if list.Len() != len(ts) {
+			counter = fmt.Sprintf("%d of %s", list.Len(), plural(len(ts), "track"))
+		}
+		if gone := p.Tracks - len(ts); gone > 0 && a.pl.edits[a.pl.open] == nil && loaded {
+			counter += fmt.Sprintf(", %d hidden without a file", gone)
+		}
+		if p.ReadOnly {
+			counter += ", read-only"
+		}
+		if a.pl.edits[a.pl.open] != nil {
+			counter += ", saving…"
+		}
+		switch {
+		case !loaded:
+			counter = ""
+			body = a.middle(iw, ih, a.theme.Muted, "Loading "+plural(p.Tracks, "track")+"…")
+		case len(ts) == 0:
+			body = a.middle(iw, ih, a.theme.Muted, "This playlist is empty.\n\nPress P on an album or a track to add it.")
+		}
+	} else {
+		counter = plural(list.Len(), "playlist")
+		if waiting {
+			counter += ", loading…"
+		}
+		switch {
+		case list.Len() > 0 || a.filter.Value() != "":
+		case waiting:
+			body = a.middle(iw, ih, a.theme.Muted, "Loading playlists…")
+		case failed != nil:
+			body = a.middle(iw, ih, a.theme.Error, failed.Error()+"\n\nPress r to try again.")
+		case keepers == 0:
+			body = a.middle(iw, ih, a.theme.Muted, "Playlists are kept on a server, and there is none here.")
+		default:
+			body = a.middle(iw, ih, a.theme.Muted, "There are no playlists yet. Press N for a new one.")
+		}
+	}
+	filter := ""
+	if a.typing || a.filter.Value() != "" {
+		a.filter.Width = max(iw-4, 1)
+		filter = a.fg(a.theme.Accent).Render(" / ") + a.filter.View() + "\n"
+		ih--
+	}
+	switch {
+	case body != "":
+		filter = ""
+	case list.Len() == 0:
+		body = a.middle(iw, ih, a.theme.Muted, "Nothing matches.")
+	default:
+		list.SetHeight(max(ih, 1))
+		body = list.View(a.theme, iw, !a.typing)
+	}
+	return panel.Render(a.theme, panel.Opts{Title: title, Counter: counter, Focused: true, Width: w, Height: h}, filter+body)
+}
+
+func (a *App) playlistRow(r treelist.Row, w int) string {
+	p := r.Data.(music.Playlist)
+	note := ""
+	if p.ReadOnly {
+		note = "read-only"
+	}
+	where := ""
+	if len(a.shelves) > 1 && len(a.pl.lists) > 1 {
+		where = p.Library
+	}
+	return " " + col(p.Name, max(w-1-2-9-2-14-2-13-2-10-1, 1)) + "  " + col(note, 9) + "  " + col(where, 14) + "  " +
+		rcol(plural(p.Tracks, "track"), 13) + "  " + rcol(clock(p.Length), 10) + " "
+}
+
+func (a *App) playlistTrackRow(r treelist.Row, w int) string {
+	t := r.Data.(playlistRow)
+	mark := "  "
+	if s := a.player.State(); s.Playing && s.Track.ID == t.ID && s.Track.Library == t.Library {
+		mark = "▸ "
+	}
+	rest := max(w-2-5-2-2-2-7-1, 2)
+	return mark + rcol(fmt.Sprint(t.at+1), 5) + "  " + col(t.Title, rest/2) + "  " + col(t.Artist+" · "+t.Album, rest-rest/2) + "  " + rcol(clock(t.Length), 7) + " "
+}
+
+func (a *App) hint() string {
+	if a.prompt != nil {
+		return " enter save  esc cancel"
+	}
+	return " enter add  ↑↓ move  esc cancel"
+}

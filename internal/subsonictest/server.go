@@ -12,6 +12,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -48,6 +49,7 @@ type Server struct {
 	similar  map[string][]string
 	played   map[string]time.Time
 	counts   map[string]int
+	lists    []*Playlist
 	held     map[string]chan struct{}
 	mute     bool
 	cut      bool
@@ -132,7 +134,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadGateway)
 		return
 	}
-	q := r.URL.Query()
+	_ = r.ParseForm()
+	q := r.Form
 	sum := md5.Sum([]byte(Password + q.Get("s")))
 	if q.Get("u") != User || q.Get("t") != hex.EncodeToString(sum[:]) {
 		answer(w, "failed", map[string]any{"error": map[string]any{"code": 40, "message": "Wrong username or password"}})
@@ -200,6 +203,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		rand.Shuffle(len(songs), func(i, j int) { songs[i], songs[j] = songs[j], songs[i] })
 		size, _ := strconv.Atoi(q.Get("size"))
 		answer(w, "ok", map[string]any{"randomSongs": map[string]any{"song": songs[:min(size, len(songs))]}})
+	case "/rest/getPlaylists.view", "/rest/getPlaylist.view", "/rest/createPlaylist.view", "/rest/updatePlaylist.view", "/rest/deletePlaylist.view":
+		s.playlist(w, strings.TrimSuffix(path.Base(r.URL.Path), ".view"), q)
 	case "/rest/search3.view":
 		songs := []map[string]any{}
 		for _, a := range s.albums {

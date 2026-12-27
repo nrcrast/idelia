@@ -66,6 +66,38 @@ With several libraries, the name of a library stands beside an album only if tha
 tells you something. If nearly everything is on your server, only the albums that
 are elsewhere, or in both places, have a name beside them.
 
+## Playlists
+
+These are the playlists of your server, so other apps see your changes. Folders
+have none.
+
+| Key | |
+| --- | --- |
+| Enter | play the playlist; in an open one, play from that track |
+| `→` `←` | show its tracks, go back |
+| `S` | shuffle all of it |
+| `a` `A` | add it to Up next, at the end or first |
+| `N` | new playlist |
+| `e` | rename |
+| `D` | delete; press it twice. The music stays |
+| `J` `K` | in an open playlist: move the track down, up |
+| `x` | in an open playlist: remove the track |
+| `u` | undo the last move or removal |
+
+`P` on an album or a track, on any screen, adds it to a playlist or to a new one.
+If you have the album in a folder and on the server, the server's copy is added.
+Music that is only in a folder can't be added.
+
+Playlists marked "read-only" are made by the server from rules, or belong to
+someone else. They can only be played.
+
+Moves and removals are saved after a second. If the playlist was changed somewhere
+else meanwhile, idelia doesn't overwrite it: it says so and shows the new one.
+
+A playlist can have tracks whose files are gone. The server hides them, and they
+come back if the files do. Moving or removing a track drops them for good, so
+idelia asks first. Adding and renaming keep them.
+
 ## Search
 
 | Key | |
@@ -74,7 +106,7 @@ are elsewhere, or in both places, have a name beside them.
 | Esc | to the results, then to the screen you came from |
 
 Numbers are part of the text while you are in the field. After Tab or Esc, `1` to
-`5` change the screen.
+`6` change the screen.
 
 ## Queue
 
@@ -99,7 +131,7 @@ The queue and your place in it are kept when you quit. idelia never starts playi
 
 | Key | |
 | --- | --- |
-| `1` `2` `3` `4` `5` | home, albums, artists, search, queue |
+| `1` to `6` | home, albums, artists, playlists, search, queue |
 | `↑` `↓` `PgUp` `PgDn` `g` `G` | move in a list |
 | `v` | show the next library, or all |
 | `s` | settings; add and remove libraries |

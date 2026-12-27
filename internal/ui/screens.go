@@ -23,11 +23,12 @@ const (
 	tabHome tab = iota
 	tabAlbums
 	tabArtists
+	tabPlaylists
 	tabSearch
 	tabQueue
 )
 
-var tabNames = []string{"Home", "Albums", "Artists", "Search", "Queue"}
+var tabNames = []string{"Home", "Albums", "Artists", "Playlists", "Search", "Queue"}
 
 const (
 	// typingPause is how long to wait for another key before searching.
@@ -80,6 +81,10 @@ func (a *App) list() *treelist.Model {
 		return &a.homeList
 	case a.tab == tabArtists && a.artist.ID == "":
 		return &a.artistList
+	case a.tab == tabPlaylists && a.pl.open != "":
+		return &a.plTracks
+	case a.tab == tabPlaylists:
+		return &a.plList
 	case a.tab == tabSearch:
 		return &a.foundList
 	case a.tab == tabQueue:
@@ -104,6 +109,9 @@ func (a *App) under() any {
 		}
 		return h.album
 	}
+	if t, ok := r.Data.(playlistRow); ok {
+		return t.Track
+	}
 	return r.Data
 }
 
@@ -122,9 +130,12 @@ func (a *App) changeTab(to tab) tea.Cmd {
 	}
 	a.tab, a.pane, a.settings, a.help = to, paneAlbums, nil, false
 	a.artist = music.Artist{}
+	a.pl.open, a.pl.confirm = "", ""
 	a.filter.SetValue("")
 	a.refilter()
 	switch to {
+	case tabPlaylists:
+		return a.loadPlaylists(a.viewNames()...)
 	case tabHome:
 		a.pick()
 		a.showHome()
@@ -384,8 +395,10 @@ func (a *App) add(next bool) tea.Cmd {
 		return a.use([]music.Track{x}, what)
 	case music.Album:
 		return a.fetch(x, what)
+	case music.Playlist:
+		return a.usePlaylist(playlistKey(x), what)
 	}
-	return a.say("Only albums and tracks can be added to the queue", false)
+	return a.say("Only albums, playlists and tracks can be added to the queue", false)
 }
 
 // Drawing.
@@ -577,10 +590,17 @@ var helpKeys = [][2]string{
 	{"enter", "play it, and the rest of the album"},
 	{"a  A", "add to Up next: at its end, or first"},
 	{"→  ←", "to the tracks, and back (or tab)"},
-	{"S", "shuffle the album or artist; on Home, everything"},
+	{"S", "shuffle the album, artist or playlist; on Home, everything"},
+	{"P", "add to a playlist"},
 	{"c", "another copy of the album"},
 	{"o", "order of the albums"},
 	{"/", "filter; esc clears it"},
+	{"", ""},
+	{"Playlists", ""},
+	{"enter", "play it; → shows its tracks"},
+	{"N  e  D", "new, rename, delete"},
+	{"J  K  x", "in one: move down, up, remove"},
+	{"u", "undo the last change"},
 	{"", ""},
 	{"Search", ""},
 	{"tab", "from the field to the results, and back"},
@@ -595,7 +615,7 @@ var helpKeys = [][2]string{
 	{"", ""},
 	{"Everywhere", ""},
 	{"↑↓ PgUp PgDn", "move; g and G go to the start and end"},
-	{"1 2 3 4 5", "home, albums, artists, search, queue"},
+	{"1 to 6", "the screens named at the top"},
 	{"v", "next library, or all of them"},
 	{"s", "settings and libraries"},
 	{"r", "read the libraries again"},

@@ -270,11 +270,16 @@ func (c *Client) Source(t music.Track) (string, error) {
 }
 
 func (c *Client) address(method string, q url.Values) string {
+	return c.base + "/rest/" + method + ".view?" + c.signed(q)
+}
+
+// signed returns the parameters with the credentials.
+func (c *Client) signed(q url.Values) string {
 	v := url.Values{"u": {c.cred.User}, "s": {c.cred.Salt}, "t": {c.cred.Token}, "v": {apiVersion}, "c": {"idelia"}, "f": {"json"}}
 	for k, x := range q {
 		v[k] = x
 	}
-	return c.base + "/rest/" + method + ".view?" + v.Encode()
+	return v.Encode()
 }
 
 // The parts of the API's answers idelia uses.
@@ -298,7 +303,11 @@ type (
 		SearchResult struct {
 			Song []songJSON `json:"song"`
 		} `json:"searchResult3"`
-		Random struct {
+		Playlists struct {
+			Playlist []playlistJSON `json:"playlist"`
+		} `json:"playlists"`
+		Playlist playlistJSON `json:"playlist"`
+		Random   struct {
 			Song []songJSON `json:"song"`
 		} `json:"randomSongs"`
 		Artists struct {
@@ -375,11 +384,26 @@ func lossless(suffix string, kbps int) bool {
 // get calls an API method. Its errors never hold the address, which has the
 // credentials in it.
 func (c *Client) get(ctx context.Context, method string, q url.Values) (response, error) {
-	var none response
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.address(method, q), nil)
 	if err != nil {
-		return none, errors.New("the server's address can't be used")
+		return response{}, errors.New("the server's address can't be used")
 	}
+	return c.do(ctx, req)
+}
+
+// post is get for changes and for parameters that are too long for an
+// address.
+func (c *Client) post(ctx context.Context, method string, q url.Values) (response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/rest/"+method+".view", strings.NewReader(c.signed(q)))
+	if err != nil {
+		return response{}, errors.New("the server's address can't be used")
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	return c.do(ctx, req)
+}
+
+func (c *Client) do(ctx context.Context, req *http.Request) (response, error) {
+	var none response
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return none, withoutAddress(err)

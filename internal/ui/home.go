@@ -205,13 +205,18 @@ func (a *App) shuffle() tea.Cmd {
 	if a.onAlbums() {
 		return a.withAlbum(shuffleIt)
 	}
+	if a.tab == tabPlaylists && a.pl.open != "" {
+		return a.usePlaylist(a.pl.open, shuffleIt)
+	}
 	switch x := a.under().(type) {
+	case music.Playlist:
+		return a.usePlaylist(playlistKey(x), shuffleIt)
 	case music.Album:
 		return a.fetch(x, shuffleIt)
 	case music.Artist:
 		return a.shuffleArtist(x)
 	}
-	return a.say("Only albums and artists can be shuffled", false)
+	return a.say("Only albums, artists and playlists can be shuffled", false)
 }
 
 // shuffleArtist plays all of an artist's albums in any order.
