@@ -155,6 +155,9 @@ func (a *App) gotPlaylists(m playlistsMsg) tea.Cmd {
 	if m.err != nil {
 		a.pl.failed[m.library] = m.err
 		a.showPlaylists()
+		if a.isErr && a.notice != "" {
+			return nil // such as why a change failed, which tells more
+		}
 		return a.say(m.library+": "+m.err.Error(), true)
 	}
 	old := a.pl.lists[m.library]
