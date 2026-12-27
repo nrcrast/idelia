@@ -46,7 +46,7 @@ func TestMenu(t *testing.T) {
 		s.press("esc")
 		s.loses("Actions · ")
 	}
-	const end = " L v r s ?"
+	const end = " L v f r s ?"
 	opens("Album", "enter → a A P m S o M /"+end)
 	s.press("down")
 	s.sees("Shared")
@@ -106,4 +106,27 @@ func TestMenu(t *testing.T) {
 	s.sees("Actions · ", "Playing · 1 of 2")
 	s.press("esc")
 	s.sees(". more")
+}
+
+func TestScan(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	srv := subsonictest.New(t, time.Minute, subsonictest.Album{ID: "a", Title: "Album", Artist: "Ann", Tracks: []string{"One"}})
+	s := start(t, 118, 30, withServer(t, srv))
+	s.sees("1 album")
+	srv.Drop(subsonictest.Album{ID: "b", Title: "Brand New", Artist: "Bee", Tracks: []string{"Two"}})
+	s.press("r") // reading again isn't enough
+	s.press("f")
+	s.sees("Far looks for new music", "Far (scanning)", "1 album")
+	s.press("f") // not twice
+	s.sees("Far has 1 new album", "2 albums", "Brand New")
+	s.loses("scanning")
+	if n := len(srv.Requests("startScan")); n != 1 {
+		t.Errorf("%d scans", n)
+	}
+	s.press("f")
+	s.sees("Far is up to date; no new albums")
+	srv.ForbidScan()
+	s.press("f")
+	s.sees("the server doesn't allow that for your user", "2 albums")
 }

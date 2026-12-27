@@ -165,8 +165,19 @@ The queue and your place in it are kept when you quit. idelia never starts playi
 | `↑` `↓` `PgUp` `PgDn` `g` `G` | move in a list |
 | `v` | show the next library, or all |
 | `s` | settings; add and remove libraries |
-| `r` | read the libraries again |
+| `f` | find new music: the server scans its files, then idelia reads it again |
+| `r` | read the libraries again, without a scan |
 | `q` | quit |
+
+## New music on the server
+
+idelia reads the libraries when it starts, and again with `r` or `f`. What is added
+to the server meanwhile doesn't show by itself.
+
+`f` makes the server look for new and changed files first. You can go on using idelia
+until it is done; then it says how many albums are new. Navidrome allows this only
+for administrators. Folders are read again at once. With `v` you choose which
+libraries that is for.
 
 ## When something goes wrong
 

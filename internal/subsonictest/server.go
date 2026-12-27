@@ -50,6 +50,10 @@ type Server struct {
 	played   map[string]time.Time
 	counts   map[string]int
 	lists    []*Playlist
+	found    []Album // by the next scan
+	scan     int     // answers until it is done
+	scans    int
+	noScan   bool
 	held     map[string]chan struct{}
 	mute     bool
 	cut      bool
@@ -80,6 +84,12 @@ func (s *Server) SetSimilar(artist string, similar ...string) {
 
 // SetDown makes every request fail, or work again.
 func (s *Server) SetDown(v bool) { s.mu.Lock(); s.down, s.cut = v, false; s.mu.Unlock() }
+
+// Drop puts albums where the server only finds them with its next scan.
+func (s *Server) Drop(as ...Album) { s.mu.Lock(); s.found = append(s.found, as...); s.mu.Unlock() }
+
+// ForbidScan lets the user start no scan.
+func (s *Server) ForbidScan() { s.mu.Lock(); s.noScan = true; s.mu.Unlock() }
 
 // SetMute makes the server count plays but fail to answer, or work again.
 func (s *Server) SetMute(v bool) { s.mu.Lock(); s.mute = v; s.mu.Unlock() }
@@ -205,6 +215,20 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		answer(w, "ok", map[string]any{"randomSongs": map[string]any{"song": songs[:min(size, len(songs))]}})
 	case "/rest/getPlaylists.view", "/rest/getPlaylist.view", "/rest/createPlaylist.view", "/rest/updatePlaylist.view", "/rest/deletePlaylist.view":
 		s.playlist(w, strings.TrimSuffix(path.Base(r.URL.Path), ".view"), q)
+	case "/rest/startScan.view", "/rest/getScanStatus.view":
+		if strings.Contains(r.URL.Path, "start") {
+			if s.noScan {
+				answer(w, "failed", map[string]any{"error": map[string]any{"code": 50, "message": "User is not authorized for the given operation"}})
+				return
+			}
+			s.scan = 3
+		} else if s.scan > 0 {
+			if s.scan--; s.scan == 0 {
+				s.albums, s.found, s.scans = append(s.albums, s.found...), nil, s.scans+1
+			}
+		}
+		// Like Navidrome, it doesn't say at once that it has started.
+		answer(w, "ok", map[string]any{"scanStatus": map[string]any{"scanning": s.scan == 1 || s.scan == 2, "lastScan": fmt.Sprint("scan ", s.scans)}})
 	case "/rest/search3.view":
 		songs := []map[string]any{}
 		for _, a := range s.albums {

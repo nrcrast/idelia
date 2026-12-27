@@ -454,7 +454,7 @@ func TestSeekAndReports(t *testing.T) {
 		got = append(got, fmt.Sprint(t.ID, played))
 		return nil
 	}
-	ts := append(files(t, dir, time.Minute, "long"), files(t, dir, time.Second, "short")...)
+	ts := append(files(t, dir, time.Minute, "long"), files(t, dir, 3*time.Second, "short")...)
 	if err := p.Play(ts, 0); err != nil {
 		t.Fatal(err)
 	}

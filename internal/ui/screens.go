@@ -631,7 +631,8 @@ var helpKeys = [][2]string{
 	{"1 to 6", "the screens named at the top"},
 	{"v", "next library, or all of them"},
 	{"s", "settings and libraries"},
-	{"r", "read the libraries again"},
+	{"f", "find new music: make the server scan its files"},
+	{"r", "read the libraries again, without a scan"},
 	{"?", "this help"},
 	{"q", "quit"},
 }

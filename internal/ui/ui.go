@@ -115,8 +115,12 @@ type shelf struct {
 	loading bool
 	err     error
 	gen     int // changes when it is loaded again
-	ctx     context.Context
-	cancel  context.CancelFunc
+	// scanning: the server looks for new files.
+	scanning bool
+	// before has the IDs of the albums that were known, to tell what is new.
+	before map[string]bool
+	ctx    context.Context
+	cancel context.CancelFunc
 }
 
 func (s *shelf) name() string { return s.cfg.Name }
@@ -362,6 +366,8 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case mixMsg:
 		return a, a.gotMix(msg)
+	case scannedMsg:
+		return a, a.scanned(msg)
 	case marksMsg:
 		return a, a.gotMarks(msg)
 	case playlistsMsg:
@@ -478,7 +484,9 @@ func (a *App) gotAlbums(m albumsMsg) tea.Cmd {
 		sh.loading, sh.err = false, m.err
 		if m.err != nil {
 			cmd = a.say(sh.name()+": "+m.err.Error(), true)
-			sh.albums = nil // they can't be played
+			sh.albums, sh.before = nil, nil // they can't be played
+		} else {
+			cmd = a.news(sh)
 		}
 	} else {
 		cmd = nextAlbums(sh.ctx, m.next)
@@ -991,6 +999,8 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 		}
 	case "U":
 		return a.unmark()
+	case "f":
+		return a.scan()
 	case "L":
 		return a.repeat()
 	case "1", "2", "3", "4", "5", "6":
@@ -1256,7 +1266,11 @@ func (a *App) header() string {
 		name("All", len(shown) > 1, false)
 	}
 	for _, sh := range a.shelves {
-		name(sh.name(), len(shown) == 1 && shown[0] == sh, sh.err != nil)
+		text := sh.name()
+		if sh.scanning {
+			text += " (scanning)"
+		}
+		name(text, len(shown) == 1 && shown[0] == sh, sh.err != nil)
 	}
 	line := ""
 	mark := " " + wordmark(a.theme) + "  "

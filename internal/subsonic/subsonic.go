@@ -303,6 +303,7 @@ type (
 		SearchResult struct {
 			Song []songJSON `json:"song"`
 		} `json:"searchResult3"`
+		Scan      scanJSON `json:"scanStatus"`
 		Playlists struct {
 			Playlist []playlistJSON `json:"playlist"`
 		} `json:"playlists"`
@@ -431,6 +432,8 @@ func (c *Client) do(ctx context.Context, req *http.Request) (response, error) {
 	switch r.Error.Code {
 	case 40, 41, 44: // wrong password, tokens not supported, bad key
 		return none, ErrRefused
+	case 50:
+		return none, errors.New("the server doesn't allow that for your user")
 	}
 	return none, fmt.Errorf("the server said: %s", music.Printable(r.Error.Message))
 }

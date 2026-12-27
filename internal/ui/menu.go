@@ -237,7 +237,7 @@ func (a *App) anywhereMenu() []menuItem {
 	if len(a.shelves) > 1 {
 		items = append(items, menuItem{key: "v", label: "show another library, or all"})
 	}
-	return append(items, menuItem{key: "r", label: "read the libraries again"}, menuItem{key: "s", label: "settings"}, menuItem{key: "?", label: "all keys"})
+	return append(items, menuItem{key: "f", label: "find new music: make the server scan its files"}, menuItem{key: "r", label: "read the libraries again, without a scan"}, menuItem{key: "s", label: "settings"}, menuItem{key: "?", label: "all keys"})
 }
 
 // albumWith returns the album that a track is on.
