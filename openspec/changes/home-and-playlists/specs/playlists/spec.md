@@ -35,3 +35,10 @@ The user SHALL be able to mark albums and tracks in any list, and to add everyth
 #### Scenario: Failure
 - **WHEN** an album's tracks can't be read
 - **THEN** nothing is added, and the marks stay
+
+### Requirement: No unwanted repeats
+Tracks that a playlist already has SHALL be left out when music is added to it, and the user SHALL be told how many. If it has all of them, nothing SHALL be added unless the user makes the same choice again.
+
+#### Scenario: Album that is partly there
+- **WHEN** the user adds an album of which the playlist has two tracks
+- **THEN** only the other tracks are added, and idelia says that two were already in it

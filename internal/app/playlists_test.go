@@ -235,4 +235,26 @@ func TestMarks(t *testing.T) {
 	s.press("P", "enter", "z", "enter")
 	s.sees("z is on Far now, with Five")
 	has(t, srv, "new1", "z", "c-2")
+	s.loses(" marked")
+
+	// What is there already is only added when asked for twice.
+	toZ := func() {
+		t.Helper()
+		s.press("P")
+		s.sees("New playlist", "│ z ")
+		s.press("down", "down", "enter")
+	}
+	toZ()
+	s.sees("That track is already in z")
+	has(t, srv, "new1", "z", "c-2")
+	toZ()
+	s.sees("Added Five to z again")
+	has(t, srv, "new1", "z", "c-2", "c-2")
+	toZ()
+	s.sees("That track is already in z")
+	s.press("2", "G", "up")
+	s.sees("Four", "Five")
+	toZ()
+	s.sees("Added 1 track to z; 1 was already in it")
+	has(t, srv, "new1", "z", "c-2", "c-2", "c-1")
 }

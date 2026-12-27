@@ -88,6 +88,10 @@ have none.
 If you have the album in a folder and on the server, the server's copy is added.
 Music that is only in a folder can't be added.
 
+Tracks that the playlist already has are left out, and idelia says how many. If it
+has all of them, choosing it once more with `P` adds them again. The same song from
+another album counts as another track.
+
 ### Several at once
 
 | Key | |

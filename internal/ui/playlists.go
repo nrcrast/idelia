@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -38,6 +39,7 @@ type playlists struct {
 	agreed   map[string]bool // the user knows that tracks without a file get lost
 	changing int             // other changes on their way
 	confirm  string          // what the same key does when pressed again
+	again    string          // what is added although the playlist has it
 	undo     []music.Track   // of the open one, before the last change
 	canUndo  bool
 }
@@ -541,9 +543,30 @@ func (a *App) change(library, text string, do func(context.Context, music.Playli
 	}
 }
 
+// allThereError means that a playlist has all tracks that were to be added.
+type allThereError struct {
+	name  string
+	count int
+	wish  string // picking the same again adds them anyway
+}
+
+func (e allThereError) Error() string {
+	if e.count == 1 {
+		return "That track is already in " + e.name + ". To add it again, choose " + e.name + " once more"
+	}
+	return fmt.Sprintf("All %d tracks are already in %s. To add them again, choose %s once more", e.count, e.name, e.name)
+}
+
+func wasWere(n int) string {
+	if n == 1 {
+		return "was"
+	}
+	return "were"
+}
+
 // changeWith reads the IDs of what was picked, and then does something with
-// them.
-func (a *App) changeWith(pk *picker, text string, do func(context.Context, music.Playlists, []string) error) tea.Cmd {
+// them. do returns what to tell the user.
+func (a *App) changeWith(pk *picker, do func(context.Context, music.Playlists, []string) (string, error)) tea.Cmd {
 	l := a.keeper(pk.library)
 	if l == nil {
 		return a.say(pk.library+" is gone", true)
@@ -552,23 +575,28 @@ func (a *App) changeWith(pk *picker, text string, do func(context.Context, music
 	for _, x := range pk.from {
 		reads[markKey(x)] = a.onServer(l, x)
 	}
+	note := ""
 	if left := len(pk.items) - len(pk.from); left > 0 {
-		text += fmt.Sprintf("; %d only in a folder %s left out and still marked", left, isAre(left))
+		note = fmt.Sprintf("; %d only in a folder %s left out and still marked", left, isAre(left))
 	}
 	a.pl.changing++
 	return tea.Batch(a.say("Adding "+pk.what+"…", false), func() tea.Msg {
 		ts, err := gather(pk.from, func(ctx context.Context, x any) ([]music.Track, error) { return reads[markKey(x)](ctx) })
+		text := ""
 		if err == nil {
 			ctx, cancel := context.WithTimeout(context.Background(), playlistTime)
 			defer cancel()
-			err = do(ctx, l, unique(ids(ts)))
+			text, err = do(ctx, l, unique(ids(ts)))
 		}
-		return playlistDoneMsg{pk.library, text, err, pk.from}
+		return playlistDoneMsg{pk.library, text + note, err, pk.from}
 	})
 }
 
 func (a *App) playlistDone(m playlistDoneMsg) tea.Cmd {
 	a.pl.changing--
+	var all allThereError
+	there := errors.As(m.err, &all)
+	a.pl.again = all.wish
 	if m.err == nil {
 		a.marks.remove(m.items...)
 	}
@@ -576,7 +604,10 @@ func (a *App) playlistDone(m playlistDoneMsg) tea.Cmd {
 		return tea.Quit
 	}
 	say := a.say(m.text, false)
-	if m.err != nil {
+	switch {
+	case there:
+		say = a.say(all.Error(), false)
+	case m.err != nil:
 		say = a.say("That didn't work: "+m.err.Error(), true)
 	}
 	return tea.Batch(say, a.loadPlaylists(m.library))
@@ -683,8 +714,32 @@ func (a *App) pickerKey(k string) tea.Cmd {
 		if a.pl.edits[playlistKey(p)] != nil {
 			return a.say(p.Name+" is still being saved; try again in a moment", false)
 		}
-		return a.changeWith(pk, "Added "+pk.what+" to "+p.Name, func(ctx context.Context, l music.Playlists, ts []string) error {
-			return l.AddToPlaylist(ctx, p.ID, ts)
+		wish := playlistKey(p)
+		for _, x := range pk.from {
+			wish += "\x00" + markKey(x)
+		}
+		anyway := a.pl.again == wish
+		return a.changeWith(pk, func(ctx context.Context, l music.Playlists, ts []string) (string, error) {
+			if anyway {
+				return "Added " + pk.what + " to " + p.Name + " again", l.AddToPlaylist(ctx, p.ID, ts)
+			}
+			old, err := l.PlaylistTracks(ctx, p.ID)
+			if err != nil {
+				return "", err
+			}
+			has := map[string]bool{}
+			for _, t := range old {
+				has[t.ID] = true
+			}
+			all := len(ts)
+			ts = slices.DeleteFunc(ts, func(id string) bool { return has[id] })
+			switch there := all - len(ts); {
+			case all > 0 && len(ts) == 0:
+				return "", allThereError{p.Name, all, wish}
+			case there > 0:
+				return fmt.Sprintf("Added %s to %s; %d %s already in it", plural(len(ts), "track"), p.Name, there, wasWere(there)), l.AddToPlaylist(ctx, p.ID, ts)
+			}
+			return "Added " + pk.what + " to " + p.Name, l.AddToPlaylist(ctx, p.ID, ts)
 		})
 	}
 	return nil
@@ -710,8 +765,8 @@ func (a *App) newPlaylist(pk *picker) tea.Cmd {
 	return a.askName("Name of the new playlist on "+library, "", func(name string) tea.Cmd {
 		text := name + " is on " + library + " now"
 		if pk != nil {
-			return a.changeWith(pk, text+", with "+pk.what, func(ctx context.Context, l music.Playlists, ts []string) error {
-				return l.CreatePlaylist(ctx, name, ts)
+			return a.changeWith(pk, func(ctx context.Context, l music.Playlists, ts []string) (string, error) {
+				return text + ", with " + pk.what, l.CreatePlaylist(ctx, name, ts)
 			})
 		}
 		return a.change(library, text, func(ctx context.Context, l music.Playlists) error { return l.CreatePlaylist(ctx, name, nil) })
