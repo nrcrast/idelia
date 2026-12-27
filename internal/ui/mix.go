@@ -1,0 +1,184 @@
+package ui
+
+import (
+	"context"
+	"errors"
+	"math/rand/v2"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/player"
+)
+
+const (
+	mixBatch = 50  // tracks added at a time when everything is shuffled
+	mixLeft  = 10  // more are added when fewer are left
+	mixDraw  = 200 // tracks asked of each library, as some won't do
+)
+
+// randomer is a library that can choose tracks by chance.
+type randomer interface {
+	Random(ctx context.Context, n int) ([]music.Track, error)
+}
+
+// mixMsg has more tracks for a shuffle of whole libraries.
+type mixMsg struct {
+	wish   int
+	first  bool // it starts the music
+	from   []string
+	tracks []music.Track
+	err    error // some library can't be read
+}
+
+// shuffleAll plays all music of the view in any order.
+func (a *App) shuffleAll() tea.Cmd {
+	var from []string
+	for _, sh := range a.view() {
+		from = append(from, sh.name())
+	}
+	a.newWish()
+	return tea.Batch(a.say("Shuffling "+strings.Join(from, " + ")+"…", false), a.draw(from, true, nil))
+}
+
+// moreMix adds tracks to a shuffle of whole libraries before it runs out. It
+// tries once with each track that plays.
+func (a *App) moreMix(s player.State) tea.Cmd {
+	if len(s.Mix) == 0 || !s.Playing || s.Count-s.Index > mixLeft || a.mixing || a.mixAt == s.Index {
+		return nil
+	}
+	a.mixing, a.mixAt = true, s.Index
+	return a.draw(s.Mix, false, a.player.Queue())
+}
+
+// draw chooses tracks from libraries: from each as often as it has tracks. It
+// leaves out those in had.
+func (a *App) draw(from []string, first bool, had []music.Track) tea.Cmd {
+	type source struct {
+		lib    music.Library
+		weight int
+	}
+	var in []source
+	copies := map[music.Copy][]music.Copy{} // of albums that are there several times
+	for _, sh := range a.shelves {
+		if !slices.Contains(from, sh.name()) {
+			continue
+		}
+		src := source{lib: sh.lib, weight: 1}
+		for _, al := range sh.albums {
+			src.weight += al.Tracks
+		}
+		in = append(in, src)
+	}
+	for _, al := range a.albums {
+		if len(al.Copies) > 1 {
+			for _, c := range al.Copies {
+				copies[c] = al.Copies
+			}
+		}
+	}
+	wish, libs, prefer := a.wish, a.libraries(), a.prefer()
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		m := mixMsg{wish: wish, first: first, from: from}
+		drawn := make([][]music.Track, len(in))
+		errs := make([]error, len(in))
+		var wg sync.WaitGroup
+		for i, src := range in {
+			wg.Go(func() {
+				if l, ok := src.lib.(randomer); ok {
+					drawn[i], errs[i] = l.Random(ctx, mixDraw)
+				}
+			})
+		}
+		wg.Wait()
+		m.err = errors.Join(errs...)
+
+		seen := map[string]bool{}
+		for _, t := range had {
+			seen[t.Key()] = true
+		}
+		for len(m.tracks) < mixBatch {
+			total := 0
+			for i, src := range in {
+				if len(drawn[i]) > 0 {
+					total += src.weight
+				}
+			}
+			if total == 0 {
+				break // that is all there is
+			}
+			at := rand.IntN(total)
+			for i, src := range in {
+				if len(drawn[i]) == 0 {
+					continue
+				}
+				if at -= src.weight; at >= 0 {
+					continue
+				}
+				t := drawn[i][0]
+				drawn[i] = drawn[i][1:]
+				if !seen[t.Key()] {
+					seen[t.Key()] = true
+					m.tracks = append(m.tracks, better(ctx, t, copies, libs, prefer))
+				}
+				break
+			}
+		}
+		last := ""
+		if len(had) > 0 {
+			last = had[len(had)-1].Artist
+		}
+		m.tracks = music.Spread(m.tracks, last)
+		return m
+	}
+}
+
+// better returns the same track of the copy that the user prefers.
+func better(ctx context.Context, t music.Track, copies map[music.Copy][]music.Copy, libs map[string]music.Library, prefer music.Prefer) music.Track {
+	cs := copies[music.Copy{Library: t.Library, ID: t.AlbumID}]
+	if len(cs) == 0 {
+		return t
+	}
+	ts, _, err := music.Pick(ctx, libs, cs, prefer)
+	if err != nil {
+		return t
+	}
+	if i := music.SameTrack(t, ts); i >= 0 {
+		return ts[i]
+	}
+	return t
+}
+
+func (a *App) gotMix(m mixMsg) tea.Cmd {
+	if !m.first {
+		a.mixing = false
+	}
+	if m.wish != a.wish {
+		a.mixAt = -1 // look again
+		return nil
+	}
+	ts := a.withTwins(m.tracks)
+	switch {
+	case !m.first:
+		a.player.Extend(ts)
+		return nil // if a library is gone, the others go on
+	case len(ts) == 0 && m.err != nil:
+		return a.say("Can't shuffle: "+strings.ReplaceAll(m.err.Error(), "\n", "; "), true)
+	case len(ts) == 0:
+		return a.say("There is no music to shuffle", true)
+	}
+	a.mixAt = -1
+	if err := a.player.PlayMix(ts, m.from); err != nil {
+		return a.say(err.Error(), true)
+	}
+	if m.err != nil {
+		return a.say("Not everything can be read: "+strings.ReplaceAll(m.err.Error(), "\n", "; "), true)
+	}
+	return nil
+}

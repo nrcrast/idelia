@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/nrcrast/idelia/internal/app"
 	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/player"
 	"github.com/nrcrast/idelia/internal/subsonic"
 	"github.com/nrcrast/idelia/internal/subsonictest"
 )
@@ -123,5 +125,73 @@ func TestShuffleAndRepeat(t *testing.T) {
 	}
 	if len(orders) < 2 {
 		t.Errorf("shuffling changes nothing:\n%s", s.now())
+	}
+}
+
+func TestShuffleEverything(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	var as []subsonictest.Album
+	for i := range 40 {
+		as = append(as, subsonictest.Album{ID: fmt.Sprint(i), Title: fmt.Sprint("Album ", i), Artist: fmt.Sprint("Artist ", i%20), Tracks: []string{"A", "B", "C"}})
+	}
+	both := subsonictest.Album{ID: "both", Title: "Both", Artist: "Middle", Tracks: []string{"Shared"}}
+	srv := subsonictest.New(t, time.Minute, append(as, both)...)
+	dir := folder(t, time.Minute, both, subsonictest.Album{Title: "Mine", Artist: "Me", Tracks: []string{"Near"}})
+	cred := subsonic.NewCredentials(subsonictest.User, subsonictest.Password)
+	o := app.Options{ConfigPath: filepath.Join(t.TempDir(), "c.yaml"), CacheDir: t.TempDir(), QueuePath: filepath.Join(t.TempDir(), "queue.json")}
+	if err := config.Save(o.ConfigPath, config.Config{Libraries: []config.Library{
+		{Name: "Far", Type: config.TypeSubsonic, URL: srv.URL, User: cred.User, Salt: cred.Salt, Token: cred.Token},
+		{Name: "Disk", Type: config.TypeFolder, Path: dir}}}); err != nil {
+		t.Fatal(err)
+	}
+	s := startHome(t, 118, 30, o)
+	s.sees("added today")
+	s.press("S")
+	s.sees("Playing · shuffling Far + Disk")
+	s.press("5")
+	s.sees("50 tracks", "more will follow")
+	s.press("G", "up", "up", "up", "enter") // near the end more are added
+	s.sees("100 tracks")
+	// A new start goes on with it, until everything has been there once.
+	s.quit()
+	s = startHome(t, 118, 30, o)
+	s.press("5")
+	s.sees("100 tracks", "more will follow")
+	s.press("G", "enter")
+	s.sees("122 tracks")
+	s.quit()
+	b, err := os.ReadFile(o.QueuePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kept player.Saved
+	if err := json.Unmarshal(b, &kept); err != nil {
+		t.Fatal(err)
+	}
+	seen, last, twice := map[string]bool{}, "", 0
+	for _, x := range kept.Queue {
+		if seen[x.Key()] {
+			t.Errorf("%s of %s comes twice", x.Title, x.Album)
+		}
+		seen[x.Key()] = true
+		if x.Artist == last {
+			twice++
+		}
+		last = x.Artist
+		if x.Album == "Both" && x.Library != "Disk" {
+			t.Errorf("not the preferred copy: %+v", x)
+		}
+	}
+	if twice > 6 { // at the very end only few artists are left
+		t.Errorf("%d times the same artist twice in a row", twice)
+	}
+	// Playing an album ends it.
+	s = start(t, 118, 30, o)
+	s.sees("42 albums")
+	s.press("enter")
+	s.sees("Playing · 1 of 3")
+	if strings.Contains(s.now(), "shuffling") {
+		t.Error("still shuffling")
 	}
 }

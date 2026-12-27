@@ -554,6 +554,9 @@ func (a *App) queueView(w, h int) string {
 		body = a.queueList.View(a.theme, iw, true)
 	}
 	counter := plural(n, "track") + ", " + clock(length)
+	if len(a.player.State().Mix) > 0 {
+		counter += ", more will follow"
+	}
 	counter += repeatName(a.player.State().Repeat)
 	if next := a.queueParts[1] - a.queueParts[0]; next > 0 && n > 0 {
 		counter += fmt.Sprintf(", %d up next", next)
@@ -574,7 +577,7 @@ var helpKeys = [][2]string{
 	{"enter", "play it, and the rest of the album"},
 	{"a  A", "add to Up next: at its end, or first"},
 	{"→  ←", "to the tracks, and back (or tab)"},
-	{"S", "shuffle the album, or all of the artist"},
+	{"S", "shuffle the album or artist; on Home, everything"},
 	{"c", "another copy of the album"},
 	{"o", "order of the albums"},
 	{"/", "filter; esc clears it"},

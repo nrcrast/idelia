@@ -268,3 +268,17 @@ func Pick(ctx context.Context, libs map[string]Library, copies []Copy, prefer Pr
 	}
 	return nil, 0, bestErr
 }
+
+// Spread changes the order so that no artist follows themself, also not the
+// one before the first track, as far as possible.
+func Spread(ts []Track, before string) []Track {
+	rest, out := slices.Clone(ts), make([]Track, 0, len(ts))
+	last := ArtistID(before)
+	for len(rest) > 0 {
+		i := max(slices.IndexFunc(rest, func(t Track) bool { return ArtistID(t.Artist) != last }), 0)
+		out = append(out, rest[i])
+		last = ArtistID(rest[i].Artist)
+		rest = slices.Delete(rest, i, i+1)
+	}
+	return out
+}

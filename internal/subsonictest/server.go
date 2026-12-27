@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -191,6 +192,14 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			as = append(as, map[string]any{"name": n})
 		}
 		answer(w, "ok", map[string]any{"artistInfo2": map[string]any{"similarArtist": as}})
+	case "/rest/getRandomSongs.view":
+		songs := []map[string]any{}
+		for _, a := range s.albums {
+			songs = append(songs, s.songs(a)...)
+		}
+		rand.Shuffle(len(songs), func(i, j int) { songs[i], songs[j] = songs[j], songs[i] })
+		size, _ := strconv.Atoi(q.Get("size"))
+		answer(w, "ok", map[string]any{"randomSongs": map[string]any{"song": songs[:min(size, len(songs))]}})
 	case "/rest/search3.view":
 		songs := []map[string]any{}
 		for _, a := range s.albums {

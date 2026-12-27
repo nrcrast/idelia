@@ -22,6 +22,11 @@ What you see at the start:
 
 Enter plays an album, `→` opens it, and `/` searches everything.
 
+`S` shuffles everything: all your libraries, or the one you chose with `v`. New
+tracks are added before the queue runs out, also after a new start. No track comes
+twice until you start a new shuffle, and no artist follows themself if it can be
+avoided. Playing something else ends it.
+
 ## Playing
 
 | Key | |
@@ -42,7 +47,7 @@ These work on every screen, except while you type.
 | `a` | add to the end of Up next |
 | `A` | add to the start of Up next |
 | `→` `←` or Tab | to the tracks and back |
-| `S` | shuffle the album, or everything by the artist |
+| `S` | shuffle the album, or everything by the artist; on Home, everything |
 | `c` | another copy of the album |
 | `o` | order of the albums |
 | `/` | filter; Esc clears it |

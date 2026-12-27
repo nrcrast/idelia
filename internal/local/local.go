@@ -11,6 +11,7 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -198,6 +199,18 @@ func (l *Library) Search(_ context.Context, text string) ([]music.Track, error) 
 	}
 	slices.SortFunc(found, func(a, b music.Track) int { return cmp.Compare(a.ID, b.ID) })
 	return found[:min(len(found), 100)], nil
+}
+
+// Random returns up to n tracks chosen by chance.
+func (l *Library) Random(_ context.Context, n int) ([]music.Track, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var all []music.Track
+	for _, ts := range l.tracks {
+		all = append(all, ts...)
+	}
+	rand.Shuffle(len(all), func(i, j int) { all[i], all[j] = all[j], all[i] })
+	return all[:min(n, len(all))], nil
 }
 
 // Source returns the path of a track's file.

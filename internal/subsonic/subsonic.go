@@ -201,6 +201,12 @@ func (c *Client) Search(ctx context.Context, text string) ([]music.Track, error)
 	return c.tracks(r.SearchResult.Song), err
 }
 
+// Random returns up to n tracks chosen by chance.
+func (c *Client) Random(ctx context.Context, n int) ([]music.Track, error) {
+	r, err := c.get(ctx, "getRandomSongs", url.Values{"size": {strconv.Itoa(min(n, pageSize))}})
+	return c.tracks(r.Random.Song), err
+}
+
 // ArtistIDs returns the IDs of the artists with albums, by their names as
 // music.Fold gives them.
 func (c *Client) ArtistIDs(ctx context.Context) (map[string]string, error) {
@@ -292,6 +298,9 @@ type (
 		SearchResult struct {
 			Song []songJSON `json:"song"`
 		} `json:"searchResult3"`
+		Random struct {
+			Song []songJSON `json:"song"`
+		} `json:"randomSongs"`
 		Artists struct {
 			Index []struct {
 				Artist []artistJSON `json:"artist"`

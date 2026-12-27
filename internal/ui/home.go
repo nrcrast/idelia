@@ -191,13 +191,16 @@ func shuffled(ts []music.Track) []music.Track {
 	return ts
 }
 
-// shuffle plays what is under the cursor in any order, or mixes the rest of
-// the queue.
+// shuffle plays what is under the cursor in any order, on Home everything, or
+// mixes the rest of the queue.
 func (a *App) shuffle() tea.Cmd {
 	if a.tab == tabQueue {
 		a.player.Shuffle()
 		a.showQueue()
 		return a.say("The rest of the queue is shuffled", false)
+	}
+	if a.tab == tabHome {
+		return a.shuffleAll()
 	}
 	if a.onAlbums() {
 		return a.withAlbum(shuffleIt)

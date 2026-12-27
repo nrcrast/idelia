@@ -5,6 +5,7 @@ package music
 import (
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -54,6 +55,11 @@ type Track struct {
 	// Twins are the copies of a local track's album on servers. Its plays
 	// count there.
 	Twins []Copy `json:",omitempty"`
+}
+
+// Key is the same for the same track of an album in every library.
+func (t Track) Key() string {
+	return key(t.Artist) + "\x00" + key(t.Album) + "\x00" + key(t.Title) + "\x00" + strconv.Itoa(max(t.Disc, 1)) + "\x00" + strconv.Itoa(t.Number)
 }
 
 // Library is a server or a folder with music.

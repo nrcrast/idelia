@@ -5,7 +5,8 @@
 - [x] 1.1 Play counts, choosing albums to rediscover. Verify: tests without network for each rule.
 - [x] 1.2 Home screen, and going on in the middle of a track after a new start. Verify: end-to-end test, also with a silent server.
 - [x] 1.3 Shuffle and repeat. Verify: player tests with the real mpv.
-- [ ] 1.4 The user tries it. Verify: the user says what to change before the playlists.
+- [x] 1.4 Shuffle everything. Verify: end-to-end test with a server and a folder, across a new start, that no track comes twice.
+- [ ] 1.5 The user tries it. Verify: the user says what to change before the playlists.
 
 ## 2. Playlists
 

@@ -177,3 +177,23 @@ func TestPickServerFirstDoesNotWaitLong(t *testing.T) {
 		t.Errorf("copy %d, %v, after %s", i, err, d)
 	}
 }
+
+func TestSpread(t *testing.T) {
+	names := func(ts []Track) (out string) {
+		for _, x := range ts {
+			out += x.Artist
+		}
+		return out
+	}
+	var in []Track
+	for _, a := range "AAABBC" {
+		in = append(in, Track{Artist: string(a)})
+	}
+	got := names(Spread(in, "a"))
+	if len(got) != 6 || got[0] == 'A' || strings.Contains(got[:4], "AA") {
+		t.Error(got)
+	}
+	if got := names(Spread(in[:3], "")); got != "AAA" {
+		t.Error(got)
+	}
+}

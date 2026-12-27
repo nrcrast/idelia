@@ -58,6 +58,8 @@ type Player interface {
 	Seek(by time.Duration)
 	ChangeVolume(by int)
 	Shuffle()
+	PlayMix(ts []music.Track, from []string) error
+	Extend(ts []music.Track)
 	ChangeRepeat() player.Repeat
 	State() player.State
 	Queue() []music.Track
@@ -172,6 +174,8 @@ type App struct {
 	usualInQueue string
 
 	picks      picks
+	mixing     bool // more tracks for a mix are on their way
+	mixAt      int  // the place in the queue where they were last asked for
 	homeLate   bool // Home has waited long enough
 	pane       pane
 	homeList   treelist.Model
@@ -198,7 +202,7 @@ type App struct {
 // New returns the program's model.
 func New(o Options) (*App, error) {
 	th, _ := theme.Get(o.Config.Theme)
-	a := &App{o: o, theme: th, player: o.Player, forced: map[string]int{}}
+	a := &App{mixAt: -1, o: o, theme: th, player: o.Player, forced: map[string]int{}}
 	a.forgetTracks()
 	for _, in := range []*textinput.Model{&a.filter, &a.query} {
 		*in = textinput.New()
@@ -346,6 +350,8 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return a, cmd
 		}
+	case mixMsg:
+		return a, a.gotMix(msg)
 	case homeMsg:
 		if msg.gen == a.gen {
 			a.homeLate = true
@@ -364,6 +370,9 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.showQueue()
 			a.showHome()
 			cmds = append(cmds, tea.Tick(keepAfter, func(time.Time) tea.Msg { return keepMsg{s.Edit} }))
+		}
+		if cmd := a.moreMix(s); cmd != nil {
+			cmds = append(cmds, cmd)
 		}
 		if at := s.Position / keepEvery; s.Playing && at != a.keptAt { // the place in the track
 			a.keptAt = at
@@ -1014,7 +1023,11 @@ func (a *App) actions() []actionbar.Action {
 			acts = append(acts, act("x", "remove", run("x")), act("K", "up", run("K")), act("J", "down", run("J")), act("S", "shuffle the rest", a.shuffle), act("X", "clear", run("X")))
 		}
 	} else {
-		acts = append(acts, act("a", "add to queue", func() tea.Cmd { return a.add(false) }), act("A", "play next", func() tea.Cmd { return a.add(true) }), act("S", "shuffle", a.shuffle))
+		all := "shuffle"
+		if a.tab == tabHome {
+			all = "shuffle everything"
+		}
+		acts = append(acts, act("a", "add to queue", func() tea.Cmd { return a.add(false) }), act("A", "play next", func() tea.Cmd { return a.add(true) }), act("S", all, a.shuffle))
 		label := "filter"
 		if a.tab == tabSearch || a.tab == tabHome {
 			label = "search"
@@ -1302,6 +1315,9 @@ func (a *App) nowView() string {
 		o.Title = "Loading"
 	}
 	o.Counter = fmt.Sprintf("%d of %d · %s %s", s.Index+1, s.Count, s.Track.Library, s.Track.Format)
+	if len(s.Mix) > 0 { // how many there are says nothing
+		o.Counter = fmt.Sprintf("shuffling %s · %s %s", strings.Join(s.Mix, " + "), s.Track.Library, s.Track.Format)
+	}
 	if s.Volume != player.MaxVolume {
 		o.Counter += fmt.Sprintf(" · volume %d%%", s.Volume)
 	}
