@@ -88,6 +88,8 @@ type Options struct {
 	// Reactions are what the user said about them.
 	Reactions     suggest.Reactions
 	SaveReactions func(suggest.Reactions) error
+	// Hub is what is shared with other computers; nil for nothing.
+	Hub *Hub
 	// OpenLink shows a page in the browser.
 	OpenLink func(string) error
 	// HandOver gives a message to a command, unless it had the same before.
@@ -212,6 +214,7 @@ type App struct {
 	station      station // that plays
 	disc         discovery
 	looked       looked
+	syncing      syncing
 	handing      handing
 	apart        map[music.Copy]music.Album // of libraries kept apart
 	newList      treelist.Model
@@ -290,7 +293,7 @@ func (a *App) open(l config.Library) error {
 
 // Init starts loading.
 func (a *App) Init() tea.Cmd {
-	return tea.Batch(a.reload(), a.check(), a.waitPlayer(), a.checkLater(), textinput.Blink)
+	return tea.Batch(a.reload(), a.check(), a.waitPlayer(), a.checkLater(), a.syncNow(false), textinput.Blink)
 }
 
 func (a *App) waitPlayer() tea.Cmd {
@@ -411,9 +414,16 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case mixMsg:
 		return a, a.gotMix(msg)
 	case checkMsg:
-		return a, tea.Batch(a.check(), a.checkLater(), a.discoverLater(), a.handAgain())
+		return a, tea.Batch(a.check(), a.checkLater(), a.discoverLater(), a.handAgain(), a.syncDue())
 	case lookedMsg:
 		return a, a.gotLook(msg)
+	case syncMsg:
+		if msg.seq != a.syncing.seq {
+			return a, nil
+		}
+		return a, a.syncNow(false)
+	case syncedMsg:
+		return a, a.synced(msg)
 	case handMsg:
 		return a, a.hand(msg)
 	case handedMsg:

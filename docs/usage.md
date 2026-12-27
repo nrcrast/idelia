@@ -200,6 +200,11 @@ says so and tries again later.
   punctuation.
 - **owned:** tracks in a library kept apart whose album is in another one by now.
 
+### Several computers
+
+With a [hub](hub.md), the wishlist, stations, and lists are the same on all your
+computers, and new lists come without idelia being opened.
+
 ## Playlists
 
 These are the playlists of your server, so other apps see your changes. Folders

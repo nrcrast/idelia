@@ -41,11 +41,15 @@ func run(path string, args []string) error {
 		}
 	}
 	if len(args) > 0 {
-		if args[0] != "suggest" {
-			return fmt.Errorf("there is no command %q; there is: suggest", args[0])
-		}
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 		defer stop()
+		switch args[0] {
+		case "hub":
+			return app.Hub(ctx, app.HubOptions{ConfigPath: path, Version: version, In: os.Stdin, Out: os.Stdout}, args[1:])
+		case "suggest":
+		default:
+			return fmt.Errorf("there is no command %q; there are suggest and hub", args[0])
+		}
 		return app.Suggest(ctx, app.SuggestOptions{ConfigPath: path, Version: version, Out: os.Stdout, Notes: os.Stderr}, args[1:])
 	}
 	a, end, err := app.New(app.Options{ConfigPath: path, ListenBrainz: listenbrainz.New(version)})

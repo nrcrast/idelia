@@ -2,7 +2,6 @@ package ui
 
 import (
 	"context"
-	"sync"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -13,7 +12,6 @@ import (
 
 const (
 	lookTime = 2 * time.Minute  // for all of the week's tracks
-	lookers  = 4                // tracks looked for at the same time
 	handTime = 45 * time.Second // the command's own limit is shorter
 )
 
@@ -81,52 +79,9 @@ func (a *App) look() tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), lookTime)
 		defer cancel()
-		m := lookedMsg{found: map[string]music.Track{}}
-		var mu sync.Mutex
-		var wg sync.WaitGroup
-		turn := make(chan struct{}, lookers)
-		for _, t := range week {
-			wg.Go(func() {
-				turn <- struct{}{}
-				defer func() { <-turn }()
-				at, ok, err := find(ctx, t, libs, len(own))
-				mu.Lock()
-				defer mu.Unlock()
-				if ok {
-					m.found[t.ID] = at
-				}
-				if err != nil {
-					m.err = err
-				}
-			})
-		}
-		wg.Wait()
-		return m
+		found, err := suggest.Look(ctx, week, libs, len(own))
+		return lookedMsg{found, err}
 	}
-}
-
-// find looks for a track in libraries. Of these, the first must ones have to
-// answer.
-func find(ctx context.Context, t suggest.Track, libs []music.Library, must int) (music.Track, bool, error) {
-	for i, l := range libs {
-		// Servers differ in how they read a name, so the title alone is tried,
-		// too.
-		for _, text := range []string{t.Title + " " + t.Artist, t.Title} {
-			ts, err := l.Search(ctx, text)
-			if err != nil {
-				if i < must {
-					return music.Track{}, false, err
-				}
-				break
-			}
-			for _, x := range ts {
-				if t.Is(x) {
-					return x, true, nil
-				}
-			}
-		}
-	}
-	return music.Track{}, false, nil
 }
 
 func (a *App) gotLook(m lookedMsg) tea.Cmd {
@@ -190,29 +145,26 @@ func (a *App) hand(m handMsg) tea.Cmd {
 	msg := suggest.NewMessage(monday, a.disc.lists.Week, a.o.Reactions, a.disc.owned, there)
 	type tried struct {
 		lib music.Library
-		al  music.Album
+		as  []music.Album
 	}
-	var done []tried // albums to try that are owned by now
+	var try []tried
 	for _, sh := range a.shelves {
-		for _, al := range sh.albums {
-			if a.isApart(sh.name()) && a.disc.owned.Album(al.Artist, al.Title) {
-				done = append(done, tried{sh.lib, al})
-			}
+		if a.isApart(sh.name()) {
+			try = append(try, tried{sh.lib, sh.albums})
 		}
 	}
+	own := a.disc.owned
 	h.busy = true
 	command := a.o.Config.Suggestions.HandOver
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), handTime)
 		defer cancel()
-		for _, x := range done {
-			ts, err := x.lib.Tracks(ctx, x.al.ID)
+		for _, x := range try {
+			ss, err := suggest.Tried(ctx, x.lib, x.as, own)
 			if err != nil {
 				return handedMsg{err}
 			}
-			for _, t := range ts {
-				msg.Owned = append(msg.Owned, suggest.Song{Artist: t.Artist, Title: t.Title, Album: t.Album})
-			}
+			msg.Owned = append(msg.Owned, ss...)
 		}
 		return handedMsg{a.o.HandOver(ctx, command, msg)}
 	}

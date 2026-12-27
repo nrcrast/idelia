@@ -32,6 +32,10 @@ When a computer uses a hub for the first time, its wishes, reactions and station
 - **WHEN** a computer with 4 wishes joins a hub with 6, one of them the same
 - **THEN** both have 9
 
+#### Scenario: Songs of earlier weeks
+- **WHEN** a computer that has made lists joins
+- **THEN** the hub suggests none of their songs again
+
 ### Requirement: Lists on a schedule
 `idelia hub run` SHALL make the week's list and the other lists when they are due, remove wishes that are owned, hand over if a command is set, and end. If a library or service can't be reached, the last lists SHALL stay.
 

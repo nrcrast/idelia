@@ -21,17 +21,20 @@ flowchart LR
 - **One at a time.** The hub locks its state while it reads and writes, and replaces files as a whole.
 
 ```json
-{ "version": 1, "computer": "desktop",
-  "changes": [{ "id": "7f3a…", "at": "2026-12-27T20:14:05Z", "do": "wish", "artist": "…", "album": "…" }] }
+{ "version": 1, "computer": "desktop", "have": "2026-12-27T05:00:12Z",
+  "changes": [{ "id": "7f3a…", "at": "2026-12-27T20:14:05Z", "do": "wish", "wish": { "Artist": "…", "Album": "…" } }] }
 ```
 
 ```json
 { "version": 1, "done": ["7f3a…"],
-  "wishes": [], "hidden": [], "known": [], "stations": [], "settings": {},
-  "week": { "monday": "2026-12-21", "tracks": [] } }
+  "shared": { "Reactions": {}, "Stations": [], "Suggestions": {} },
+  "made": "2026-12-27T05:00:12Z", "lists": {}, "trouble": "" }
 ```
 
-Changes: `wish`, `unwish`, `hide`, `unhide`, `know`, `unknow`, `station`, `remove-station`, `setting`. An unknown one is kept by the computer and reported, as the hub may be older.
+Changes: `wish`, `unwish`, `hide`, `unhide`, `know`, `unknow`, `skip-release`, `unskip-release`, `station`, `remove-station`, `setting`. An unknown one is kept by the computer and reported, as the hub may be older. `lists` are only sent if the computer has others, which it tells with `have`.
+
+- **Joining** sends what a computer has as changes from long ago: they add what the hub doesn't know, and win over nothing. The computer's lists of earlier weeks go along, so that no song comes twice.
+- **Lists right away** if a computer changes the settings, joins an empty hub, or asks for it. Otherwise only `run` makes them.
 
 ```yaml
 hub: [ssh, nas, idelia, hub, sync]

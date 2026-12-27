@@ -78,6 +78,9 @@ type Config struct {
 	Libraries []Library `yaml:"libraries"`
 	// Suggestions tune the lists of new music.
 	Suggestions Suggestions `yaml:"suggestions,omitempty"`
+	// Hub is a command with its arguments that reaches "idelia hub sync" on
+	// the computer that keeps what several computers share.
+	Hub []string `yaml:"hub,omitempty,flow"`
 	// QobuzStore is the part of Qobuz's addresses for a country. Default
 	// "us-en".
 	QobuzStore string `yaml:"qobuz_store,omitempty"`

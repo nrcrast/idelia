@@ -94,7 +94,7 @@ func (a *App) keepStation(s music.Station) tea.Cmd {
 	if slices.Contains(a.o.Stations, s) {
 		return nil
 	}
-	return a.saveStations(append([]music.Station{s}, a.o.Stations...))
+	return tea.Batch(a.saveStations(append([]music.Station{s}, a.o.Stations...)), a.syncLater())
 }
 
 func (a *App) saveStations(ss []music.Station) tea.Cmd {
@@ -123,7 +123,7 @@ func (a *App) removeStation() tea.Cmd {
 	if cmd := a.saveStations(slices.DeleteFunc(slices.Clone(a.o.Stations), func(x music.Station) bool { return x == s })); cmd != nil {
 		return cmd
 	}
-	return a.say("The station "+s.Name()+" is removed", false)
+	return tea.Batch(a.say("The station "+s.Name()+" is removed", false), a.syncLater())
 }
 
 // choose shows a menu without keys.

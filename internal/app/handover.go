@@ -39,20 +39,21 @@ func handOver(path string) func(context.Context, []string, suggest.Message) erro
 		if err != nil {
 			return err
 		}
-		if err := runWith(ctx, command, append(in, '\n')); err != nil {
+		if _, err := runWith(ctx, handLimit, command, append(in, '\n')); err != nil {
 			return err
 		}
 		return writeFile(path, now)
 	}
 }
 
-// runWith runs a command with an input. Its output is dropped.
-func runWith(ctx context.Context, command []string, in []byte) error {
-	ctx, cancel := context.WithTimeout(ctx, handLimit)
+// runWith runs a command with an input, and returns its output.
+func runWith(ctx context.Context, limit time.Duration, command []string, in []byte) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	c := exec.CommandContext(ctx, command[0], command[1:]...)
 	errs := &tail{}
-	c.Stdin, c.Stderr = bytes.NewReader(in), errs
+	out := &capped{}
+	c.Stdin, c.Stdout, c.Stderr = bytes.NewReader(in), out, errs
 	// In a session of its own it can't ask for a password in the middle of the
 	// screen, as ssh would.
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
@@ -62,15 +63,25 @@ func runWith(ctx context.Context, command []string, in []byte) error {
 	var exit *exec.ExitError
 	switch {
 	case err == nil:
-		return nil
+		return out.Bytes(), nil
 	case ctx.Err() != nil:
-		return fmt.Errorf("%s took too long", command[0])
+		return nil, fmt.Errorf("%s took too long", command[0])
 	case errors.Is(err, exec.ErrNotFound) || errors.Is(err, os.ErrNotExist):
-		return fmt.Errorf("there is no program %s", command[0])
+		return nil, fmt.Errorf("there is no program %s", command[0])
 	case errors.As(err, &exit) && errs.last() != "":
-		return errors.New(errs.last())
+		return nil, errors.New(errs.last())
 	}
-	return fmt.Errorf("%s: %w", command[0], err)
+	return nil, fmt.Errorf("%s: %w", command[0], err)
+}
+
+// capped keeps what is written, up to a limit.
+type capped struct{ bytes.Buffer }
+
+func (c *capped) Write(p []byte) (int, error) {
+	if c.Len()+len(p) > mostInput {
+		return 0, errors.New("too much output")
+	}
+	return c.Buffer.Write(p)
 }
 
 // tail keeps the end of what is written.

@@ -45,7 +45,7 @@ func split(ws []week, now time.Time) (this *week, before []week, artists, songs 
 	artists, songs = map[string]bool{}, map[string]bool{}
 	first := monday(now).AddDate(0, 0, -7*rest).Format(time.DateOnly)
 	for _, w := range ws {
-		if w.Monday == monday(now).Format(time.DateOnly) {
+		if this == nil && w.Monday == monday(now).Format(time.DateOnly) {
 			this = &w
 			continue
 		}

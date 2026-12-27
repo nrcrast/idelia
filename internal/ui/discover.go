@@ -67,7 +67,9 @@ type newRow struct {
 	track               *music.Track // where it is, if it is there
 }
 
-func (a *App) canDiscover() bool { return a.o.Discover != nil && a.o.Config.ListenBrainz != "" }
+func (a *App) canDiscover() bool {
+	return a.o.Hub != nil || a.o.Discover != nil && a.o.Config.ListenBrainz != ""
+}
 
 // discover makes the lists of new music, in the background.
 func (a *App) discover(again bool) tea.Cmd {
@@ -328,9 +330,12 @@ func (a *App) newKey(k string) (bool, tea.Cmd) {
 		if !a.canDiscover() {
 			return true, a.askUser()
 		}
+		if a.o.Hub != nil {
+			return true, tea.Batch(a.say("The hub makes new lists; this takes a minute or two", false), a.syncNow(true))
+		}
 		return true, tea.Batch(a.say("Asking ListenBrainz and your server; this takes up to a minute", false), a.discover(true))
 	case k == "enter" && !on:
-		if a.o.Discover != nil && !a.disc.busy {
+		if a.o.Discover != nil && a.o.Hub == nil && !a.disc.busy {
 			return true, a.askUser()
 		}
 	}
@@ -348,7 +353,7 @@ func (a *App) react(r suggest.Reactions, text string) tea.Cmd {
 			return a.say("That can't be saved: "+err.Error(), true)
 		}
 	}
-	return tea.Batch(a.say(text, false), a.handLater())
+	return tea.Batch(a.say(text, false), a.handLater(), a.syncLater())
 }
 
 // wishFor puts something on the wishlist, or takes it off.
@@ -475,6 +480,9 @@ func (a *App) askUser() tea.Cmd {
 	if a.o.Discover == nil {
 		return nil
 	}
+	if a.o.Hub != nil {
+		return a.say("The hub asks ListenBrainz, so the name is in its config", false)
+	}
 	cmd := a.askName("New music · your ListenBrainz user name", a.o.Config.ListenBrainz, func(name string) tea.Cmd {
 		c := a.o.Config
 		c.ListenBrainz = name
@@ -560,11 +568,21 @@ func (a *App) tune(row int, was config.Suggestions) {
 		{label: "Singles, too", part: "‹ " + onOff(s.Singles) + " ›", change: set(6, func(s *config.Suggestions, _ int) { s.Singles = !s.Singles })},
 		{label: "ListenBrainz user name", part: a.o.Config.ListenBrainz, run: a.askUser},
 	}
+	if a.o.Hub != nil {
+		part := "these settings are for all your computers"
+		if len(s.HandOver) > 0 {
+			part = "hands over; the command in this computer's config isn't used"
+		}
+		items[len(items)-1] = menuItem{label: "Hub", part: part}
+	}
 	a.choose("New music · settings", items, nil)
 	a.menu.leave = func() tea.Cmd {
 		s := a.o.Config.Suggestions
 		if fmt.Sprint(s) == fmt.Sprint(was) || !a.canDiscover() {
 			return nil
+		}
+		if a.o.Hub != nil {
+			return tea.Batch(a.say("The hub makes the lists anew…", false), a.syncNow(false))
 		}
 		return tea.Batch(a.say("Making the lists anew…", false), a.discover(false))
 	}
@@ -577,6 +595,8 @@ func (a *App) newView(w, h int) string {
 	iw, ih := panel.Inner(w, h)
 	counter := ""
 	switch {
+	case a.o.Hub != nil && a.syncing.busy:
+		counter = "asking the hub…"
 	case a.disc.busy:
 		counter = "asking ListenBrainz and your server…"
 	case !a.disc.lists.Monday.IsZero():
@@ -590,10 +610,12 @@ func (a *App) newView(w, h int) string {
 		body = a.newList.View(a.theme, iw, true)
 	case a.o.Discover == nil:
 		body = a.middle(iw, ih, a.theme.Muted, "New music isn't available here.")
-	case a.o.Config.ListenBrainz == "":
+	case !a.canDiscover():
 		body = a.middle(iw, ih, a.theme.Muted, "idelia can suggest music you don't have, from what you listened to.\nIt needs your ListenBrainz user name.\n\nPress Enter to type it. Nothing is asked before that.")
-	case a.disc.busy || loading:
+	case a.disc.busy || loading || a.syncing.busy:
 		body = a.middle(iw, ih, a.theme.Muted, "Looking for new music. The first time takes a minute or two…")
+	case a.disc.err != nil && a.o.Hub != nil:
+		body = a.middle(iw, ih, a.theme.Error, a.disc.err.Error()+"\n\nPress r to ask the hub for them.")
 	case a.disc.err != nil:
 		body = a.middle(iw, ih, a.theme.Error, a.disc.err.Error()+"\n\nPress r to try again, or Enter to change the user name.")
 	default:

@@ -33,8 +33,9 @@ type SuggestOptions struct {
 	// idelia/reactions.json in the user's state folder.
 	ReactionsPath string
 
-	stale bool // old answers will do if there are no new ones
-	old   bool // set if those were used
+	early time.Duration // how much sooner than after a day the services are asked again
+	stale bool          // old answers will do if there are no new ones
+	old   bool          // set if those were used
 }
 
 // tracks is how many a week's list has.
@@ -127,12 +128,15 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 	if o.Now.IsZero() {
 		o.Now = time.Now()
 	}
-	if *last {
+	if *last && len(c.Hub) == 0 {
 		return o.lastWeek(*links)
 	}
 
 	if failed != nil {
 		return failed
+	}
+	if *isTracks && len(c.Hub) > 0 {
+		return o.fromHub(*last, *links)
 	}
 	name := strings.TrimSpace(*user)
 	if name == "" {
@@ -261,7 +265,7 @@ func (o *SuggestOptions) answers(ctx context.Context, c config.Config, user stri
 	b, err := os.ReadFile(path)
 	there := err == nil && json.Unmarshal(b, &k) == nil && k.Version == keptVersion && k.For == strings.Join(what, "\n")
 	if there && !again {
-		if age := o.Now.Sub(k.Made); age >= 0 && age < fresh {
+		if age := o.Now.Sub(k.Made); age >= 0 && age < fresh-o.early {
 			return k.Data, nil
 		}
 	}
@@ -308,6 +312,30 @@ func (o SuggestOptions) weeks() (path string, ws []week, err error) {
 	return path, ws, err
 }
 
+// fromHub prints the tracks of the week that the hub chose.
+func (o SuggestOptions) fromHub(last, links bool) error {
+	if last {
+		return errors.New("your computers use a hub, and it has the earlier lists")
+	}
+	path := o.WeeksPath
+	if path == "" {
+		var err error
+		if path, err = statePath("weeks.json"); err != nil {
+			return err
+		}
+	}
+	var c hubCopy
+	b, err := os.ReadFile(filepath.Join(filepath.Dir(path), "shared.json"))
+	if err != nil || json.Unmarshal(b, &c) != nil || c.Lists == nil {
+		return errors.New("there is no list from the hub yet; start idelia once")
+	}
+	ts := slices.DeleteFunc(slices.Clone(c.Lists.Week), func(t suggest.Track) bool { return c.Shared.Reactions.Hides(t.Artist) })
+	var out strings.Builder
+	printTracks(&out, ts, c.Lists.Monday, links)
+	_, err = io.WriteString(o.Out, out.String())
+	return err
+}
+
 // lastWeek prints the tracks of the week before, as they were then.
 func (o SuggestOptions) lastWeek(links bool) error {
 	_, ws, err := o.weeks()
@@ -348,7 +376,7 @@ func (o SuggestOptions) week(ctx context.Context, d suggest.Data, s suggest.Sett
 	if err != nil || len(ts) == 0 {
 		return ts, err
 	}
-	b, err := json.Marshal(append(before, week{Monday: monday(o.Now).Format(time.DateOnly), For: what, Tracks: ts}))
+	b, err := json.Marshal(append([]week{{Monday: monday(o.Now).Format(time.DateOnly), For: what, Tracks: ts}}, before...))
 	if err == nil {
 		err = writeFile(path, b)
 	}

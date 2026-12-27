@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/hub"
 	"github.com/nrcrast/idelia/internal/listenbrainz"
 	"github.com/nrcrast/idelia/internal/local"
 	"github.com/nrcrast/idelia/internal/music"
@@ -152,6 +153,15 @@ func New(o Options) (*ui.App, func(), error) {
 		o.ReactionsPath = filepath.Join(filepath.Dir(o.QueuePath), "reactions.json")
 	}
 	reactions, saveReactions := loadReactions(o.ReactionsPath)
+	var with *member
+	if len(c.Hub) > 0 {
+		keepReactions, keepStations := saveReactions, saveStations // both are others below
+		weeks, _ := loadWeeks(filepath.Join(filepath.Dir(o.QueuePath), "weeks.json"))
+		with = join(c.Hub, filepath.Join(filepath.Dir(o.QueuePath), "shared.json"),
+			hub.Shared{Reactions: reactions, Stations: stations, Suggestions: &c.Suggestions}, weeks,
+			func(x hub.Shared) { _, _ = keepReactions(x.Reactions), keepStations(x.Stations) })
+		reactions, stations = with.shared().Reactions, with.shared().Stations
+	}
 	if o.OpenLink == nil {
 		o.OpenLink = openLink
 	}
@@ -168,12 +178,30 @@ func New(o Options) (*ui.App, func(), error) {
 	if o.ListenBrainz != nil {
 		discover = SuggestOptions{CacheDir: o.CacheDir, WeeksPath: filepath.Join(filepath.Dir(o.QueuePath), "weeks.json"), ListenBrainz: o.ListenBrainz}.lists
 	}
+	save := func(c config.Config) error { return config.Save(o.ConfigPath, c) }
+	hand := handOver(filepath.Join(filepath.Dir(o.QueuePath), "handed.json"))
+	var shared *ui.Hub
+	if with != nil {
+		// The hub makes the lists and hands them over.
+		discover, hand = with.lists, nil
+		shared = &ui.Hub{Sync: with.sync, Shared: with.shared}
+		saveReactions = func(r suggest.Reactions) error { return with.change(func(x *hub.Shared) { x.Reactions = r }) }
+		saveStations = func(ss []music.Station) error { return with.change(func(x *hub.Shared) { x.Stations = ss }) }
+		alone := save
+		save = func(c config.Config) error {
+			if err := alone(c); err != nil {
+				return err
+			}
+			return with.change(func(x *hub.Shared) { x.Suggestions = &c.Suggestions })
+		}
+	}
 	a, err := ui.New(ui.Options{
+		Hub:           shared,
 		Discover:      discover,
 		Reactions:     reactions,
 		SaveReactions: saveReactions,
 		OpenLink:      o.OpenLink,
-		HandOver:      handOver(filepath.Join(filepath.Dir(o.QueuePath), "handed.json")),
+		HandOver:      hand,
 		Similar:       similar,
 		Stations:      stations,
 		SaveStations:  saveStations,
@@ -182,7 +210,7 @@ func New(o Options) (*ui.App, func(), error) {
 		CheckEvery:    o.CheckEvery,
 		Player:        p,
 		Keep:          keep,
-		Save:          func(c config.Config) error { return config.Save(o.ConfigPath, c) },
+		Save:          save,
 		Open: func(l config.Library) (music.Library, error) {
 			lib, err := open(l, o.CacheDir)
 			if err != nil {

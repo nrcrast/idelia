@@ -27,7 +27,7 @@ func TestRunWith(t *testing.T) {
 	} {
 		ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 		from := time.Now()
-		err := runWith(ctx, c.command, []byte(strings.Repeat("x", 1<<20)))
+		_, err := runWith(ctx, handLimit, c.command, []byte(strings.Repeat("x", 1<<20)))
 		cancel()
 		if c.want == "" && err != nil || c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want) || strings.Contains(err.Error(), "\x1b")) {
 			t.Errorf("%q: %v", c.command, err)
