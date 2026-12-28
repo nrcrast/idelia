@@ -22,6 +22,9 @@ type Opts struct {
 	Title   string
 	Counter string // shown after the title as "· Counter"; may be empty
 	Focused bool
+	// Thumb is the part of the right border, in rows of the body, that shows
+	// the place in a long list; nothing if both are the same.
+	Thumb [2]int
 	// Footer is set into the bottom border, in FooterColor; may be empty.
 	Footer      string
 	FooterColor lipgloss.TerminalColor
@@ -87,7 +90,11 @@ func Render(th theme.Theme, o Opts, body string) string {
 		if i < len(lines) {
 			l = ansi.Truncate(lines[i], iw, "")
 		}
-		b.WriteString("\n" + side + l + strings.Repeat(" ", max(iw-ansi.StringWidth(l), 0)) + side)
+		right := side
+		if i >= o.Thumb[0] && i < o.Thumb[1] {
+			right = title.Render("┃")
+		}
+		b.WriteString("\n" + side + l + strings.Repeat(" ", max(iw-ansi.StringWidth(l), 0)) + right)
 	}
 	foot := ansi.Truncate(o.Footer, max(iw-4, 0), "…")
 	if foot == "" {

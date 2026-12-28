@@ -93,15 +93,15 @@ func TestMixed(t *testing.T) {
 
 	// Equal quality: the local copy plays. c changes to the others.
 	s.press("/", "both", "enter", "enter")
-	s.sees("1 of 1 · Records WAV", "Records WAV · In Both")
+	s.sees("1 of 1 · Records WAV", "In Both · Records WAV")
 	s.press("c")
 	s.sees("This album has no tracks") // the leftover
 	s.press("c")
-	s.sees("Navidrome FLAC · In Both")
+	s.sees("In Both · Navidrome FLAC")
 	s.press("enter")
 	s.sees("1 of 1 · Navidrome FLAC")
 	s.press("c")
-	s.sees("Records WAV · In Both")
+	s.sees("In Both · Records WAV")
 
 	// The view changes and the music goes on.
 	s.press("esc", "v")

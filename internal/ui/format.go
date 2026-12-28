@@ -10,6 +10,7 @@ import (
 	"github.com/mattn/go-runewidth"
 
 	"github.com/nrcrast/idelia/internal/ui/theme"
+	"github.com/nrcrast/idelia/internal/ui/treelist"
 )
 
 // clock formats a length as 4:44 or 1:02:03.
@@ -30,6 +31,14 @@ func col(s string, w int) string {
 		s = runewidth.Truncate(s, w, "…")
 	}
 	return s + strings.Repeat(" ", max(w-runewidth.StringWidth(s), 0))
+}
+
+// tint colours a part of a row, unless the whole row has a colour of its own.
+func tint(r treelist.Row, c lipgloss.TerminalColor, s string) string {
+	if !r.Styled {
+		return s
+	}
+	return lipgloss.NewStyle().Foreground(c).Render(s)
 }
 
 // rcol is col, right-aligned.

@@ -12,12 +12,17 @@ import (
 // menuKeys returns the keys that the open menu names.
 func menuKeys(s *screen) []string {
 	var out []string
+	from := -1 // the column where the menu starts
 	for _, l := range strings.Split(s.now(), "\n") {
-		if strings.HasPrefix(l, "╰") {
-			break // what plays is below
-		}
-		if r := []rune(l); len(r) > 22 && r[0] == '│' {
-			if k := strings.TrimSpace(string(r[16:22])); k != "" {
+		r := []rune(l)
+		switch before, _, ok := strings.Cut(l, "╭─ Actions"); {
+		case ok:
+			from = len([]rune(before))
+		case from < 0:
+		case len(r) <= from+22 || r[from] != '│':
+			return out
+		default:
+			if k := strings.TrimSpace(string(r[from+16 : from+22])); k != "" {
 				out = append(out, k)
 			}
 		}
@@ -106,7 +111,7 @@ func TestMenu(t *testing.T) {
 	s.press("2", ".", "space")
 	s.sees("Actions · ", "Playing · 1 of 2")
 	s.press("esc")
-	s.sees(". more")
+	s.sees(". all actions")
 }
 
 func TestScan(t *testing.T) {

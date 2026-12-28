@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/mattn/go-runewidth"
 
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/radio"
@@ -131,12 +132,13 @@ func (a *App) choose(title string, items []menuItem, back func()) {
 	m := &menu{title: title, plain: true, back: back}
 	m.list = treelist.New(func(r treelist.Row, w int) string {
 		x := r.Data.(menuItem)
-		return " " + col(x.label, 28) + "  " + col(x.part, max(w-1-28-2, 1))
+		return " " + tint(r, a.theme.Fg, col(x.label, 28)) + "  " + tint(r, a.theme.Soft, col(x.part, max(w-1-28-2, 1)))
 	})
 	m.list.Flat = true
 	gs := make([]treelist.Group, len(items))
 	for i, x := range items {
 		gs[i] = treelist.Group{ID: fmt.Sprint(i), Data: x}
+		m.wide = max(m.wide, 1+28+2+runewidth.StringWidth(x.part)+1)
 	}
 	m.list.SetGroups(gs)
 	a.menu = m

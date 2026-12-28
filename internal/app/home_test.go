@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -54,7 +55,9 @@ func TestHome(t *testing.T) {
 	o, _ := withHistory(t)
 	s := startHome(t, 118, 30, o)
 	s.sees("Rediscover", "last played in", "never played", "Recently changed", "added yesterday")
-	rows := strings.Split(s.now(), "\n")[2:]
+	rows := slices.DeleteFunc(strings.Split(s.now(), "\n")[2:], func(l string) bool {
+		return strings.Trim(l, "│ ") == "" || strings.Contains("Rediscover Stations Recently changed", strings.Trim(l, "│ "))
+	})
 	for i, want := range []string{"Loved", "Unheard", "+ New station", "Daily", "Fresh"} {
 		if !strings.Contains(rows[i], want) {
 			t.Errorf("row %d isn't %s:\n%s", i, want, s.now())
@@ -84,7 +87,7 @@ func TestHome(t *testing.T) {
 
 	// Right opens the album, / searches everything, and Esc comes back.
 	s.press("g", "right")
-	s.sees("Aaa · 2 albums", "Tracks · ")
+	s.sees("Aaa · 2 albums", "4 tracks, 4:00")
 	s.press("1", "/", "fresh")
 	s.sees("Search: fresh", "Ddd")
 	s.press("esc", "esc")

@@ -20,7 +20,6 @@ import (
 const (
 	listsTime = 3 * time.Minute // for all services together
 	listsAge  = 6 * time.Hour   // until the lists are made again; the services are asked once a day
-	onHome    = 5               // tracks of the week on Home
 	outFor    = 14              // days that a wish is on Home after its release
 )
 
@@ -279,10 +278,8 @@ func (a *App) homeNews() []homeRow {
 			out = append(out, homeRow{part: "Out now", fresh: &x, note: x.note})
 		}
 	}
-	n := 0
 	for _, x := range a.newRows() {
-		if x.part == partWeek && n < onHome {
-			n++
+		if x.part == partWeek {
 			out = append(out, homeRow{part: partWeek, fresh: &x, note: x.note})
 		}
 	}
@@ -292,9 +289,9 @@ func (a *App) homeNews() []homeRow {
 func (a *App) showNew() {
 	var gs []treelist.Group
 	for _, x := range a.newRows() {
-		gs = append(gs, treelist.Group{ID: x.id, Data: x})
+		gs = append(gs, treelist.Group{ID: x.id, Data: x, Heading: x.part})
 	}
-	a.newList.SetGroups(gs)
+	a.newList.SetGroups(headOnce(gs))
 }
 
 // newKey handles the keys for new music. on is what is under the cursor, if
@@ -607,7 +604,7 @@ func (a *App) newView(w, h int) string {
 	switch {
 	case a.newList.Len() > 0:
 		a.newList.SetHeight(max(ih, 1))
-		body = a.newList.View(a.theme, iw, true)
+		body = a.newList.View(a.theme, iw, !a.covered())
 	case a.o.Discover == nil:
 		body = a.middle(iw, ih, a.theme.Muted, "New music isn't available here.")
 	case !a.canDiscover():
@@ -621,22 +618,28 @@ func (a *App) newView(w, h int) string {
 	default:
 		body = a.middle(iw, ih, a.theme.Muted, "Nothing found with these settings. Press t to change them.")
 	}
-	return panel.Render(a.theme, panel.Opts{Title: "New music", Counter: counter, Focused: true, Width: w, Height: h}, body)
+	return panel.Render(a.theme, panel.Opts{Title: "New music", Counter: counter, Focused: !a.covered(), Thumb: thumb(&a.newList, 0), Width: w, Height: h}, body)
 }
 
-func (a *App) newRowView(r treelist.Row, w int) string {
-	x := r.Data.(newRow)
-	part := ""
-	if rows := a.newList.Rows(); r.Group == 0 || rows[r.Group-1].Data.(newRow).part != x.part {
-		part = x.part
+func (a *App) newRowView(r treelist.Row, w int) string { return a.newColumns(r, r.Data.(newRow), w) }
+
+func (a *App) newColumns(r treelist.Row, x newRow, w int) string {
+	title, by := x.title, x.artist
+	if x.part == partArtists { // it is about them
+		title, by = by, title
 	}
-	part, w = partColumn(part, w)
-	return part + newColumns(x, w)
+	return a.threeColumns(r, title, by, nil, x.note, w)
 }
 
-func newColumns(x newRow, w int) string {
-	note := w * 2 / 5
-	rest := max(w-1-2-2-note-1, 2)
-	artist := rest * 2 / 5
-	return " " + col(x.artist, artist) + "  " + col(x.title, rest-artist) + "  " + col(x.note, note) + " "
+// threeColumns is a row with a title, whom it is by with the libraries it is
+// in, and a note.
+func (a *App) threeColumns(r treelist.Row, title, by string, in []string, note string, w int) string {
+	n := min(48, w*36/100)
+	rest := max(w-1-2-2-n-1, 2)
+	first := rest * 54 / 100
+	second := tint(r, a.theme.Soft, col(by, rest-first))
+	if len(in) > 0 {
+		second = a.withPlace(r, a.theme.Soft, by, in, rest-first)
+	}
+	return " " + tint(r, a.theme.Fg, col(title, first)) + "  " + second + "  " + tint(r, a.theme.Muted, col(note, n)) + " "
 }

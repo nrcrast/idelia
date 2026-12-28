@@ -94,7 +94,7 @@ func TestSearch(t *testing.T) {
 	s.press("bjork")
 	s.sees("Artist", "Album", "Later")
 	s.press("enter", "down", "down", "right")
-	s.sees("Bjork · 2 albums", "Tracks · ")
+	s.sees("Bjork · 2 albums", "3 tracks, 3:00")
 	// A failing library doesn't hold back the other.
 	srv.SetDown(true)
 	s.press("5", "/", "x", "backspace", "enter")
@@ -381,7 +381,7 @@ func TestSearchForInitials(t *testing.T) {
 		s.press(q)
 		s.until("R.E.M. isn't first for "+q, func(f string) bool {
 			ls := strings.Split(f, "\n")
-			return strings.Contains(ls[2], q) && strings.Contains(ls[3], "Artist  R.E.M.") && !strings.Contains(f, "Drummer")
+			return strings.Contains(ls[2], q) && strings.Contains(ls[3], "Artists") && strings.HasPrefix(ls[4], "│ R.E.M. ") && !strings.Contains(f, "Drummer")
 		})
 		for range q {
 			s.press("backspace")

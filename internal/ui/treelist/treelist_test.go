@@ -535,3 +535,48 @@ func TestHeadings(t *testing.T) {
 		}
 	}
 }
+
+func TestAiryHeadings(t *testing.T) {
+	m := New(func(r Row, _ int) string { return r.ID })
+	m.Flat, m.Airy = true, true
+	m.SetGroups([]Group{{ID: "a", Heading: "One"}, {ID: "b"}, {ID: "c", Heading: "Two"}, {ID: "d"}, {ID: "e", Heading: "Three"}, {ID: "f"}})
+	th, _ := theme.Get("")
+	view := func() string {
+		ls := strings.Split(ansi.Strip(m.View(th, 8, true)), "\n")
+		for i := range ls {
+			ls[i] = strings.TrimSpace(ls[i])
+		}
+		return strings.Join(ls, "|")
+	}
+	m.SetHeight(20)
+	if got := view(); !strings.HasPrefix(got, "One|a|b||Two|c|d||Three|e|f||") {
+		t.Error(got)
+	}
+	for h := 1; h < 12; h++ {
+		m.SetHeight(h)
+		for _, move := range []func(){m.Top, m.Down, m.Down, m.Down, m.Down, m.Down, m.Up, m.Up, m.Up, m.Up, m.Up, m.Bottom, m.PageUp, m.PageDown} {
+			move()
+			r, _ := m.Current()
+			ls := strings.Split(view(), "|")
+			if len(ls) != h {
+				t.Fatalf("height %d: %q", h, ls)
+			}
+			if ls[m.CursorLine()] != r.ID {
+				t.Errorf("height %d: %s isn't on line %d of %q", h, r.ID, m.CursorLine(), ls)
+			}
+			// A click there stays on the row.
+			m.Click(m.CursorLine())
+			if x, _ := m.Current(); x.ID != r.ID {
+				t.Errorf("height %d: clicked %s, got %s", h, r.ID, x.ID)
+			}
+			from, to := m.Thumb()
+			if from < 0 || to > h || (from == to) != (m.end(m.offset)-m.offset == len(m.rows)) {
+				t.Errorf("height %d: thumb %d to %d", h, from, to)
+			}
+		}
+	}
+	m.SetHeight(4)
+	if m.Bottom(); !strings.HasSuffix(strings.TrimRight(view(), "|"), "Three|e|f") {
+		t.Error(view())
+	}
+}

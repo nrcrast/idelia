@@ -134,8 +134,8 @@ func TestNewMusic(t *testing.T) {
 	s.sees("is on your wishlist", "Wishlist", "on Debut", "wishlist · like")
 	first := func() string { // the artist in the first row
 		for _, l := range strings.Split(s.now(), "\n") {
-			if _, rest, ok := strings.Cut(l, "This week"); ok {
-				return "Newcomer " + strings.Fields(rest)[1]
+			if _, rest, ok := strings.Cut(l, "Newcomer "); ok {
+				return "Newcomer " + strings.Fields(rest)[0]
 			}
 		}
 		return ""
@@ -202,7 +202,7 @@ func TestNewMusic(t *testing.T) {
 	n := strings.TrimPrefix(wished, "Newcomer ")
 	srv.Drop(subsonictest.Album{ID: "got", Title: "Debut " + n, Artist: wished, Tracks: []string{"Hit " + n}})
 	srv.Scan()
-	s.sees("in your library now")
+	s.sees("in your library")
 	s.loses("Wishlist")
 	s.quit()
 	var kept struct{ Known, No []string }

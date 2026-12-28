@@ -219,7 +219,7 @@ func TestSecondStartAndServerTrouble(t *testing.T) {
 	s.press("enter")
 	s.sees("idelia needs mpv")
 	s.press("right")
-	s.sees("Dusk", "First Light (1999)")
+	s.sees("Dusk", "First Light · Navidrome MP3 · 1999 · 3 tracks, 3:00")
 	s.press("esc")
 	s.sees("Élan")
 }

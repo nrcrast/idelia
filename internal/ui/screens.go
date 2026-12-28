@@ -120,6 +120,9 @@ func dataOf(r treelist.Row) any {
 		case h.station.Is():
 			return h.station
 		}
+		if h.more != "" {
+			return moreRows{}
+		}
 		if h.album.ID == "" {
 			return nil
 		}
@@ -140,6 +143,10 @@ func (a *App) changeTab(to tab) tea.Cmd {
 		if al, ok := a.album(); ok {
 			a.albumWas = al.ID
 		}
+	}
+	if a.tab == tabHome && to != tabHome && a.homeAll != nil {
+		a.homeAll = nil
+		a.showHome()
 	}
 	if to == tabSearch && a.tab != tabSearch {
 		a.tabWas = a.tab
@@ -276,26 +283,39 @@ func (a *App) gotFound(m foundMsg) {
 
 // showFound lists what was found: artists and albums from the lists that are
 // loaded anyway, and the tracks the libraries sent.
+// headOnce leaves a heading only above the first of the groups that have it.
+func headOnce(gs []treelist.Group) []treelist.Group {
+	was := ""
+	for i := range gs {
+		if h := gs[i].Heading; h == was {
+			gs[i].Heading = ""
+		} else {
+			was = h
+		}
+	}
+	return gs
+}
+
 func (a *App) showFound() {
 	words := strings.Fields(music.Fold(a.search.text))
 	var gs []treelist.Group
 	if len(words) > 0 {
 		artists := closest(music.Artists(a.albums), maxArtists, words, func(ar music.Artist) []string { return []string{ar.Name} })
 		for _, ar := range artists {
-			gs = append(gs, treelist.Group{ID: "artist " + ar.ID, Data: ar})
+			gs = append(gs, treelist.Group{ID: "artist " + ar.ID, Data: ar, Heading: "Artists"})
 		}
 		albums := closest(a.albums, maxAlbums, words, func(al music.Album) []string { return []string{al.Title, al.Artist} })
 		for _, al := range albums {
-			gs = append(gs, treelist.Group{ID: "album " + al.ID, Data: al})
+			gs = append(gs, treelist.Group{ID: "album " + al.ID, Data: al, Heading: "Albums"})
 		}
 		for _, sh := range a.view() {
 			for _, t := range a.search.tracks[sh.name()] {
-				gs = append(gs, treelist.Group{ID: "track " + t.Library + " " + t.ID, Data: t})
+				gs = append(gs, treelist.Group{ID: "track " + t.Library + " " + t.ID, Data: t, Heading: "Tracks"})
 			}
 		}
 	}
 	top := a.foundList.AtTop()
-	a.foundList.SetGroups(gs)
+	a.foundList.SetGroups(headOnce(gs))
 	if top { // results that arrive later don't move the cursor
 		a.foundList.Top()
 	}
@@ -439,22 +459,22 @@ func (a *App) tabs(all bool) string {
 
 func (a *App) artistRow(r treelist.Row, w int) string {
 	ar := r.Data.(music.Artist)
-	return " " + a.withPlace(ar.Name, ar.Libraries, max(w-1-2-10-1, 1)) + "  " + rcol(plural(ar.Albums, "album"), 10) + " "
+	return " " + a.withPlace(r, a.theme.Fg, ar.Name, ar.Libraries, max(w-1-2-10-1, 1)) + "  " + tint(r, a.theme.Muted, rcol(plural(ar.Albums, "album"), 10)) + " "
 }
 
 func (a *App) foundRow(r treelist.Row, w int) string {
-	kind, name, by := "", "", ""
+	name, by := "", ""
 	var in []string
 	switch x := r.Data.(type) {
 	case music.Artist:
-		kind, name, by, in = "Artist", x.Name, plural(x.Albums, "album"), x.Libraries
+		name, by, in = x.Name, plural(x.Albums, "album"), x.Libraries
 	case music.Album:
-		kind, name, by, in = "Album", x.Title, x.Artist, librariesOf(x)
+		name, by, in = x.Title, x.Artist, librariesOf(x)
 	case music.Track:
-		kind, name, by, in = "Track", x.Title, x.Artist+" · "+x.Album, []string{x.Library}
+		name, by, in = x.Title, x.Artist+" · "+x.Album, []string{x.Library}
 	}
-	rest := max(w-1-6-2-2-1, 2)
-	return " " + col(kind, 6) + "  " + col(name, rest/2) + "  " + a.withPlace(by, in, rest-rest/2) + " "
+	rest := max(w-1-2-1, 2)
+	return " " + tint(r, a.theme.Fg, col(name, rest/2)) + "  " + a.withPlace(r, a.theme.Soft, by, in, rest-rest/2) + " "
 }
 
 func (a *App) queueRow(r treelist.Row, w int) string {
@@ -479,7 +499,11 @@ func (a *App) queueRow(r treelist.Row, w int) string {
 		w -= 9
 	}
 	rest := max(w-2-2-2-7-1, 2)
-	return mark + col(t.Title, rest/2) + "  " + a.withPlace(t.Artist+" · "+t.Album, []string{t.Library}, rest-rest/2) + "  " + rcol(clock(t.Length), 7) + " "
+	c := a.theme.Fg
+	if strings.HasPrefix(mark, "▸") {
+		c = a.theme.Accent
+	}
+	return tint(r, a.theme.Accent, mark) + tint(r, c, col(t.Title, rest/2)) + "  " + a.withPlace(r, a.theme.Soft, t.Artist+" · "+t.Album, []string{t.Library}, rest-rest/2) + "  " + tint(r, a.theme.Muted, rcol(clock(t.Length), 7)) + " "
 }
 
 func librariesOf(al music.Album) []string {
@@ -510,17 +534,17 @@ func place(in []string) string { return strings.Join(in, " + ") }
 // withPlace fits text into w cells, with the names of the libraries at the
 // end if they tell something: there are several, and it isn't where nearly
 // everything is.
-func (a *App) withPlace(text string, in []string, w int) string {
+func (a *App) withPlace(r treelist.Row, c lipgloss.TerminalColor, text string, in []string, w int) string {
 	where, common := place(in), a.usual
 	if a.tab == tabQueue {
 		common = a.usualInQueue
 	}
 	if len(a.shelves) < 2 || len(a.view()) < 2 && a.tab != tabQueue || where == common {
-		return col(text, w)
+		return tint(r, c, col(text, w))
 	}
 	room := w - min(lipgloss.Width(text), w/2) - 2 // half of it, or what the text leaves
 	where = ansi.Truncate(where, max(room, 1), "…")
-	return col(text, w-lipgloss.Width(where)-2) + "  " + where
+	return tint(r, c, col(text, w-lipgloss.Width(where)-2)) + "  " + tint(r, a.theme.Muted, where)
 }
 
 func (a *App) artistsView(w, h int) string {
@@ -568,9 +592,9 @@ func (a *App) foundView(w, h int) string {
 		body = a.middle(iw, ih, a.theme.Muted, "Nothing found.")
 	default:
 		a.foundList.SetHeight(max(ih, 1))
-		body = a.foundList.View(a.theme, iw, !a.typing)
+		body = a.foundList.View(a.theme, iw, !a.typing && !a.covered())
 	}
-	return panel.Render(a.theme, panel.Opts{Title: "Search", Counter: counter, Focused: true, Width: w, Height: h}, top+body)
+	return panel.Render(a.theme, panel.Opts{Title: "Search", Counter: counter, Focused: !a.covered(), Thumb: thumb(&a.foundList, 1), Width: w, Height: h}, top+body)
 }
 
 func (a *App) queueView(w, h int) string {
@@ -583,7 +607,7 @@ func (a *App) queueView(w, h int) string {
 	body := a.middle(iw, ih, a.theme.Muted, "The queue is empty.\n\nPress a on an album or a track to add it.")
 	if n > 0 {
 		a.queueList.SetHeight(max(ih, 1))
-		body = a.queueList.View(a.theme, iw, true)
+		body = a.queueList.View(a.theme, iw, !a.covered())
 	}
 	counter := plural(n, "track") + ", " + clock(length)
 	if len(a.player.State().Mix.Libraries) > 0 {
@@ -593,7 +617,7 @@ func (a *App) queueView(w, h int) string {
 	if next := a.queueParts[1] - a.queueParts[0]; next > 0 && n > 0 {
 		counter += fmt.Sprintf(", %d up next", next)
 	}
-	return panel.Render(a.theme, panel.Opts{Title: "Queue", Counter: counter, Focused: true, Width: w, Height: h}, body)
+	return panel.Render(a.theme, panel.Opts{Title: "Queue", Counter: counter, Focused: !a.covered(), Thumb: thumb(&a.queueList, 0), Width: w, Height: h}, body)
 }
 
 // helpKeys are all keys, for the help screen.

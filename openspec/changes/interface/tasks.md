@@ -4,10 +4,10 @@ The user tries each part before the next one starts.
 
 ## 1. Lists
 
-- [ ] 1.1 Weights and one bright cursor on all screens. Verify: tests of the styles in all themes, light and dark; pictures of all screens.
-- [ ] 1.2 Home with headings. Verify: end-to-end tests at 60, 80, 120 and 200 columns.
-- [ ] 1.3 Small windows over the list, for the menu, choices and questions. Verify: tests of laying coloured text over coloured text, also with wide characters; end-to-end tests of the menu and playlists.
-- [ ] 1.4 Shorter bottom row; place in the list; tracks and length of an album. Verify: end-to-end tests; a test that every key is in the menu or the help.
+- [x] 1.1 Weights and one bright cursor on all screens. Verify: tests of the styles in all themes, light and dark; pictures of all screens.
+- [x] 1.2 Home with headings. Verify: end-to-end tests at 60, 80, 120 and 200 columns.
+- [x] 1.3 Small windows over the list, for the menu, choices and questions. Verify: tests of laying coloured text over coloured text, also with wide characters; end-to-end tests of the menu and playlists.
+- [x] 1.4 Shorter bottom row; place in the list; tracks and length of an album. Verify: end-to-end tests; a test that every key is in the menu or the help.
 - [ ] 1.5 The user tries it.
 
 ## 2. Playing

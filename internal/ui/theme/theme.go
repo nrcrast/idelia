@@ -17,6 +17,7 @@ type Theme struct {
 	Name string
 
 	Fg     lipgloss.TerminalColor // normal text
+	Soft   lipgloss.TerminalColor // between Fg and Muted; made from them if nil
 	Muted  lipgloss.TerminalColor // secondary text, hints
 	Accent lipgloss.TerminalColor // app name, highlights
 
@@ -25,6 +26,7 @@ type Theme struct {
 
 	SelectedFg lipgloss.TerminalColor // cursor row / selected button text
 	SelectedBg lipgloss.TerminalColor // cursor row / selected button background
+	QuietBg    lipgloss.TerminalColor // cursor row of a list without the focus; Border if nil
 	Marked     lipgloss.TerminalColor // marked rows
 
 	Success lipgloss.TerminalColor
@@ -82,7 +84,38 @@ func Gradient(th Theme, n int) []lipgloss.Color {
 
 var registry = map[string]Theme{}
 
-func register(t Theme) { registry[t.Name] = t }
+func register(t Theme) {
+	if t.Soft == nil {
+		t.Soft = between(t.Fg, t.Muted)
+	}
+	if t.QuietBg == nil {
+		t.QuietBg = t.Border
+	}
+	registry[t.Name] = t
+}
+
+// between mixes two colours of the same kind.
+func between(x, y lipgloss.TerminalColor) lipgloss.TerminalColor {
+	mix := func(x, y string) string {
+		a, errA := colorful.Hex(x)
+		b, errB := colorful.Hex(y)
+		if errA != nil || errB != nil {
+			return x
+		}
+		return a.BlendLab(b, 0.45).Clamped().Hex()
+	}
+	switch x := x.(type) {
+	case lipgloss.Color:
+		if y, ok := y.(lipgloss.Color); ok {
+			return lipgloss.Color(mix(string(x), string(y)))
+		}
+	case lipgloss.AdaptiveColor:
+		if y, ok := y.(lipgloss.AdaptiveColor); ok {
+			return lipgloss.AdaptiveColor{Light: mix(x.Light, y.Light), Dark: mix(x.Dark, y.Dark)}
+		}
+	}
+	return x
+}
 
 // Get returns the theme with the given name, or the default theme if there
 // is none. The second result reports whether the name was found.

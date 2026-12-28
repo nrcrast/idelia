@@ -24,6 +24,8 @@ What you see at the start:
 
 Enter plays an album, `→` opens it, and `/` searches everything.
 
+Each part shows as many rows as fit. Enter on "… 6 more" shows the rest.
+
 `S` shuffles everything: all your libraries, or the one you chose with `v`. New
 tracks are added before the queue runs out, also after a new start. No track comes
 twice until you start a new shuffle, and no artist follows themself if it can be
@@ -73,6 +75,8 @@ are elsewhere, or in both places, have a name beside them.
 `.` opens a menu of everything you can do with the selected album, artist, track or
 playlist, with what is marked, and with the list. Choose with the arrows and Enter,
 or press the key that stands beside an entry. Esc closes it.
+
+The bottom row names only the most useful keys; the menu has all of them.
 
 Some entries have no key of their own, such as "show its album" on a track, or
 "shuffle this album" on Home.

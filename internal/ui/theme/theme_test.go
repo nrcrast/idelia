@@ -4,6 +4,9 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/lipgloss"
+	"github.com/lucasb-eyer/go-colorful"
 )
 
 func TestGetFallsBackToDefault(t *testing.T) {
@@ -50,5 +53,33 @@ func TestGradientEnds(t *testing.T) {
 	}
 	if g := Gradient(Theme{}, 0); g != nil {
 		t.Fatal("n=0")
+	}
+}
+
+// The weights of text have to be told apart, also on the quiet cursor row.
+func TestWeights(t *testing.T) {
+	for _, dark := range []bool{true, false} {
+		was := lipgloss.HasDarkBackground()
+		lipgloss.SetHasDarkBackground(dark)
+		for _, name := range Names() {
+			th, _ := Get(name)
+			c := map[string]colorful.Color{}
+			for n, x := range map[string]lipgloss.TerminalColor{"fg": th.Fg, "soft": th.Soft, "muted": th.Muted, "quiet": th.QuietBg, "bright": th.SelectedBg} {
+				v, err := colorful.Hex(hex(x))
+				if err != nil {
+					t.Fatalf("%s: %s: %v", name, n, err)
+				}
+				c[n] = v
+			}
+			for _, p := range []struct {
+				a, b  string
+				least float64
+			}{{"fg", "soft", 0.05}, {"soft", "muted", 0.05}, {"fg", "quiet", 0.4}, {"quiet", "bright", 0.2}} {
+				if d := c[p.a].DistanceLab(c[p.b]); d < p.least {
+					t.Errorf("%s, dark %v: %s and %s are too alike: %.2f", name, dark, p.a, p.b, d)
+				}
+			}
+		}
+		lipgloss.SetHasDarkBackground(was)
 	}
 }

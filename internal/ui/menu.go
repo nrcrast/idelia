@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/mattn/go-runewidth"
 
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/ui/panel"
@@ -23,6 +24,7 @@ type menu struct {
 	plain bool
 	back  func()
 	leave func() tea.Cmd // when it is closed without a choice
+	wide  int            // the columns that its rows need
 }
 
 // menuItem is a line of the menu. Without a run function it does what its key
@@ -63,12 +65,13 @@ func (a *App) openMenu() tea.Cmd {
 		if r.Group == 0 || items[r.Group-1].part != x.part {
 			name = x.part
 		}
-		return " " + col(name, 12) + "  " + col(shownKey(x.key), 6) + "  " + col(x.label, max(w-1-12-2-6-2, 1))
+		return " " + tint(r, a.theme.Muted, col(name, 12)) + "  " + tint(r, a.theme.Accent, col(shownKey(x.key), 6)) + "  " + tint(r, a.theme.Fg, col(x.label, max(w-1-12-2-6-2, 1)))
 	})
 	m.list.Flat = true
 	gs := make([]treelist.Group, len(items))
 	for i, x := range items {
 		gs[i] = treelist.Group{ID: fmt.Sprint(i), Data: x}
+		m.wide = max(m.wide, 1+12+2+6+2+runewidth.StringWidth(x.label)+1)
 	}
 	m.list.SetGroups(gs)
 	a.menu = m
@@ -131,6 +134,9 @@ func (a *App) itemMenu() (name, kind string, items []menuItem) {
 		}
 	}
 	switch x := dataOf(r).(type) {
+	case moreRows:
+		add("enter", "show them")
+		return "More", "More", items
 	case music.Album:
 		if len(items) == 0 {
 			add("enter", "play")
@@ -379,5 +385,5 @@ func (a *App) menuView(w, h int) string {
 	if a.menu.list.Len() > ih {
 		counter = "↑↓ for more"
 	}
-	return panel.Render(a.theme, panel.Opts{Title: a.menu.title, Counter: counter, Focused: true, Width: w, Height: h}, a.menu.list.View(a.theme, iw, true))
+	return panel.Render(a.theme, panel.Opts{Title: a.menu.title, Counter: counter, Focused: true, Thumb: thumb(&a.menu.list, 0), Width: w, Height: h}, a.menu.list.View(a.theme, iw, true))
 }

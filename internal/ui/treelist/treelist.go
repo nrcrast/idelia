@@ -10,6 +10,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 
 	"github.com/nrcrast/idelia/internal/ui/theme"
 )
@@ -58,6 +59,9 @@ type Model struct {
 	// Stay keeps the cursor near its place when its row goes away; otherwise it
 	// goes to the top.
 	Stay bool
+
+	// Airy puts an empty line above each heading but the first.
+	Airy bool
 
 	groups   []Group
 	expanded map[string]bool
@@ -181,16 +185,56 @@ func (m Model) Cursor() int { return m.cursor }
 // lines returns how many lines a row takes.
 func (m Model) lines(i int) int {
 	if r := m.rows[i]; r.IsGroup && m.groups[r.Group].Heading != "" {
-		return 2
+		return 2 + m.gap(i)
 	}
 	return 1
+}
+
+// gap returns how many empty lines are above a row, unless it is the first
+// shown.
+func (m Model) gap(i int) int {
+	if r := m.rows[i]; m.Airy && i > 0 && r.IsGroup && m.groups[r.Group].Heading != "" {
+		return 1
+	}
+	return 0
+}
+
+// CursorLine returns the line of the view on which the cursor row is.
+func (m Model) CursorLine() int {
+	n := 0
+	for i := m.offset; i <= m.cursor && i < len(m.rows); i++ {
+		n += m.lines(i)
+	}
+	if n > 0 {
+		n -= m.gap(m.offset)
+	}
+	return min(max(n-1, 0), max(m.height-1, 0))
+}
+
+// Thumb returns the part of the view's lines, from and to, that tells which
+// part of the list is shown. Both are 0 if all of it is.
+func (m Model) Thumb() (from, to int) {
+	n, shown := len(m.rows), m.end(m.offset)-m.offset
+	if n == 0 || shown >= n {
+		return 0, 0
+	}
+	size := max(m.height*shown/n, 1)
+	from = 0
+	if last := m.last(); last > 0 {
+		from = (m.height - size) * m.offset / last
+	}
+	return from, from + size
 }
 
 // end returns the index after the last row that fits if from is the first: at
 // least one.
 func (m Model) end(from int) int {
 	i := from
-	for left := m.height; i < len(m.rows); i++ {
+	left := m.height
+	if from < len(m.rows) {
+		left += m.gap(from)
+	}
+	for ; i < len(m.rows); i++ {
 		if left -= m.lines(i); left < 0 {
 			break
 		}
@@ -202,7 +246,7 @@ func (m Model) end(from int) int {
 func (m Model) last() int {
 	i := len(m.rows)
 	for left := m.height; i > 0; i-- {
-		if left -= m.lines(i - 1); left < 0 {
+		if left -= m.lines(i - 1); left+m.gap(i-1) < 0 {
 			break
 		}
 	}
@@ -505,6 +549,9 @@ func (m *Model) Click(y int) {
 		return
 	}
 	i := m.offset
+	if i < len(m.rows) {
+		y += m.gap(i)
+	}
 	for ; i < len(m.rows); i++ {
 		if y -= m.lines(i); y < 0 {
 			break
@@ -553,15 +600,21 @@ func (m *Model) clamp() {
 
 // View renders the visible rows. focused controls cursor highlighting.
 func (m Model) View(th theme.Theme, width int, focused bool) string {
-	heading := lipgloss.NewStyle().Foreground(th.Accent)
+	heading := lipgloss.NewStyle().Foreground(th.Accent).Bold(true)
 	normal := lipgloss.NewStyle().Foreground(th.Fg)
 	marked := lipgloss.NewStyle().Foreground(th.Marked)
 	cursor := lipgloss.NewStyle().Foreground(th.SelectedFg).Background(th.SelectedBg)
-	cursorBlur := lipgloss.NewStyle().Foreground(th.Fg).Reverse(true)
+	cursorBlur := lipgloss.NewStyle().Foreground(th.Fg).Background(th.QuietBg)
+	if lipgloss.ColorProfile() == termenv.ANSI { // too few colours for a quiet one
+		cursorBlur = lipgloss.NewStyle().Reverse(true)
+	}
 
 	lines := make([]string, 0, m.height)
 	for i := m.offset; i < m.end(m.offset); i++ {
 		r := m.rows[i]
+		if i > m.offset && m.gap(i) > 0 {
+			lines = append(lines, strings.Repeat(" ", width))
+		}
 		if m.lines(i) > 1 && len(lines)+2 <= m.height {
 			text := ansi.Truncate(" "+m.groups[r.Group].Heading, width, "…")
 			lines = append(lines, heading.Render(text+strings.Repeat(" ", max(width-lipgloss.Width(text), 0))))

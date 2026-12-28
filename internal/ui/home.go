@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"fmt"
 	"math/rand/v2"
 	"slices"
 	"sync"
@@ -34,7 +35,8 @@ type picks struct {
 
 // homeRow is a line on Home.
 type homeRow struct {
-	part  string // named beside its first row
+	part  string // the heading it is under
+	more  string // for a row that shows the rest of this part
 	album music.Album
 	note  string // why it is here
 	goOn  bool   // it is where the music stopped
@@ -67,8 +69,18 @@ func (a *App) pick() {
 
 // showHome lists what is on Home.
 func (a *App) showHome() {
-	var gs []treelist.Group
-	add := func(id string, r homeRow) { gs = append(gs, treelist.Group{ID: id, Data: r}) }
+	type part struct {
+		name string
+		rows []treelist.Group
+	}
+	var parts []part
+	add := func(id string, r homeRow) {
+		if len(parts) == 0 || parts[len(parts)-1].name != r.part {
+			parts = append(parts, part{name: r.part})
+		}
+		p := &parts[len(parts)-1]
+		p.rows = append(p.rows, treelist.Group{ID: id, Data: r, Heading: r.part})
+	}
 	now := time.Now()
 	if s := a.player.State(); s.Count > 0 && !s.Playing && !s.Over {
 		add("continue", homeRow{part: "Continue", album: a.albumOf(s.Track), note: s.Track.Title + ", at " + clock(s.Position), goOn: true})
@@ -85,11 +97,85 @@ func (a *App) showHome() {
 	for _, al := range a.picks.changed {
 		add("changed "+al.ID, homeRow{part: "Recently changed", album: al, note: changedNote(al, now)})
 	}
+	var counts []int
+	var whole []bool
+	for _, p := range parts {
+		counts = append(counts, len(p.rows))
+		whole = append(whole, a.homeAll[p.name] || p.name == "Stations")
+	}
+	h, _, _ := a.layout()
+	var gs []treelist.Group
+	for i, n := range share(counts, whole, h-2) {
+		p := parts[i]
+		gs = append(gs, p.rows[:n]...)
+		if left := len(p.rows) - n; left > 0 {
+			gs = append(gs, treelist.Group{ID: "more " + p.name, Heading: p.name, Data: homeRow{part: p.name, more: p.name, note: fmt.Sprintf("… %d more", left)}})
+		}
+	}
 	top := a.homeList.AtTop()
-	a.homeList.SetGroups(gs)
+	a.homeList.SetGroups(headOnce(gs))
 	if top {
 		a.homeList.Top()
 	}
+}
+
+// moreRows is under the cursor on a row that shows the rest of a part.
+type moreRows struct{}
+
+// showMore shows all of a part of Home, with the cursor on the first row that
+// was hidden.
+func (a *App) showMore(part string) {
+	var before string
+	if at := a.homeList.Cursor(); at > 0 {
+		before = a.homeList.Rows()[at-1].ID
+	}
+	if a.homeAll == nil {
+		a.homeAll = map[string]bool{}
+	}
+	a.homeAll[part] = true
+	a.showHome()
+	if a.homeList.Select(before) {
+		a.homeList.Down()
+	}
+}
+
+// share says how many rows of each part are shown in a number of lines: at
+// least two, and as even as they allow. Each part also needs a line for its
+// heading, an empty one, and one that tells of the rest.
+func share(counts []int, whole []bool, lines int) []int {
+	out := make([]int, len(counts))
+	used := -1 // the first has no empty line
+	need := func(i, n int) int {
+		if n < counts[i] {
+			return 2 + n + 1
+		}
+		return 2 + n
+	}
+	for i, c := range counts {
+		out[i] = min(c, 2)
+		if whole[i] || c == 3 { // a line that says "1 more" needs as much room
+			out[i] = c
+		}
+		used += need(i, out[i])
+	}
+	for grown := true; grown; {
+		grown = false
+		for i, c := range counts {
+			if out[i] == c {
+				continue
+			}
+			n := out[i] + 1
+			if n == c-1 {
+				n = c
+			}
+			if more := need(i, n) - need(i, out[i]); used+more <= lines {
+				used += more
+				out[i] = n
+				grown = true
+			}
+		}
+	}
+	return out
 }
 
 // albumOf returns the album of a track, or only its names if it isn't in the
@@ -167,7 +253,7 @@ func (a *App) homeView(w, h int) string {
 	switch {
 	case a.homeList.Len() > 0:
 		a.homeList.SetHeight(max(ih, 1))
-		body = a.homeList.View(a.theme, iw, true)
+		body = a.homeList.View(a.theme, iw, !a.covered())
 	case loading:
 		body = a.middle(iw, ih, a.theme.Muted, "Loading albums…")
 	case failed != nil:
@@ -175,51 +261,22 @@ func (a *App) homeView(w, h int) string {
 	default:
 		body = a.middle(iw, ih, a.theme.Muted, "There is nothing to suggest yet. Press 2 for all albums.")
 	}
-	return panel.Render(a.theme, panel.Opts{Title: "Home", Counter: counter, Focused: true, Width: w, Height: h}, body)
-}
-
-// partColumn is the name of a part of a list beside its first row, with what is
-// left of the width.
-func partColumn(name string, w int) (string, int) {
-	n := 17
-	if w < 80 {
-		n = 10
-		switch name {
-		case "Recently changed":
-			name = "Changed"
-		case partSimilar:
-			name = "Similar"
-		case partLiked:
-			name = "Releases"
-		case partArtists:
-			name = "Artists"
-		}
-	}
-	if w < 60 {
-		return "", w
-	}
-	return " " + col(name, n), w - n - 1
+	return panel.Render(a.theme, panel.Opts{Title: "Home", Counter: counter, Focused: !a.covered(), Thumb: thumb(&a.homeList, 0), Width: w, Height: h}, body)
 }
 
 func (a *App) homeRow(r treelist.Row, w int) string {
 	x := r.Data.(homeRow)
-	part := ""
-	if rows := a.homeList.Rows(); r.Group == 0 || rows[r.Group-1].Data.(homeRow).part != x.part {
-		part = x.part
-	}
-	part, w = partColumn(part, w)
-	note := min(36, w*2/5)
-	rest := max(w-1-2-2-note-1, 2)
 	switch {
 	case x.fresh != nil:
-		return part + newColumns(*x.fresh, w)
+		return a.newColumns(r, *x.fresh, w)
+	case x.more != "":
+		return " " + tint(r, a.theme.Muted, col(x.note, max(w-1, 1)))
 	case x.isNew:
-		return part + " " + col("+ New station", rest+2) + "  " + col(x.note, note) + " "
+		return a.threeColumns(r, "+ New station", "", nil, x.note, w)
 	case x.station.Is():
-		return part + " " + col(x.station.Name(), rest+2) + "  " + col(x.note, note) + " "
+		return a.threeColumns(r, x.station.Name(), "", nil, x.note, w)
 	}
-	artist := rest * 2 / 5
-	return part + " " + col(x.album.Artist, artist) + "  " + a.withPlace(x.album.Title, librariesOf(x.album), rest-artist) + "  " + col(x.note, note) + " "
+	return a.threeColumns(r, x.album.Title, x.album.Artist, librariesOf(x.album), x.note, w)
 }
 
 // Shuffling.

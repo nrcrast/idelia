@@ -20,6 +20,7 @@ import (
 	"github.com/nrcrast/idelia/internal/player"
 	"github.com/nrcrast/idelia/internal/suggest"
 	"github.com/nrcrast/idelia/internal/ui/actionbar"
+	"github.com/nrcrast/idelia/internal/ui/overlay"
 	"github.com/nrcrast/idelia/internal/ui/panel"
 	"github.com/nrcrast/idelia/internal/ui/theme"
 	"github.com/nrcrast/idelia/internal/ui/treelist"
@@ -211,7 +212,8 @@ type App struct {
 	quitting bool    // once playlists are saved
 
 	picks        picks
-	station      station // that plays
+	homeAll      map[string]bool // parts of Home that are shown whole
+	station      station         // that plays
 	disc         discovery
 	looked       looked
 	syncing      syncing
@@ -265,6 +267,7 @@ func New(o Options) (*App, error) {
 	a.newList = treelist.New(a.newRowView)
 	a.disc.owned = suggest.NewOwned(nil)
 	a.newList.Stay, a.homeList.Stay = true, true
+	a.newList.Airy, a.homeList.Airy, a.foundList.Airy = true, true, true
 	for _, l := range []*treelist.Model{&a.newList, &a.albumList, &a.trackList, &a.artistList, &a.foundList, &a.queueList, &a.homeList, &a.plList, &a.plTracks} {
 		l.Flat = true
 		l.IsChosen = func(r treelist.Row) bool { return len(a.marks.items) > 0 && a.marks.has(dataOf(r)) }
@@ -352,6 +355,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		a.w, a.h = msg.Width, msg.Height
+		a.showHome() // as many rows as fit
 		return a, nil
 	case tea.KeyMsg:
 		if msg.String() == "ctrl+c" {
@@ -918,6 +922,9 @@ func (a *App) enter() tea.Cmd {
 		return nil
 	}
 	switch x := a.under().(type) {
+	case moreRows:
+		a.showMore(r.Data.(homeRow).more)
+		return nil
 	case newRow:
 		return a.openNew(x)
 	case music.Station:
@@ -1327,12 +1334,6 @@ func (a *App) View() string {
 	switch {
 	case a.setup != nil:
 		middle = a.setup.view(a.w, h)
-	case a.prompt != nil:
-		middle = a.promptView(a.w, h)
-	case a.picker != nil:
-		middle = a.pickerView(a.w, h)
-	case a.menu != nil:
-		middle = a.menuView(a.w, h)
 	case a.help:
 		middle = a.helpView(a.w, h)
 	case a.settings != nil:
@@ -1356,7 +1357,67 @@ func (a *App) View() string {
 	default:
 		middle = lipgloss.JoinHorizontal(lipgloss.Top, a.albumsView(aw, h), a.tracksView(tw, h))
 	}
+	if a.covered() {
+		middle = a.withWindow(middle, h, aw)
+	}
 	return strings.Join([]string{a.header(), middle, a.nowView(), a.bottom()}, "\n")
+}
+
+// covered reports whether a small window lies over the list.
+func (a *App) covered() bool { return a.prompt != nil || a.picker != nil || a.menu != nil }
+
+// withWindow lays the window over the list: below what it is about, or above
+// it, so that this stays visible.
+func (a *App) withWindow(under string, h, albums int) string {
+	draw, w, need := a.menuView, 0, 0
+	switch {
+	case a.prompt != nil:
+		draw, w, need = a.promptView, 70, 5
+		if a.prompt.note != nil {
+			need = 7
+		}
+	case a.picker != nil:
+		draw, w, need = a.pickerView, 64, a.picker.list.Len()+2
+	default:
+		w, need = max(a.menu.wide, lipgloss.Width(a.menu.title)+18)+2, a.menu.list.Len()+2
+	}
+	w, need = min(w, a.w-2), min(max(need, 3), h)
+	x, y := (a.w-w)/2, (h-need)/2
+	list := a.focused()
+	if a.settings == nil && !a.help && list.Len() > 0 {
+		row := 1 + list.CursorLine() // of the panel, with its border
+		if a.tab == tabSearch || a.tab != tabQueue && a.tab != tabHome && a.tab != tabNew && list != &a.trackList && a.filter.Value() != "" {
+			row++ // the field
+		}
+		above, below := row, h-row-1
+		switch most := max(above, below); {
+		case need <= below:
+			y = row + 1
+		case need <= above:
+			y = row - need
+		case most < 7: // too little on either side
+			need = h
+			y = 0
+		case most == below:
+			y, need = row+1, below
+		default:
+			y, need = 0, above
+		}
+		x = 6
+		if list == &a.trackList {
+			x += albums
+		}
+	}
+	return overlay.Place(under, draw(w, need), max(min(x, a.w-w-1), 0), y)
+}
+
+// thumb is the mark for the place in a list that is drawn below other rows.
+func thumb(l *treelist.Model, below int) [2]int {
+	from, to := l.Thumb()
+	if from == to {
+		return [2]int{}
+	}
+	return [2]int{from + below, to + below}
 }
 
 func (a *App) fg(c lipgloss.TerminalColor) lipgloss.Style { return lipgloss.NewStyle().Foreground(c) }
@@ -1469,7 +1530,7 @@ func (a *App) listView(w, h int, title, counter, noMatch string) string {
 	if gone := a.gone(); gone != "" {
 		counter += ", " + gone
 	}
-	focused := a.pane == paneAlbums
+	focused := a.pane == paneAlbums && !a.covered()
 	filter := ""
 	if a.typing || a.filter.Value() != "" {
 		a.filter.Width = max(iw-4, 1)
@@ -1490,23 +1551,30 @@ func (a *App) listView(w, h int, title, counter, noMatch string) string {
 		list.SetHeight(max(ih, 1))
 		body = list.View(a.theme, iw, focused && !a.typing)
 	}
-	return panel.Render(a.theme, panel.Opts{Title: title, Counter: counter, Focused: focused, Width: w, Height: h}, filter+body)
+	return panel.Render(a.theme, panel.Opts{Title: title, Counter: counter, Focused: focused, Thumb: thumb(list, strings.Count(filter, "\n")), Width: w, Height: h}, filter+body)
 }
 
 func (a *App) tracksView(w, h int) string {
 	iw, ih := panel.Inner(w, h)
 	list, ok := a.tracks[a.trackKey(a.shown)]
 	ts := list.tracks
-	counter := a.shown.Title
-	if a.shown.Year > 0 {
-		counter += fmt.Sprintf(" (%d)", a.shown.Year)
+	title, counter := "Tracks", ""
+	if a.shown.ID != "" {
+		title = a.shown.Title
 	}
-	// Where the tracks come from goes first, so that a long title can't hide
-	// it.
 	if len(ts) > 0 {
-		counter = ts[0].Library + " " + ts[0].Format + " · " + counter
+		var length time.Duration
+		for _, t := range ts {
+			length += t.Length
+		}
+		counter = ts[0].Library + " " + ts[0].Format
+		title = ansi.Truncate(title, max(iw-4-lipgloss.Width(" · "+counter), 8), "…")
+		if a.shown.Year > 0 {
+			counter += fmt.Sprintf(" · %d", a.shown.Year)
+		}
+		counter += " · " + plural(len(ts), "track") + ", " + clock(length)
 	}
-	focused := a.pane == paneTracks
+	focused := a.pane == paneTracks && !a.covered()
 	var body string
 	switch {
 	case a.trackErr != nil:
@@ -1520,7 +1588,7 @@ func (a *App) tracksView(w, h int) string {
 		a.trackList.SetHeight(max(ih, 1))
 		body = a.trackList.View(a.theme, iw, focused)
 	}
-	return panel.Render(a.theme, panel.Opts{Title: "Tracks", Counter: counter, Focused: focused, Width: w, Height: h}, body)
+	return panel.Render(a.theme, panel.Opts{Title: title, Counter: counter, Focused: focused, Thumb: thumb(&a.trackList, 0), Width: w, Height: h}, body)
 }
 
 func (a *App) middle(w, h int, c lipgloss.TerminalColor, text string) string {
@@ -1536,7 +1604,7 @@ func (a *App) albumRow(r treelist.Row, w int) string {
 	}
 	rest := max(w-1-2-2-4-1, 2)
 	artist := rest * 2 / 5
-	return " " + col(al.Artist, artist) + "  " + a.withPlace(al.Title, librariesOf(al), rest-artist) + "  " + col(year, 4) + " "
+	return " " + tint(r, a.theme.Soft, col(al.Artist, artist)) + "  " + a.withPlace(r, a.theme.Fg, al.Title, librariesOf(al), rest-artist) + "  " + tint(r, a.theme.Muted, col(year, 4)) + " "
 }
 
 func (a *App) trackRow(r treelist.Row, w int) string {
@@ -1549,7 +1617,11 @@ func (a *App) trackRow(r treelist.Row, w int) string {
 	if t.Number > 0 {
 		number = fmt.Sprint(t.Number)
 	}
-	return mark + rcol(number, 4) + "  " + col(t.Title, max(w-2-4-2-2-7-1, 1)) + "  " + rcol(clock(t.Length), 7) + " "
+	c := a.theme.Fg
+	if mark != "  " {
+		c = a.theme.Accent
+	}
+	return tint(r, c, mark) + tint(r, a.theme.Muted, rcol(number, 4)) + "  " + tint(r, c, col(t.Title, max(w-2-4-2-2-7-1, 1))) + "  " + tint(r, a.theme.Muted, rcol(clock(t.Length), 7)) + " "
 }
 
 func (a *App) nowView() string {
@@ -1605,16 +1677,96 @@ func (a *App) nowView() string {
 	return panel.Render(a.theme, o, line+"\n "+from+" "+bar(a.theme, done, w)+" "+to)
 }
 
-// inMenu reports whether a key is left to the menu, as the bottom row has no
-// room for all.
-func (a *App) inMenu(k string) bool {
-	if a.help || a.settings != nil {
-		return false
+// bottomKeys are the keys named in the bottom row: only the most useful ones.
+// The menu has all.
+func (a *App) bottomKeys() [][2]string {
+	var ks [][2]string
+	add := func(k, label string) { ks = append(ks, [2]string{k, label}) }
+	s := a.player.State()
+	if s.Count > 0 {
+		if s.Playing && !s.Paused {
+			add("space", "pause")
+		} else {
+			add("space", "play")
+		}
 	}
-	if len(a.marks.items) > 0 && (k == "S" || k == "m" || k == "R") {
-		return true
+	switch {
+	case a.help:
+		add("esc", "back")
+		return ks
+	case a.settings != nil:
+		add("a", "add a library")
+		add("x", "remove")
+		add("esc", "back")
+		add("?", "keys")
+		return ks
 	}
-	return slices.Contains([]string{"A", "c", "o", "v", "K", "J", "X", "e", "D"}, k)
+	r, ok := a.focused().Current()
+	on := any(nil)
+	if ok {
+		on = dataOf(r)
+	}
+	if h, is := r.Data.(homeRow); is && h.goOn {
+		on = nil // space does it
+	}
+	if n := len(a.marks.items); n > 0 {
+		add("P", fmt.Sprintf("%d marked to playlist", n))
+		if a.tab != tabQueue {
+			add("a", "to queue")
+		}
+		add("U", "unmark")
+		on = nil
+	}
+	switch on.(type) {
+	case music.Album, music.Station, music.Playlist:
+		add("enter", "play")
+	case music.Track:
+		if a.tab == tabQueue {
+			add("enter", "play from here")
+			add("x", "remove")
+		} else {
+			add("enter", "play")
+		}
+	case music.Artist:
+		add("enter", "albums")
+	case newRow:
+		add("enter", "open")
+		add("w", "wishlist")
+		add("x", "not interested")
+		add("i", "why")
+	case newStation:
+		add("enter", "choose")
+	case moreRows:
+		add("enter", "show them")
+	}
+	if a.tab == tabPlaylists && len(a.marks.items) == 0 {
+		if _, is := on.(music.Track); is {
+			add("x", "remove")
+		} else {
+			add("N", "new playlist")
+		}
+	}
+	if _, try := a.toTry(a.underCursor()); try {
+		if _, is := on.(newRow); !is {
+			add("w", "want the album")
+		}
+	} else if len(ks) < 3 {
+		switch on.(type) {
+		case music.Album, music.Track:
+			add("a", "add to queue")
+		}
+	}
+	add(".", "all actions")
+	switch a.tab {
+	case tabQueue, tabNew:
+	case tabHome, tabSearch:
+		add("/", "search")
+	default:
+		add("/", "filter")
+	}
+	add("?", "keys")
+	add("q", "quit")
+	return ks
 }
 
 func (a *App) bottom() string {
@@ -1632,6 +1784,10 @@ func (a *App) bottom() string {
 		return a.fg(a.theme.Muted).Render(col(hint, a.w))
 	}
 	var b actionbar.Model
-	b.SetActions(slices.DeleteFunc(a.actions(), func(x actionbar.Action) bool { return a.inMenu(x.Key.Keys()[0]) }))
+	var acts []actionbar.Action
+	for _, k := range a.bottomKeys() {
+		acts = append(acts, actionbar.Action{Key: key.NewBinding(key.WithKeys(k[0]), key.WithHelp(k[0], k[1])), Label: k[1]})
+	}
+	b.SetActions(acts)
 	return b.View(a.theme, a.w)
 }

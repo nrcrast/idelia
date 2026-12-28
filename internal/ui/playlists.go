@@ -666,7 +666,7 @@ func (a *App) addToPlaylist() tea.Cmd {
 		if !ok {
 			return col(" + New playlist", w)
 		}
-		return " " + col(p.Name, w-1-2-13-1) + "  " + rcol(plural(p.Tracks, "track"), 13) + " "
+		return " " + tint(r, a.theme.Fg, col(p.Name, w-1-2-13-1)) + "  " + tint(r, a.theme.Muted, rcol(plural(p.Tracks, "track"), 13)) + " "
 	})
 	pk.list.Flat = true
 	a.picker = pk
@@ -842,7 +842,7 @@ func (a *App) pickerView(w, h int) string {
 		counter = "loading…"
 	}
 	a.picker.list.SetHeight(max(ih, 1))
-	return panel.Render(a.theme, panel.Opts{Title: "Add " + a.picker.what + " to", Counter: counter, Focused: true, Width: w, Height: h}, a.picker.list.View(a.theme, iw, true))
+	return panel.Render(a.theme, panel.Opts{Title: "Add " + a.picker.what + " to", Counter: counter, Focused: true, Thumb: thumb(&a.picker.list, 0), Width: w, Height: h}, a.picker.list.View(a.theme, iw, true))
 }
 
 func (a *App) playlistsView(w, h int) string {
@@ -918,9 +918,9 @@ func (a *App) playlistsView(w, h int) string {
 		body = a.middle(iw, ih, a.theme.Muted, "Nothing matches.")
 	default:
 		list.SetHeight(max(ih, 1))
-		body = list.View(a.theme, iw, !a.typing)
+		body = list.View(a.theme, iw, !a.typing && !a.covered())
 	}
-	return panel.Render(a.theme, panel.Opts{Title: title, Counter: counter, Focused: true, Width: w, Height: h}, filter+body)
+	return panel.Render(a.theme, panel.Opts{Title: title, Counter: counter, Focused: !a.covered(), Thumb: thumb(list, strings.Count(filter, "\n")), Width: w, Height: h}, filter+body)
 }
 
 func (a *App) playlistRow(r treelist.Row, w int) string {
@@ -933,8 +933,8 @@ func (a *App) playlistRow(r treelist.Row, w int) string {
 	if len(a.shelves) > 1 && len(a.pl.lists) > 1 {
 		where = p.Library
 	}
-	return " " + col(p.Name, max(w-1-2-9-2-14-2-13-2-10-1, 1)) + "  " + col(note, 9) + "  " + col(where, 14) + "  " +
-		rcol(plural(p.Tracks, "track"), 13) + "  " + rcol(clock(p.Length), 10) + " "
+	return " " + tint(r, a.theme.Fg, col(p.Name, max(w-1-2-9-2-14-2-13-2-10-1, 1))) + "  " + tint(r, a.theme.Muted, col(note, 9)+"  "+col(where, 14)+"  "+
+		rcol(plural(p.Tracks, "track"), 13)+"  "+rcol(clock(p.Length), 10)) + " "
 }
 
 func (a *App) playlistTrackRow(r treelist.Row, w int) string {
@@ -944,7 +944,11 @@ func (a *App) playlistTrackRow(r treelist.Row, w int) string {
 		mark = "▸ "
 	}
 	rest := max(w-2-5-2-2-2-7-1, 2)
-	return mark + rcol(fmt.Sprint(t.at+1), 5) + "  " + col(t.Title, rest/2) + "  " + col(t.Artist+" · "+t.Album, rest-rest/2) + "  " + rcol(clock(t.Length), 7) + " "
+	c := a.theme.Fg
+	if mark != "  " {
+		c = a.theme.Accent
+	}
+	return tint(r, c, mark) + tint(r, a.theme.Muted, rcol(fmt.Sprint(t.at+1), 5)) + "  " + tint(r, c, col(t.Title, rest/2)) + "  " + tint(r, a.theme.Soft, col(t.Artist+" · "+t.Album, rest-rest/2)) + "  " + tint(r, a.theme.Muted, rcol(clock(t.Length), 7)) + " "
 }
 
 func (a *App) hint() string {
