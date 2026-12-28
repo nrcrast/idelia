@@ -40,7 +40,7 @@ Changes: `wish`, `unwish`, `hide`, `unhide`, `know`, `unknow`, `skip-release`, `
 hub: [ssh, nas, idelia, hub, sync]
 ```
 
-- **`idelia hub run`** makes the lists if they are due, removes wishes that are owned, and hands over without anything owned. A scheduled task starts it once a day; running it more often does no harm. After a sync that changed something, the hub hands over as well.
+- **`idelia hub run`** makes the lists if they are due, removes wishes that are owned, and hands over without anything owned. A scheduled task starts it every hour. The services are asked once a day, and again an hour later if that failed. After a sync that changed something, the hub hands over as well.
 - **With a hub, idelia doesn't make lists.** It would ask ListenBrainz twice and get a different week.
 
 ## Risks

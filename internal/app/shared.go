@@ -34,6 +34,7 @@ type member struct {
 	command []string
 	path    string
 	mirror  func(hub.Shared) // keeps the files that are used without a hub
+	weeks   []week           // the lists from before it joined
 
 	mu     sync.Mutex
 	c      hubCopy
@@ -43,7 +44,7 @@ type member struct {
 // join returns a member with its copy. The first time, that is what the
 // computer has.
 func join(command []string, path string, has hub.Shared, weeks []week, mirror func(hub.Shared)) *member {
-	m := &member{command: command, path: path, mirror: mirror}
+	m := &member{command: command, path: path, mirror: mirror, weeks: weeks}
 	b, err := os.ReadFile(path)
 	if err == nil {
 		err = json.Unmarshal(b, &m.c)
@@ -101,6 +102,9 @@ func (m *member) lists(context.Context, ui.Question) (suggest.Lists, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.c.Lists == nil {
+		if this, _, _, _ := split(m.weeks, time.Now()); this != nil {
+			return suggest.Lists{Monday: monday(time.Now()), Week: this.Tracks, Note: "The hub has no lists yet; this one is from before"}, nil
+		}
 		return suggest.Lists{}, errors.New("there are no lists from the hub yet")
 	}
 	return *m.c.Lists, nil

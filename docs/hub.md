@@ -37,9 +37,10 @@ makes the lists on a schedule. You reach it over SSH; nothing listens on the net
    If something is [handed over](usage.md#handing-suggestions-over), the hub does it. The command in the
    computers' configs isn't used any more.
 4. **A first run** there: `~/.local/bin/idelia hub run`. It takes a minute or two.
-5. **A scheduled task** for the same command, once a day, as the user who has the
-   config. On a Synology: Control Panel, Task Scheduler, Create, Scheduled Task,
-   User-defined script. With cron: `0 5 * * * $HOME/.local/bin/idelia hub run`.
+5. **A scheduled task** for the same command, every hour, as the user who has the
+   config. ListenBrainz is still asked only once a day; the other runs are for when
+   something couldn't be reached. On a Synology: Control Panel, Task Scheduler, Create,
+   Scheduled Task, User-defined script. With cron: `0 * * * * $HOME/.local/bin/idelia hub run`.
 6. **On each computer,** quit idelia, add this to its config, and start it again:
 
    ```yaml

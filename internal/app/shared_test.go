@@ -142,6 +142,15 @@ func TestHubIsAskedAgain(t *testing.T) {
 	s := startHome(t, 150, 40, o)
 	s.press("7")
 	s.sees("no lists from the hub yet", "Press r")
+	s.quit()
+	// A list from before joining is shown until there is one.
+	own := `[{"Monday":"` + suggest.Monday(time.Now()).Format(time.DateOnly) + `","Tracks":[{"Title":"Mine","Artist":"Before"}]}]`
+	if err := os.WriteFile(beside(o, "weeks.json"), []byte(own), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s = startHome(t, 150, 40, o)
+	s.press("7")
+	s.sees("This week", "Before", "Mine")
 	if h.z.asked.Load() != 0 {
 		t.Error("ListenBrainz was asked")
 	}
@@ -153,7 +162,7 @@ func TestHubIsAskedAgain(t *testing.T) {
 	s.sees("The hub makes the lists anew")
 	h.until(t, "a list", func(m suggest.Message) bool { return len(m.Tracks) > 0 })
 	kept(t, filepath.Join(h.o.StateDir, "hub.json"), `"Taste":4`)
-	if b, err := os.ReadFile(beside(o, "weeks.json")); err == nil {
+	if b, _ := os.ReadFile(beside(o, "weeks.json")); string(b) != own {
 		t.Errorf("made a list itself: %s", b)
 	}
 	if h.z.asked.Load() < n || strings.Contains(s.now(), "asking ListenBrainz") {
