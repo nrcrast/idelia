@@ -16,18 +16,20 @@ in [components today](components.md).
 
 In this order:
 
-1. **Media keys.** Play, pause and skip from the keyboard while another window is in
-   front. On Linux this goes through MPRIS, so it needs a desktop that passes the keys on.
-2. **A review of the whole interface.** Every screen at several sizes: what is unclear,
+1. **A review of the whole interface.** Every screen at several sizes: what is unclear,
    inconsistent or bare.
-3. **A design for the layout**, as a proposal with mockups. Among its questions: a view of
+2. **A design for the layout**, as a proposal with mockups. Among its questions: a view of
    its own for what is playing, how keys are found, how wide and small windows are used,
    and what is shown while loading, when a list is empty, and when something fails.
-4. **The new layout**, then **lyrics and cover art** in the places designed for them, then
+3. **The new layout**, then **lyrics and cover art** in the places designed for them, then
    smaller polish. Terminals differ in how they show pictures, so covers have to be
    optional.
 
 The review comes before lyrics and covers because both need room on the screen.
+
+Later: **media keys**, to play, pause and skip while another window is in front. On Linux
+this goes through MPRIS and needs a desktop that passes the keys on; macOS needs code of
+its own.
 
 ## Packages
 
