@@ -68,6 +68,14 @@ func (a *App) moreMix(s player.State) tea.Cmd {
 	if len(s.Mix.Libraries) == 0 || !s.Playing || left >= a.ahead() || a.mixing || a.mixAt == s.Index {
 		return nil
 	}
+	// A radio or station chooses among the albums, so these have to be known.
+	if s.Mix.Is() {
+		for _, sh := range a.shelves {
+			if sh.loading && (left > 0 || len(sh.albums) == 0) && slices.Contains(s.Mix.Libraries, sh.name()) {
+				return nil // asked again soon, as the music goes on
+			}
+		}
+	}
 	a.mixing, a.mixAt = true, s.Index
 	n := max(a.batch(), a.ahead()-left)
 	if s.Mix.Is() {

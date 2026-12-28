@@ -79,11 +79,15 @@ func TestRadio(t *testing.T) {
 	}
 
 	// It goes on after a new start, and asks again for that.
+	// The end of the queue may come before the albums are known.
 	s.quit()
+	release := srv.HoldLists()
 	s = startHome(t, 130, 30, o)
 	s.press("6")
 	s.sees("31 tracks", "more will follow")
 	s.press("G", "enter")
+	s.sees("Playing", "0:01")
+	release()
 	s.sees("46 tracks", "radio like Seed")
 	// More ahead come at once, and the settings are kept.
 	s.press("s", "down", "down")

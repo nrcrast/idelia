@@ -109,8 +109,20 @@ func TestTwoComputers(t *testing.T) {
 	// Without a connection it works on, also over a new start.
 	h.off(t, true)
 	s2 = startHome(t, 150, 40, two)
-	s2.sees("The hub can't be reached; idelia tries again later: no route")
+	// The message about it may give way to another one; this stays. It is
+	// drawn when the menu opens.
 	s2.press("7")
+	for range 400 {
+		s2.press("t")
+		s2.sees("New music · settings")
+		if strings.Contains(s2.now(), "not reached; it is tried again") {
+			break
+		}
+		s2.press("esc")
+		time.Sleep(10 * time.Millisecond)
+	}
+	s2.sees("not reached; it is tried again")
+	s2.press("esc")
 	s2.sees("This week")
 	s2.press("g", "x")
 	s2.sees("Newcomer 0 won't be suggested again")

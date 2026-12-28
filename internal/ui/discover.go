@@ -570,6 +570,9 @@ func (a *App) tune(row int, was config.Suggestions) {
 		if len(s.HandOver) > 0 {
 			part = "hands over; the command in this computer's config isn't used"
 		}
+		if a.syncing.failed {
+			part = "not reached; it is tried again"
+		}
 		items[len(items)-1] = menuItem{label: "Hub", part: part}
 	}
 	a.choose("New music · settings", items, nil)
