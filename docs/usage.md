@@ -266,7 +266,7 @@ idelia asks first. Adding and renaming keep them.
 | Esc | to the results, then to the screen you came from |
 
 Numbers are part of the text while you are in the field. After Tab or Esc, `1` to
-`6` change the screen.
+`7` change the screen.
 
 ## Queue
 
@@ -291,7 +291,7 @@ The queue and your place in it are kept when you quit. idelia never starts playi
 
 | Key | |
 | --- | --- |
-| `1` to `6` | home, albums, artists, playlists, search, queue |
+| `1` to `7` | home, albums, artists, playlists, search, queue, new music |
 | `↑` `↓` `PgUp` `PgDn` `g` `G` | move in a list |
 | `v` | show the next library, or all |
 | `s` | settings; add and remove libraries |

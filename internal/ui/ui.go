@@ -1365,7 +1365,7 @@ func (a *App) fg(c lipgloss.TerminalColor) lipgloss.Style { return lipgloss.NewS
 // one that can't be reached. In little space, only what is shown is named.
 func (a *App) header() string {
 	shown := a.view()
-	var names, few []string
+	var names, few, least []string // least: only what is unusual
 	name := func(text string, on, failed bool) {
 		switch {
 		case failed && on:
@@ -1378,13 +1378,17 @@ func (a *App) header() string {
 			text = a.fg(a.theme.Muted).Render("○ " + text)
 		}
 		names = append(names, text)
-		if on {
+		if on || failed {
 			few = append(few, text)
+		}
+		if failed {
+			least = append(least, text)
 		}
 	}
 	if n := len(a.marks.items); n > 0 {
 		text := a.fg(a.theme.Marked).Render("* " + describe(a.marks.items) + " marked")
 		names, few = append(names, text), append(few, text)
+		least = append(least, a.fg(a.theme.Marked).Render(fmt.Sprint("* ", n)))
 	}
 	if len(a.mixed()) > 1 {
 		name("All", len(shown) > 1, false)
@@ -1402,8 +1406,12 @@ func (a *App) header() string {
 		{mark + a.tabs(true), strings.Join(names, "  ")},
 		{mark + a.tabs(true), strings.Join(few, "  ")},
 		{a.tabs(true), strings.Join(few, "  ")},
+		{a.tabs(true), strings.Join(least, " ")},
 		{a.tabs(false), strings.Join(few, "  ")},
 	} {
+		if try[1] == "" && len(few) > 0 {
+			continue // rather the library's name than all screens
+		}
 		gap := a.w - lipgloss.Width(try[0]) - lipgloss.Width(try[1]) - 1
 		line = try[0] + strings.Repeat(" ", max(gap, 1)) + try[1] + " "
 		if gap >= 1 {
@@ -1411,6 +1419,20 @@ func (a *App) header() string {
 		}
 	}
 	return ansi.Truncate(line, a.w, "")
+}
+
+// gone names the libraries shown that can't be read, or returns "".
+func (a *App) gone() string {
+	var names []string
+	for _, sh := range a.view() {
+		if sh.err != nil {
+			names = append(names, sh.name())
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	return "without " + strings.Join(names, " and ") + ", which can't be read"
 }
 
 func (a *App) albumsView(w, h int) string {
@@ -1443,6 +1465,9 @@ func (a *App) listView(w, h int, title, counter, noMatch string) string {
 	}
 	if loading {
 		counter += ", loading…"
+	}
+	if gone := a.gone(); gone != "" {
+		counter += ", " + gone
 	}
 	focused := a.pane == paneAlbums
 	filter := ""
@@ -1530,7 +1555,10 @@ func (a *App) trackRow(r treelist.Row, w int) string {
 func (a *App) nowView() string {
 	s := a.player.State()
 	iw, _ := panel.Inner(a.w, nowH)
-	o := panel.Opts{Title: "Nothing playing", Width: a.w, Height: nowH}
+	o := panel.Opts{Title: "Nothing playing", Width: a.w, Height: nowH, Footer: a.notice, FooterColor: a.theme.Fg}
+	if a.isErr {
+		o.FooterColor = a.theme.Error
+	}
 	if !s.Playing {
 		hint := "Press Enter on an album or a track."
 		if s.Count > 0 {
@@ -1590,13 +1618,6 @@ func (a *App) inMenu(k string) bool {
 }
 
 func (a *App) bottom() string {
-	if a.notice != "" {
-		c := a.theme.Muted
-		if a.isErr {
-			c = a.theme.Error
-		}
-		return a.fg(c).Render(col(" "+a.notice, a.w))
-	}
 	if a.setup != nil {
 		return a.fg(a.theme.Muted).Render(col(" enter next  ↑↓ move  esc cancel", a.w))
 	}

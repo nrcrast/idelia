@@ -22,8 +22,11 @@ type Opts struct {
 	Title   string
 	Counter string // shown after the title as "· Counter"; may be empty
 	Focused bool
-	Width   int // the whole box, borders included
-	Height  int
+	// Footer is set into the bottom border, in FooterColor; may be empty.
+	Footer      string
+	FooterColor lipgloss.TerminalColor
+	Width       int // the whole box, borders included
+	Height      int
 }
 
 // Inner returns the body size of a w×h panel.
@@ -86,6 +89,12 @@ func Render(th theme.Theme, o Opts, body string) string {
 		}
 		b.WriteString("\n" + side + l + strings.Repeat(" ", max(iw-ansi.StringWidth(l), 0)) + side)
 	}
-	b.WriteString("\n" + border.Render("╰"+strings.Repeat("─", iw)+"╯"))
+	foot := ansi.Truncate(o.Footer, max(iw-4, 0), "…")
+	if foot == "" {
+		b.WriteString("\n" + border.Render("╰"+strings.Repeat("─", iw)+"╯"))
+		return b.String()
+	}
+	rest := iw - 3 - ansi.StringWidth(foot)
+	b.WriteString("\n" + border.Render("╰─ ") + lipgloss.NewStyle().Foreground(o.FooterColor).Render(foot) + border.Render(" "+strings.Repeat("─", rest)+"╯"))
 	return b.String()
 }

@@ -627,13 +627,10 @@ func (a *App) newView(w, h int) string {
 func (a *App) newRowView(r treelist.Row, w int) string {
 	x := r.Data.(newRow)
 	part := ""
-	if w >= 80 {
-		if rows := a.newList.Rows(); r.Group == 0 || rows[r.Group-1].Data.(newRow).part != x.part {
-			part = x.part
-		}
-		part = " " + col(part, 17)
-		w -= 18
+	if rows := a.newList.Rows(); r.Group == 0 || rows[r.Group-1].Data.(newRow).part != x.part {
+		part = x.part
 	}
+	part, w = partColumn(part, w)
 	return part + newColumns(x, w)
 }
 

@@ -648,7 +648,7 @@ var helpKeys = [][2]string{
 	{"", ""},
 	{"Everywhere", ""},
 	{"↑↓ PgUp PgDn", "move; g and G go to the start and end"},
-	{"1 to 6", "the screens named at the top"},
+	{"1 to 7", "the screens named at the top"},
 	{"v", "next library, or all of them"},
 	{"s", "settings and libraries"},
 	{"f", "find new music: make the server scan its files"},
@@ -657,24 +657,37 @@ var helpKeys = [][2]string{
 	{"q", "quit"},
 }
 
-func (a *App) helpView(w, h int) string {
-	iw, ih := panel.Inner(w, h)
+// helpColumn renders part of the keys in a width; long texts go on below.
+func (a *App) helpColumn(keys [][2]string, w int) []string {
+	const left = 3 + 14
 	var lines []string
-	for _, k := range helpKeys {
+	for _, k := range keys {
 		if k[1] == "" {
 			lines = append(lines, " "+a.fg(a.theme.Accent).Bold(true).Render(k[0]))
 			continue
 		}
-		lines = append(lines, "   "+a.fg(a.theme.Fg).Render(col(k[0], 14))+a.fg(a.theme.Muted).Render(k[1]))
+		for i, l := range strings.Split(ansi.Wrap(k[1], max(w-left-1, 10), ""), "\n") {
+			if i > 0 {
+				k[0] = ""
+			}
+			lines = append(lines, "   "+a.fg(a.theme.Fg).Render(col(k[0], left-3))+a.fg(a.theme.Muted).Render(l))
+		}
 	}
+	return lines
+}
+
+func (a *App) helpView(w, h int) string {
+	iw, ih := panel.Inner(w, h)
+	lines := a.helpColumn(helpKeys, iw)
 	// In two columns if one is too short.
 	if len(lines) > ih && iw >= 100 {
-		half := (len(lines) + 1) / 2
-		for half < len(lines) && helpKeys[half-1] != [2]string{} {
+		half := len(helpKeys) / 2
+		for half < len(helpKeys) && helpKeys[half-1] != [2]string{} {
 			half++
 		}
-		left := lipgloss.NewStyle().Width(iw / 2).Render(strings.Join(lines[:half], "\n"))
-		lines = strings.Split(lipgloss.JoinHorizontal(lipgloss.Top, left, strings.Join(lines[half:], "\n")), "\n")
+		left := strings.Join(a.helpColumn(helpKeys[:half], iw/2), "\n")
+		right := strings.Join(a.helpColumn(helpKeys[half:], iw-iw/2), "\n")
+		lines = strings.Split(lipgloss.JoinHorizontal(lipgloss.Top, lipgloss.NewStyle().Width(iw/2).Render(left), right), "\n")
 	}
 	a.helpAt = min(a.helpAt, max(len(lines)-ih, 0))
 	counter := ""

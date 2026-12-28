@@ -160,6 +160,8 @@ func (a *App) homeView(w, h int) string {
 	counter := ""
 	if loading {
 		counter = "loading…"
+	} else if a.homeList.Len() > 0 {
+		counter = a.gone()
 	}
 	var body string
 	switch {
@@ -176,16 +178,36 @@ func (a *App) homeView(w, h int) string {
 	return panel.Render(a.theme, panel.Opts{Title: "Home", Counter: counter, Focused: true, Width: w, Height: h}, body)
 }
 
+// partColumn is the name of a part of a list beside its first row, with what is
+// left of the width.
+func partColumn(name string, w int) (string, int) {
+	n := 17
+	if w < 80 {
+		n = 10
+		switch name {
+		case "Recently changed":
+			name = "Changed"
+		case partSimilar:
+			name = "Similar"
+		case partLiked:
+			name = "Releases"
+		case partArtists:
+			name = "Artists"
+		}
+	}
+	if w < 60 {
+		return "", w
+	}
+	return " " + col(name, n), w - n - 1
+}
+
 func (a *App) homeRow(r treelist.Row, w int) string {
 	x := r.Data.(homeRow)
 	part := ""
-	if w >= 80 { // name each part beside its first row
-		if rows := a.homeList.Rows(); r.Group == 0 || rows[r.Group-1].Data.(homeRow).part != x.part {
-			part = x.part
-		}
-		part = " " + col(part, 17)
-		w -= 18
+	if rows := a.homeList.Rows(); r.Group == 0 || rows[r.Group-1].Data.(homeRow).part != x.part {
+		part = x.part
 	}
+	part, w = partColumn(part, w)
 	note := min(36, w*2/5)
 	rest := max(w-1-2-2-note-1, 2)
 	switch {
