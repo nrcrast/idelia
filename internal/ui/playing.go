@@ -24,6 +24,8 @@ import (
 const (
 	// besideQueue is from how many columns on what plays is beside the queue.
 	besideQueue = 100
+	// withColumn is from how many columns on it is beside the other lists.
+	withColumn = 160
 	// coverPause is how long to wait for another track before asking for a
 	// cover.
 	coverPause = 150 * time.Millisecond
@@ -61,6 +63,90 @@ func (a *App) playArea() playArea {
 	p.w, p.h = 2*most, most
 	p.left = max(p.w+4, 40)
 	return p
+}
+
+// column says how what plays is shown at the side of the other screens.
+type column struct {
+	on   bool
+	wide int
+	w, h int // of the cover
+}
+
+func (a *App) column() column {
+	if a.w < withColumn || a.h < 24 || a.tab == tabQueue && a.settings == nil && !a.help && a.setup == nil || a.queueList.Len() == 0 {
+		return column{}
+	}
+	c := column{on: true, wide: min(max(a.w*27/100, 44), 64)}
+	if a.coverWay() != cover.Off {
+		const below = 6 + 5 // names, and what is next
+		c.h = min((c.wide-4)/2, a.h-3-2-below)
+		c.w = 2 * c.h
+	}
+	return c
+}
+
+func (a *App) columnView(c column, h int) string {
+	s := a.player.State()
+	iw, ih := panel.Inner(c.wide, h)
+	o := panel.Opts{Title: "Playing", Width: c.wide, Height: h}
+	switch {
+	case !s.Playing:
+		o.Title = "Nothing playing"
+	case s.Paused:
+		o.Title = "Paused"
+	case s.Loading:
+		o.Title = "Loading"
+	}
+	if !s.Playing || len(s.Mix.Libraries) == 0 {
+		o.Counter = fmt.Sprintf("%d of %d", s.Index+1, s.Count)
+	}
+	var lines []string
+	if c.h > 0 {
+		margin := strings.Repeat(" ", (iw-c.w)/2)
+		for _, l := range strings.Split(a.coverText(c.w, c.h), "\n") {
+			lines = append(lines, margin+l)
+		}
+	}
+	lines = append(lines, "")
+	for _, l := range a.names(iw - 2) {
+		lines = append(lines, " "+l)
+	}
+	if rows := a.queueList.Rows(); s.Index+1 < len(rows) && len(lines)+3 <= ih {
+		lines = append(lines, "", a.fg(a.theme.Accent).Bold(true).Render(" Next"))
+		for _, r := range rows[s.Index+1 : min(len(rows), s.Index+1+ih-len(lines))] {
+			t := r.Data.(music.Track)
+			title := ansi.Truncate(t.Title, iw-2, "…")
+			line := " " + a.fg(a.theme.Fg).Render(title)
+			if left := iw - 2 - lipgloss.Width(title) - 2; left > 5 && t.Artist != s.Track.Artist {
+				line += "  " + a.fg(a.theme.Muted).Render(ansi.Truncate(t.Artist, left, "…"))
+			}
+			lines = append(lines, line)
+		}
+	}
+	return panel.Render(a.theme, o, strings.Join(lines, "\n"))
+}
+
+// progressRow is the place in the track across the whole window, with room for
+// a message if it has no other place.
+func (a *App) progressRow(message bool) string {
+	if !message || a.notice == "" {
+		return " " + a.progress(a.w-2)
+	}
+	text := ansi.Truncate(a.notice, a.w*2/3, "…")
+	c := a.theme.Fg
+	if a.isErr {
+		c = a.theme.Error
+	}
+	return " " + a.progress(a.w-2-3-lipgloss.Width(text)) + "   " + a.fg(c).Render(text)
+}
+
+// coverSize is how large the cover is on the screen now, in characters.
+func (a *App) coverSize() (w, h int) {
+	if p := a.playArea(); p.on {
+		return p.w, p.h
+	}
+	c := a.column()
+	return c.w, c.h
 }
 
 func (a *App) playingView(w, h int) string {
@@ -254,9 +340,10 @@ func (o *outbox) put(f func() string) {
 // it to the terminal. It is called after every message, and mostly has
 // nothing to do.
 func (a *App) tendCover() tea.Cmd {
-	c, p := &a.cover, a.playArea()
-	if p.w == 0 || a.o.Cover == nil {
-		if !p.on && c.failed { // ask again when the screen is opened again
+	c := &a.cover
+	w, h := a.coverSize()
+	if w == 0 || a.o.Cover == nil {
+		if c.failed { // ask again when the screen is opened again
 			c.of, c.failed = "", false
 		}
 		return nil
@@ -267,7 +354,7 @@ func (a *App) tendCover() tea.Cmd {
 		forget := a.forgetCover()
 		return tea.Batch(forget, tea.Tick(coverPause, func(time.Time) tea.Msg { return coverDueMsg{of, t} }))
 	}
-	size := image.Pt(p.w, p.h)
+	size := image.Pt(w, h)
 	if a.coverWay() != cover.Pictures || c.img == nil || c.id != 0 && c.asked == size {
 		return nil
 	}

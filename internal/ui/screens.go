@@ -450,7 +450,7 @@ func (a *App) add(next bool) tea.Cmd {
 
 // Drawing.
 
-// tabs names the screens.
+// tabs names the screens, or only the current one beside the others' numbers.
 func (a *App) tabs(all bool) string {
 	var out []string
 	for i, n := range tabNames {
@@ -460,6 +460,8 @@ func (a *App) tabs(all bool) string {
 			out = append(out, lipgloss.NewStyle().Foreground(a.theme.SelectedFg).Background(a.theme.SelectedBg).Render(" "+text+" "))
 		case all:
 			out = append(out, a.fg(a.theme.Muted).Render(" "+text+" "))
+		default:
+			out = append(out, a.fg(a.theme.Muted).Render(fmt.Sprintf(" %d ", i+1)))
 		}
 	}
 	return strings.Join(out, "")
@@ -549,7 +551,42 @@ func (a *App) artistsView(w, h int) string {
 	if n != all {
 		counter = fmt.Sprintf("%d of %s", n, plural(all, "artist"))
 	}
-	return a.listView(w, h, "Artists", counter, "No artist matches.")
+	if w < bothPanes {
+		return a.listView(w, h, "Artists", counter, "No artist matches.")
+	}
+	left := w * 45 / 100
+	return lipgloss.JoinHorizontal(lipgloss.Top, a.listView(left, h, "Artists", counter, "No artist matches."), a.artistPeek(w-left, h))
+}
+
+// artistPeek shows the albums of the artist under the cursor.
+func (a *App) artistPeek(w, h int) string {
+	iw, ih := panel.Inner(w, h)
+	r, ok := a.artistList.Current()
+	if !ok {
+		return panel.Render(a.theme, panel.Opts{Title: "Albums", Width: w, Height: h}, "")
+	}
+	ar := r.Data.(music.Artist)
+	if a.peek.of != ar.ID {
+		a.peek.of, a.peek.albums = ar.ID, nil
+		for _, al := range a.albums {
+			if music.ArtistID(al.Artist) == ar.ID {
+				a.peek.albums = append(a.peek.albums, al)
+			}
+		}
+	}
+	var lines []string
+	for i, al := range a.peek.albums {
+		if left := len(a.peek.albums) - i; i == ih-1 && left > 1 {
+			lines = append(lines, a.fg(a.theme.Muted).Render(fmt.Sprintf(" … %d more", left)))
+			break
+		}
+		year := ""
+		if al.Year > 0 {
+			year = fmt.Sprint(al.Year)
+		}
+		lines = append(lines, " "+a.fg(a.theme.Fg).Render(col(al.Title, max(iw-1-2-4-2-9-1, 1)))+"  "+a.fg(a.theme.Muted).Render(col(year, 4)+"  "+rcol(plural(al.Tracks, "track"), 9)))
+	}
+	return panel.Render(a.theme, panel.Opts{Title: ar.Name, Counter: plural(ar.Albums, "album"), Width: w, Height: h}, strings.Join(lines, "\n"))
 }
 
 func (a *App) foundView(w, h int) string {

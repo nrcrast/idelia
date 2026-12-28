@@ -13,13 +13,13 @@ The user tries each part before the next one starts.
 ## 2. Playing
 
 - [x] 2.1 The new screen 6, with room for a cover. Verify: end-to-end tests of all actions of the queue, in one and two columns.
-- [ ] 2.2 Trial of covers in the terminals the user has, with `idelia covers`. It decides what automatic means, and whether the way of iTerm2 and VS Code is worth adding. Verify: the user looks at its output.
+- [x] 2.2 Trial of covers in the terminals the user has, with `idelia covers`. Ghostty shows real pictures, Apple's Terminal doesn't; the way of iTerm2 and VS Code is left out. Verify: the user looks at its output.
 - [x] 2.3 Covers from servers and folders. Verify: tests with missing, broken, huge and slow pictures; the size of the cache stays limited.
 - [ ] 2.4 The user tries it.
 
 ## 3. Width
 
-- [ ] 3.1 Artists beside albums, a third column, and narrow windows. Verify: every screen fits at all sizes from 60 by 16 to 240 by 70; the cursor stays when the size changes.
+- [x] 3.1 Artists beside albums, a third column, and narrow windows. Verify: every screen fits at all sizes from 60 by 16 to 240 by 70; the cursor stays when the size changes.
 
 ## 4. Lyrics and polish
 

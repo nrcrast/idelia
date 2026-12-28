@@ -306,6 +306,17 @@ The queue and your place in it are kept when you quit. idelia never starts playi
 | `r` | read the libraries again, without a scan |
 | `q` | quit |
 
+## Size of the window
+
+idelia works from 60 columns by 16 rows, and shows more in larger windows:
+
+| Columns | |
+| --- | --- |
+| under 80 | one list; the other screens only by number, albums without their year |
+| 80 to 99 | one list |
+| 100 and more | albums beside their tracks, artists beside their albums, the cover beside the queue |
+| 160 and more, with 24 rows | what plays, its cover and what is next in a column of its own, once there is something in the queue |
+
 ## Covers
 
 Covers come from the server. For folders they are `cover`, `folder` or `front` with

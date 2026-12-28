@@ -32,7 +32,9 @@ import (
 const (
 	// bothPanes is the narrowest screen that shows albums and tracks side
 	// by side.
-	bothPanes = 90
+	bothPanes = 100
+	// narrow screens leave out what matters least.
+	narrow = 80
 	// nowH is the height of the now-playing panel.
 	nowH = 4
 	// settle is how long the cursor rests on an album before its tracks are
@@ -209,7 +211,11 @@ type App struct {
 	keptAt      time.Duration // in keepEvery
 	wish        int           // changes with each thing the user wants to hear
 
-	cover        covers
+	cover covers
+	peek  struct { // the albums of the artist under the cursor
+		of     string
+		albums []music.Album
+	}
 	queueParts   [2]int // from where to where the queue was added by hand
 	usualInQueue string
 
@@ -677,6 +683,7 @@ func (a *App) refilter() {
 	var gs []treelist.Group
 	if a.tab == tabArtists && a.artist.ID == "" {
 		all := music.Artists(a.albums)
+		a.peek.of = "" // its albums may have changed
 		a.artistCount = len(all)
 		for _, ar := range all {
 			if music.Matches(words, ar.Name) {
@@ -1299,22 +1306,30 @@ func (a *App) layout() (h, albums, tracks int) {
 	if p := a.playArea(); p.on {
 		return p.all, a.w, 0
 	}
-	h = max(a.h-nowH-2, 3)
-	if !a.onAlbums() {
-		return h, a.w, 0
+	w := a.w
+	if c := a.column(); c.on {
+		h, w = a.h-3, a.w-c.wide
+	} else {
+		h = max(a.h-nowH-2, 3)
 	}
-	if a.w >= bothPanes {
-		albums = a.w * 55 / 100
-		return h, albums, a.w - albums
+	if !a.onAlbums() {
+		return h, w, 0
+	}
+	if w >= bothPanes {
+		albums = w * 55 / 100
+		return h, albums, w - albums
 	}
 	if a.pane == paneTracks {
-		return h, 0, a.w
+		return h, 0, w
 	}
-	return h, a.w, 0
+	return h, w, 0
 }
 
 func (a *App) mouse(msg tea.MouseMsg) tea.Cmd {
 	h, aw, _ := a.layout()
+	if msg.X >= a.w-a.column().wide {
+		return nil
+	}
 	list, over := a.list(), paneAlbums
 	if msg.X >= aw {
 		list, over = &a.trackList, paneTracks
@@ -1356,26 +1371,28 @@ func (a *App) View() string {
 		return a.setup.view(a.w, a.h)
 	}
 	h, aw, tw := a.layout()
+	side := a.column()
+	mw := a.w - side.wide
 	var middle string
 	switch {
 	case a.setup != nil:
-		middle = a.setup.view(a.w, h)
+		middle = a.setup.view(mw, h)
 	case a.help:
-		middle = a.helpView(a.w, h)
+		middle = a.helpView(mw, h)
 	case a.settings != nil:
-		middle = a.settingsView(a.w, h)
+		middle = a.settingsView(mw, h)
 	case a.tab == tabNew:
-		middle = a.newView(a.w, h)
+		middle = a.newView(mw, h)
 	case a.tab == tabHome:
-		middle = a.homeView(a.w, h)
+		middle = a.homeView(mw, h)
 	case a.tab == tabArtists && a.artist.ID == "":
-		middle = a.artistsView(a.w, h)
+		middle = a.artistsView(mw, h)
 	case a.tab == tabPlaylists:
-		middle = a.playlistsView(a.w, h)
+		middle = a.playlistsView(mw, h)
 	case a.tab == tabSearch:
-		middle = a.foundView(a.w, h)
+		middle = a.foundView(mw, h)
 	case a.tab == tabQueue:
-		middle = a.playingView(a.w, h)
+		middle = a.playingView(mw, h)
 	case aw == 0:
 		middle = a.tracksView(tw, h)
 	case tw == 0:
@@ -1386,9 +1403,12 @@ func (a *App) View() string {
 	if a.covered() {
 		middle = a.withWindow(middle, h, aw)
 	}
+	if side.on {
+		middle = lipgloss.JoinHorizontal(lipgloss.Top, middle, a.columnView(side, h))
+	}
 	parts := []string{a.header(), middle, a.nowView(), a.bottom()}
-	if p := a.playArea(); p.on && p.left > 0 {
-		parts[2] = " " + a.progress(a.w-2)
+	if p := a.playArea(); side.on || p.on && p.left > 0 {
+		parts[2] = a.progressRow(side.on)
 	} else if p.on {
 		parts = slices.Delete(parts, 2, 3)
 	}
@@ -1413,8 +1433,9 @@ func (a *App) withWindow(under string, h, albums int) string {
 	default:
 		w, need = max(a.menu.wide, lipgloss.Width(a.menu.title)+18)+2, a.menu.list.Len()+2
 	}
-	w, need = min(w, a.w-2), min(max(need, 3), h)
-	x, y := (a.w-w)/2, (h-need)/2
+	all := a.w - a.column().wide
+	w, need = min(w, all-2), min(max(need, 3), h)
+	x, y := (all-w)/2, (h-need)/2
 	list := a.focused()
 	if a.settings == nil && !a.help && list.Len() > 0 {
 		row := 1 + list.CursorLine() + a.playArea().top // of the panel, with its border
@@ -1441,7 +1462,7 @@ func (a *App) withWindow(under string, h, albums int) string {
 			x += albums
 		}
 	}
-	return overlay.Place(under, draw(w, need), max(min(x, a.w-w-1), 0), y)
+	return overlay.Place(under, draw(w, need), max(min(x, all-w-1), 0), y)
 }
 
 // thumb is the mark for the place in a list that is drawn below other rows.
@@ -1501,6 +1522,7 @@ func (a *App) header() string {
 		{mark + a.tabs(true), strings.Join(few, "  ")},
 		{a.tabs(true), strings.Join(few, "  ")},
 		{a.tabs(true), strings.Join(least, " ")},
+		{a.tabs(false), strings.Join(names, "  ")},
 		{a.tabs(false), strings.Join(few, "  ")},
 	} {
 		if try[1] == "" && len(few) > 0 {
@@ -1634,6 +1656,11 @@ func (a *App) albumRow(r treelist.Row, w int) string {
 	year := ""
 	if al.Year > 0 {
 		year = fmt.Sprint(al.Year)
+	}
+	if a.w < narrow {
+		rest := max(w-1-2-1, 2)
+		artist := rest * 2 / 5
+		return " " + tint(r, a.theme.Soft, col(al.Artist, artist)) + "  " + a.withPlace(r, a.theme.Fg, al.Title, librariesOf(al), rest-artist) + " "
 	}
 	rest := max(w-1-2-2-4-1, 2)
 	artist := rest * 2 / 5
