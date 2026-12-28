@@ -146,7 +146,7 @@ Four weights, from the theme: **bright** for titles, **normal** for artists, **m
 | Two coloured pixels in each character | any terminal with many colours | coarse, but recognisable from about 28 columns |
 | None | few colours, or switched off | the names use the room |
 
-- **The setting "Covers"** decides: *automatic*, *real pictures*, *coarse*, or *off*. Automatic asks the terminal what it can do. As the same settings can be used in several terminals, automatic is the default, and `IDELIA_COVERS` overrides it for one of them.
+- **The setting "Covers"** decides: *automatic*, *real pictures*, *coarse*, or *off*. Automatic goes by the name that the terminal gives itself, which also works over SSH. As the same settings can be used in several terminals, automatic is the default, and `IDELIA_COVERS` overrides it for one of them.
 - Apple's Terminal shows many colours since macOS 26, but no pictures, so it gets the coarse way; older ones get 256 colours, or none.
 - iTerm2 and VS Code have ways of their own to draw pictures. These draw over the text instead of being part of it, which the library for the screen doesn't know about. A trial decides whether that works without flicker; until then they get the coarse way.
 - Covers are fetched in the background, small, and cached. Lists never wait for them.

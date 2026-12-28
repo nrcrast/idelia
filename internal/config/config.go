@@ -73,6 +73,9 @@ type Config struct {
 	// ReplayGainBoost how many decibels louder everything is then.
 	ReplayGain      string `yaml:"replay_gain,omitempty"`
 	ReplayGainBoost int    `yaml:"replay_gain_boost,omitempty"`
+	// Covers is "pictures", "coarse" or "off"; by default whatever the
+	// terminal can do.
+	Covers string `yaml:"covers,omitempty"`
 	// View is the name of the library shown; empty for all of them.
 	View      string    `yaml:"view,omitempty"`
 	Libraries []Library `yaml:"libraries"`

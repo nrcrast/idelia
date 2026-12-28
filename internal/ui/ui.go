@@ -4,6 +4,8 @@ package ui
 import (
 	"context"
 	"fmt"
+	"image"
+	"io"
 	"slices"
 	"strings"
 	"time"
@@ -16,6 +18,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/cover"
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/player"
 	"github.com/nrcrast/idelia/internal/suggest"
@@ -95,6 +98,13 @@ type Options struct {
 	OpenLink func(string) error
 	// HandOver gives a message to a command, unless it had the same before.
 	HandOver func(ctx context.Context, command []string, m suggest.Message) error
+	// Cover reads the picture of a track's album.
+	Cover func(context.Context, music.Track) (image.Image, error)
+	// CoversHere is the way to draw them in this terminal whatever the
+	// settings say, and CoversBest the best one it supports.
+	CoversHere, CoversBest cover.Way
+	// Terminal gets the pictures.
+	Terminal io.Writer
 	// CheckEvery is how often servers are asked for changes; default a minute.
 	CheckEvery time.Duration
 	// Static stops cursors blinking, for tests.
@@ -199,6 +209,7 @@ type App struct {
 	keptAt      time.Duration // in keepEvery
 	wish        int           // changes with each thing the user wants to hear
 
+	cover        covers
 	queueParts   [2]int // from where to where the queue was added by hand
 	usualInQueue string
 
@@ -267,7 +278,7 @@ func New(o Options) (*App, error) {
 	a.newList = treelist.New(a.newRowView)
 	a.disc.owned = suggest.NewOwned(nil)
 	a.newList.Stay, a.homeList.Stay = true, true
-	a.newList.Airy, a.homeList.Airy, a.foundList.Airy = true, true, true
+	a.newList.Airy, a.homeList.Airy, a.foundList.Airy, a.queueList.Airy = true, true, true, true
 	for _, l := range []*treelist.Model{&a.newList, &a.albumList, &a.trackList, &a.artistList, &a.foundList, &a.queueList, &a.homeList, &a.plList, &a.plTracks} {
 		l.Flat = true
 		l.IsChosen = func(r treelist.Row) bool { return len(a.marks.items) > 0 && a.marks.has(dataOf(r)) }
@@ -352,6 +363,11 @@ func nextAlbums(ctx context.Context, ch <-chan albumsMsg) tea.Cmd {
 
 // Update handles a message.
 func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	m, cmd := a.update(msg)
+	return m, tea.Batch(cmd, a.tendCover())
+}
+
+func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		a.w, a.h = msg.Width, msg.Height
@@ -365,7 +381,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			done, cmd := a.setup.key(msg)
 			if done == setupLeft {
 				if a.setup.first {
-					return a, tea.Quit
+					return a, a.leave()
 				}
 				a.setup = nil
 			}
@@ -379,6 +395,8 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, a.finishSetup(msg.lib)
 	}
 	switch msg := msg.(type) {
+	case coverMsg, coverDueMsg, coverSentMsg:
+		return a, a.coverMessage(msg)
 	case albumsMsg:
 		if msg.gen != msg.shelf.gen {
 			return a, nil
@@ -451,7 +469,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case playlistDoneMsg:
 		return a, a.playlistDone(msg)
 	case quitMsg:
-		return a, tea.Quit
+		return a, a.leave()
 	case homeMsg:
 		if msg.gen == a.gen {
 			a.homeLate = true
@@ -1278,6 +1296,9 @@ func (a *App) actions() []actionbar.Action {
 // layout returns the height of the lists' panels and the widths of the
 // albums and the tracks panel; a hidden one has none.
 func (a *App) layout() (h, albums, tracks int) {
+	if p := a.playArea(); p.on {
+		return p.all, a.w, 0
+	}
 	h = max(a.h-nowH-2, 3)
 	if !a.onAlbums() {
 		return h, a.w, 0
@@ -1299,6 +1320,11 @@ func (a *App) mouse(msg tea.MouseMsg) tea.Cmd {
 		list, over = &a.trackList, paneTracks
 	}
 	y := msg.Y - 2 // the header and the panel's border
+	if p := a.playArea(); p.on {
+		if y -= p.top; msg.X < p.left || y < 0 {
+			return nil
+		}
+	}
 	if over == paneAlbums && a.tab == tabSearch || over == paneAlbums && a.tab != tabQueue && (a.typing || a.filter.Value() != "") {
 		y-- // the field
 	}
@@ -1349,7 +1375,7 @@ func (a *App) View() string {
 	case a.tab == tabSearch:
 		middle = a.foundView(a.w, h)
 	case a.tab == tabQueue:
-		middle = a.queueView(a.w, h)
+		middle = a.playingView(a.w, h)
 	case aw == 0:
 		middle = a.tracksView(tw, h)
 	case tw == 0:
@@ -1360,7 +1386,13 @@ func (a *App) View() string {
 	if a.covered() {
 		middle = a.withWindow(middle, h, aw)
 	}
-	return strings.Join([]string{a.header(), middle, a.nowView(), a.bottom()}, "\n")
+	parts := []string{a.header(), middle, a.nowView(), a.bottom()}
+	if p := a.playArea(); p.on && p.left > 0 {
+		parts[2] = " " + a.progress(a.w-2)
+	} else if p.on {
+		parts = slices.Delete(parts, 2, 3)
+	}
+	return strings.Join(parts, "\n")
 }
 
 // covered reports whether a small window lies over the list.
@@ -1385,7 +1417,7 @@ func (a *App) withWindow(under string, h, albums int) string {
 	x, y := (a.w-w)/2, (h-need)/2
 	list := a.focused()
 	if a.settings == nil && !a.help && list.Len() > 0 {
-		row := 1 + list.CursorLine() // of the panel, with its border
+		row := 1 + list.CursorLine() + a.playArea().top // of the panel, with its border
 		if a.tab == tabSearch || a.tab != tabQueue && a.tab != tabHome && a.tab != tabNew && list != &a.trackList && a.filter.Value() != "" {
 			row++ // the field
 		}
@@ -1403,7 +1435,8 @@ func (a *App) withWindow(under string, h, albums int) string {
 		default:
 			y, need = 0, above
 		}
-		x = 6
+		p := a.playArea()
+		x = 6 + p.left
 		if list == &a.trackList {
 			x += albums
 		}
@@ -1649,13 +1682,7 @@ func (a *App) nowView() string {
 		o.Title = "Loading"
 	}
 	o.Counter = fmt.Sprintf("%d of %d · %s %s", s.Index+1, s.Count, s.Track.Library, s.Track.Format)
-	if len(s.Mix.Libraries) > 0 { // how many there are says nothing
-		what := "shuffling " + strings.Join(s.Mix.Libraries, " + ")
-		if s.Mix.Like != "" {
-			what = "radio like " + s.Mix.Like
-		} else if s.Mix.Is() {
-			what = "station " + s.Mix.Name()
-		}
+	if what := mixName(s.Mix); what != "" { // how many there are says nothing
 		o.Counter = fmt.Sprintf("%s · %s %s", what, s.Track.Library, s.Track.Format)
 	}
 	if s.Volume != player.MaxVolume {
@@ -1668,13 +1695,31 @@ func (a *App) nowView() string {
 	if left := iw - 2 - lipgloss.Width(title) - 2; left > 5 {
 		line += "  " + a.fg(a.theme.Muted).Render(ansi.Truncate(by, left, "…"))
 	}
+	return panel.Render(a.theme, o, line+"\n "+a.progress(iw-2))
+}
+
+// progress shows the place in the track.
+func (a *App) progress(w int) string {
+	s := a.player.State()
 	from, to := clock(s.Position), clock(s.Length)
 	done := 0.0
 	if s.Length > 0 {
 		done = float64(s.Position) / float64(s.Length)
 	}
-	w := max(iw-4-len(from)-len(to), 0)
-	return panel.Render(a.theme, o, line+"\n "+from+" "+bar(a.theme, done, w)+" "+to)
+	return from + " " + bar(a.theme, done, max(w-2-len(from)-len(to), 0)) + " " + to
+}
+
+// mixName says where music without an end comes from, or nothing.
+func mixName(m player.Mix) string {
+	switch {
+	case len(m.Libraries) == 0:
+		return ""
+	case m.Like != "":
+		return "radio like " + m.Like
+	case m.Is():
+		return "station " + m.Name()
+	}
+	return "shuffling " + strings.Join(m.Libraries, " + ")
 }
 
 // bottomKeys are the keys named in the bottom row: only the most useful ones.

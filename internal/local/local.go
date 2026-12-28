@@ -23,6 +23,7 @@ import (
 
 	"go.senan.xyz/taglib"
 
+	"github.com/nrcrast/idelia/internal/cover"
 	"github.com/nrcrast/idelia/internal/music"
 )
 
@@ -234,6 +235,39 @@ func (l *Library) Source(t music.Track) (string, error) {
 	}
 	return path, nil
 }
+
+// Cover returns the picture of a track's album: from its folder, or from the
+// file itself.
+func (l *Library) Cover(_ context.Context, t music.Track) ([]byte, error) {
+	path, err := l.Source(t)
+	if err != nil {
+		return nil, err
+	}
+	es, _ := os.ReadDir(filepath.Dir(path))
+	best, name := len(covers), ""
+	for _, e := range es {
+		base, ext, _ := strings.Cut(strings.ToLower(e.Name()), ".")
+		if i := slices.Index(covers, base); i >= 0 && i < best && slices.Contains([]string{"jpg", "jpeg", "png", "webp", "gif"}, ext) {
+			best, name = i, e.Name()
+		}
+	}
+	if name != "" {
+		file := filepath.Join(filepath.Dir(path), name)
+		if i, err := os.Stat(file); err == nil && i.Mode().IsRegular() && i.Size() <= cover.MaxBytes {
+			if b, err := os.ReadFile(file); err == nil {
+				return b, nil
+			}
+		}
+	}
+	b, err := taglib.ReadImage(path)
+	if err != nil || len(b) == 0 {
+		return nil, errors.New("there is no cover")
+	}
+	return b, nil
+}
+
+// covers are the names of pictures of an album, the best one first.
+var covers = []string{"cover", "folder", "front"}
 
 // errEmpty is about a folder that had music. An unmounted drive leaves an
 // empty one behind.

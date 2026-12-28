@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/cover"
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/player"
 	"github.com/nrcrast/idelia/internal/ui/panel"
@@ -77,6 +78,7 @@ const (
 	rowBatch
 	rowGain
 	rowBoost
+	rowCovers
 	rowLibraries
 )
 
@@ -228,6 +230,12 @@ func (a *App) settingsKey(k string) tea.Cmd {
 				by = -1
 			}
 			return a.changeBoost(by)
+		case s.row == rowCovers:
+			by := 1
+			if k == "left" {
+				by = len(cover.Ways) - 1
+			}
+			return a.changeCovers(by)
 		case s.row == last && k == "enter":
 			a.addLibrary()
 		}
@@ -318,7 +326,8 @@ func (a *App) settingsView(w, h int) string {
 	lines := []string{muted("When several libraries have an album, play:"), line(rowPrefer, "‹ "+name+" ›"), muted(note), "",
 		muted("When everything is shuffled, and in a radio:"), line(rowShortest, "‹ "+a.shortestName()+" ›"),
 		line(rowAhead, fmt.Sprintf("‹ Keep at least %d tracks ahead ›", a.ahead())), line(rowBatch, fmt.Sprintf("‹ Add %d tracks at a time ›", a.batch())), "",
-		muted("Even out loudness (ReplayGain):"), line(rowGain, "‹ "+gainName+" ›"), muted(gainNote), line(rowBoost, "‹ Overall: "+a.boostName()+" ›"), "", muted("Libraries")}
+		muted("Even out loudness (ReplayGain):"), line(rowGain, "‹ "+gainName+" ›"), muted(gainNote), line(rowBoost, "‹ Overall: "+a.boostName()+" ›"), "",
+		muted("Covers:"), line(rowCovers, "‹ "+coverNames[a.covers()]+" ›"), muted(a.coverNote()), "", muted("Libraries")}
 	selected := 1
 	switch s.row {
 	case rowShortest:
@@ -331,6 +340,8 @@ func (a *App) settingsView(w, h int) string {
 		selected = 11 // with its note
 	case rowBoost:
 		selected = 12
+	case rowCovers:
+		selected = 16 // with its note
 	}
 	for i, sh := range a.shelves {
 		text := col(sh.name(), 20) + "  "

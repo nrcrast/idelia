@@ -1,5 +1,6 @@
 // Command idelia plays music from a Navidrome or other Subsonic server in the
-// terminal. "idelia suggest" prints music the user may like.
+// terminal. "idelia suggest" prints music the user may like, and "idelia
+// covers" shows how covers look in this terminal.
 package main
 
 import (
@@ -10,9 +11,11 @@ import (
 	"os/signal"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	"github.com/nrcrast/idelia/internal/app"
 	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/cover"
 	"github.com/nrcrast/idelia/internal/listenbrainz"
 )
 
@@ -40,6 +43,9 @@ func run(path string, args []string) error {
 			return err
 		}
 	}
+	if len(args) > 0 && args[0] == "covers" {
+		return cover.Trial(os.Stdout, os.Getenv, lipgloss.ColorProfile())
+	}
 	if len(args) > 0 {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 		defer stop()
@@ -48,11 +54,11 @@ func run(path string, args []string) error {
 			return app.Hub(ctx, app.HubOptions{ConfigPath: path, Version: version, In: os.Stdin, Out: os.Stdout}, args[1:])
 		case "suggest":
 		default:
-			return fmt.Errorf("there is no command %q; there are suggest and hub", args[0])
+			return fmt.Errorf("there is no command %q; there are suggest, hub and covers", args[0])
 		}
 		return app.Suggest(ctx, app.SuggestOptions{ConfigPath: path, Version: version, Out: os.Stdout, Notes: os.Stderr}, args[1:])
 	}
-	a, end, err := app.New(app.Options{ConfigPath: path, ListenBrainz: listenbrainz.New(version)})
+	a, end, err := app.New(app.Options{ConfigPath: path, ListenBrainz: listenbrainz.New(version), Covers: os.Getenv("IDELIA_COVERS")})
 	if err != nil {
 		return err
 	}

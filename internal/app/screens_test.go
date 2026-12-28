@@ -120,14 +120,17 @@ func TestQueue(t *testing.T) {
 	s.press("/", "backspace", "backspace", "backspace", "backspace", "backspace", "later", "enter")
 	s.sees("Rain Again")
 	s.press("right", "down", "a", "6")
-	s.sees("4 tracks, 4:00, 4 up next", "▹ Up next  Rain Song", "Two")
+	s.sees("4 tracks, 4:00, 4 up next", "│ Up next ", "▹ Rain Song", "Two")
 
 	order := func(want string) {
 		t.Helper()
 		s.until("order isn't "+want, func(f string) bool {
 			var got []string
-			for _, l := range strings.Split(f, "\n")[2:6] {
-				got = append(got, strings.Fields(strings.NewReplacer("Up next", "", "Then", "", "│", "", "▸", "", "▹", "").Replace(l))[0])
+			for _, l := range strings.Split(f, "\n")[2:12] {
+				_, l, _ = strings.Cut(l, "││") // the queue is on the right
+				if fs := strings.Fields(strings.Trim(l, "▸▹│┃ ")); len(fs) > 2 {
+					got = append(got, fs[0])
+				}
 			}
 			return strings.Join(got, " ") == want
 		})
@@ -138,9 +141,9 @@ func TestQueue(t *testing.T) {
 	s.press("g", "J")
 	order("Two Rain Other Last")
 	s.press("space") // it was at Rain Song
-	s.sees("Playing · 2 of 4 · Home MP3", "▸          Rain Song", "Up next  Other")
+	s.sees("Playing · 2 of 4", "Home MP3", "track 1 of 3", "▸ Rain Song", "│ Up next ")
 	s.press("g", "enter")
-	s.sees("Playing · 1 of 4 · Disk WAV")
+	s.sees("Playing · 1 of 4", "Disk WAV")
 	s.press("-", "-")
 	s.sees("volume 90%")
 	s.press("]")
@@ -173,9 +176,9 @@ func TestQueue(t *testing.T) {
 	s = start(t, 130, 30, o)
 	s.sees("Nothing playing", "Press space to") // "go on" if a second had played
 	s.press("6")
-	s.sees("▹ Up next  Other")
+	s.sees("▹ Other")
 	s.press("space")
-	s.sees("Playing · 2 of 3 · Home MP3 · volume 90%")
+	s.sees("Playing · 2 of 3", "Home MP3 · volume 90%")
 	s.press("X")
 	s.sees("The queue is empty", "Nothing playing")
 }
@@ -258,9 +261,9 @@ func TestUpNextAndAlbums(t *testing.T) {
 	s.press("early", "enter", "enter")
 	s.sees("Playing · 1 of 5 · Home MP3")
 	s.press("6")
-	s.sees("Up next  Rain Again", "Then     Other", "5 tracks, 5:00, 2 up next")
+	s.sees("│ Up next ", " Rain Again", "│ Then ", " Other", "5 tracks, 5:00, 2 up next")
 	s.press("n")
-	s.sees("2 of 5 · Disk WAV", "Up next  Two")
+	s.sees("2 of 5", "Disk WAV", "track 1 of 2", "│ Up next ")
 }
 
 func TestLeavingTheSearchField(t *testing.T) {

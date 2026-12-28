@@ -70,7 +70,7 @@ func TestTracksAndSearch(t *testing.T) {
 	s := subsonictest.New(t, 3*time.Second, subsonictest.Album{ID: "a", Title: "T", Artist: "A", Tracks: []string{"one two", "two"}})
 	c, _ := client(t, s.URL, subsonictest.Password)
 	ts, err := c.Tracks(ctx, "a")
-	want := music.Track{ID: "a-2", Title: "two", Artist: "A", Album: "T", AlbumID: "a", Disc: 1, Number: 2, Length: 3 * time.Second, Library: "Home", Format: "MP3"}
+	want := music.Track{ID: "a-2", Title: "two", Artist: "A", Album: "T", AlbumID: "a", Disc: 1, Number: 2, Length: 3 * time.Second, Library: "Home", Format: "MP3", Cover: "al-a"}
 	if err != nil || len(ts) != 2 || !reflect.DeepEqual(ts[1], want) {
 		t.Fatalf("%+v %v", ts, err)
 	}

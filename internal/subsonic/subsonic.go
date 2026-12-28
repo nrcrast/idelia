@@ -3,6 +3,7 @@
 package subsonic
 
 import (
+	"cmp"
 	"context"
 	"crypto/md5"
 	"crypto/rand"
@@ -20,6 +21,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nrcrast/idelia/internal/cover"
 	"github.com/nrcrast/idelia/internal/music"
 )
 
@@ -332,6 +334,35 @@ func (c *Client) Source(t music.Track) (string, error) {
 	return c.address("stream", url.Values{"id": {t.ID}, "format": {"raw"}}), nil
 }
 
+// coverSide is how large covers are asked for, in pixels.
+const coverSide = "640"
+
+// Cover returns the picture of a track's album.
+func (c *Client) Cover(ctx context.Context, t music.Track) ([]byte, error) {
+	id := cmp.Or(t.Cover, t.AlbumID, t.ID)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.address("getCoverArt", url.Values{"id": {id}, "size": {coverSide}}), nil)
+	if err != nil {
+		return nil, errors.New("the server's address can't be used")
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, withoutAddress(err)
+	}
+	defer resp.Body.Close()
+	// Errors come as text, with the status of a success.
+	if kind := resp.Header.Get("Content-Type"); resp.StatusCode != http.StatusOK || strings.Contains(kind, "json") || strings.Contains(kind, "xml") {
+		return nil, errors.New("the server has no cover")
+	}
+	b, err := io.ReadAll(io.LimitReader(resp.Body, cover.MaxBytes+1))
+	if err != nil {
+		return nil, withoutAddress(err)
+	}
+	if len(b) > cover.MaxBytes {
+		return nil, errors.New("the cover is too large")
+	}
+	return b, nil
+}
+
 func (c *Client) address(method string, q url.Values) string {
 	return c.base + "/rest/" + method + ".view?" + c.signed(q)
 }
@@ -425,6 +456,7 @@ type (
 		Duration int    `json:"duration"`
 		Suffix   string `json:"suffix"`
 		BitRate  int    `json:"bitRate"`
+		Cover    string `json:"coverArt"`
 	}
 )
 
@@ -451,7 +483,7 @@ func (c *Client) tracks(js []songJSON) []music.Track {
 	for i, s := range js {
 		out[i] = music.Track{ID: s.ID, Title: music.Printable(s.Title), Artist: music.Printable(s.Artist),
 			Album: music.Printable(s.Album), AlbumID: s.AlbumID, Disc: s.Disc, Number: s.Track, Length: time.Duration(s.Duration) * time.Second,
-			Library: c.name, Format: strings.ToUpper(music.Printable(s.Suffix)), Lossless: lossless(s.Suffix, s.BitRate)}
+			Library: c.name, Format: strings.ToUpper(music.Printable(s.Suffix)), Lossless: lossless(s.Suffix, s.BitRate), Cover: s.Cover}
 	}
 	return out
 }

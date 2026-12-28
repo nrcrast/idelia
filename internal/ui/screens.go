@@ -29,7 +29,7 @@ const (
 	tabNew
 )
 
-var tabNames = []string{"Home", "Albums", "Artists", "Playlists", "Search", "Queue", "New"}
+var tabNames = []string{"Home", "Albums", "Artists", "Playlists", "Search", "Playing", "New"}
 
 const (
 	// typingPause is how long to wait for another key before searching.
@@ -377,6 +377,14 @@ func (a *App) showQueue() {
 	gs := make([]treelist.Group, len(ts))
 	for i, t := range ts {
 		gs[i] = treelist.Group{ID: queueID(i), Data: t}
+		if s.NextFrom < s.NextTo {
+			switch i {
+			case s.NextFrom:
+				gs[i].Heading = "Up next"
+			case s.NextTo:
+				gs[i].Heading = "Then"
+			}
+		}
 	}
 	a.queueList.SetGroups(gs)
 }
@@ -485,18 +493,6 @@ func (a *App) queueRow(r treelist.Row, w int) string {
 		if !s.Playing {
 			mark = "▹ "
 		}
-	}
-	if from, to := a.queueParts[0], a.queueParts[1]; from < to && w >= 50 {
-		// Name the parts beside their first tracks.
-		part := ""
-		switch r.ID {
-		case queueID(from):
-			part = "Up next"
-		case queueID(to):
-			part = "Then"
-		}
-		mark += col(part, 9)
-		w -= 9
 	}
 	rest := max(w-2-2-2-7-1, 2)
 	c := a.theme.Fg
@@ -617,7 +613,13 @@ func (a *App) queueView(w, h int) string {
 	if next := a.queueParts[1] - a.queueParts[0]; next > 0 && n > 0 {
 		counter += fmt.Sprintf(", %d up next", next)
 	}
-	return panel.Render(a.theme, panel.Opts{Title: "Queue", Counter: counter, Focused: !a.covered(), Thumb: thumb(&a.queueList, 0), Width: w, Height: h}, body)
+	notice, colour := "", a.theme.Fg
+	if a.playArea().on { // else it is in the panel below
+		if notice = a.notice; a.isErr {
+			colour = a.theme.Error
+		}
+	}
+	return panel.Render(a.theme, panel.Opts{Title: "Queue", Counter: counter, Focused: !a.covered(), Thumb: thumb(&a.queueList, 0), Width: w, Height: h, Footer: notice, FooterColor: colour}, body)
 }
 
 // helpKeys are all keys, for the help screen.

@@ -514,7 +514,7 @@ func (a *App) savedPlaylist(m savedPlaylistMsg) tea.Cmd {
 		}
 	}
 	if a.quitting && a.pl.saved() {
-		return tea.Quit
+		return a.leave()
 	}
 	return tea.Batch(cmds...)
 }
@@ -522,7 +522,7 @@ func (a *App) savedPlaylist(m savedPlaylistMsg) tea.Cmd {
 // quit ends idelia, after changes to playlists are saved.
 func (a *App) quit() tea.Cmd {
 	if a.quitting || a.pl.saved() {
-		return tea.Quit
+		return a.leave()
 	}
 	a.quitting = true
 	cmds := []tea.Cmd{a.say("Saving the playlist… (press again to quit at once)", false), tea.Tick(quitTime, func(time.Time) tea.Msg { return quitMsg{} })}
@@ -604,7 +604,7 @@ func (a *App) playlistDone(m playlistDoneMsg) tea.Cmd {
 		a.marks.remove(m.items...)
 	}
 	if a.quitting && a.pl.saved() {
-		return tea.Quit
+		return a.leave()
 	}
 	say := a.say(m.text, false)
 	switch {

@@ -8,13 +8,13 @@ The user tries each part before the next one starts.
 - [x] 1.2 Home with headings. Verify: end-to-end tests at 60, 80, 120 and 200 columns.
 - [x] 1.3 Small windows over the list, for the menu, choices and questions. Verify: tests of laying coloured text over coloured text, also with wide characters; end-to-end tests of the menu and playlists.
 - [x] 1.4 Shorter bottom row; place in the list; tracks and length of an album. Verify: end-to-end tests; a test that every key is in the menu or the help.
-- [ ] 1.5 The user tries it.
+- [x] 1.5 The user tries it.
 
 ## 2. Playing
 
-- [ ] 2.1 The new screen 6, with room for a cover. Verify: end-to-end tests of all actions of the queue, in one and two columns.
-- [ ] 2.2 Trial of covers in the terminals the user has, before anything is built in. Verify: the user looks at a small program's output.
-- [ ] 2.3 Covers from servers and folders. Verify: tests with missing, broken, huge and slow pictures; the size of the cache stays limited.
+- [x] 2.1 The new screen 6, with room for a cover. Verify: end-to-end tests of all actions of the queue, in one and two columns.
+- [ ] 2.2 Trial of covers in the terminals the user has, with `idelia covers`. It decides what automatic means, and whether the way of iTerm2 and VS Code is worth adding. Verify: the user looks at its output.
+- [x] 2.3 Covers from servers and folders. Verify: tests with missing, broken, huge and slow pictures; the size of the cache stays limited.
 - [ ] 2.4 The user tries it.
 
 ## 3. Width

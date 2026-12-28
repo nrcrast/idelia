@@ -300,3 +300,30 @@ func TestGenres(t *testing.T) {
 		}
 	}
 }
+
+func TestCover(t *testing.T) {
+	dir := t.TempDir()
+	add(t, dir, "a/1.wav", "TITLE=One")
+	l := New("Disk", dir, filepath.Join(t.TempDir(), "i"))
+	get := func() string { b, _ := l.Cover(ctx, music.Track{ID: "a/1.wav"}); return string(b) }
+	if get() != "" {
+		t.Error("a cover from nowhere")
+	}
+	if err := taglib.WriteImage(filepath.Join(dir, "a/1.wav"), []byte("\x89PNG\r\n\x1a\ninside")); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(get(), "inside") {
+		t.Errorf("%q", get())
+	}
+	for _, n := range []string{"back.jpg", "Folder.JPG", "cover.png"} {
+		if err := os.WriteFile(filepath.Join(dir, "a", n), []byte(n), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if want := map[string]string{"back.jpg": "inside", "Folder.JPG": "Folder.JPG", "cover.png": "cover.png"}[n]; !strings.HasSuffix(get(), want) {
+			t.Errorf("%q, want %s", get(), want)
+		}
+	}
+	if _, err := l.Cover(ctx, music.Track{ID: "../x.wav"}); err == nil {
+		t.Error("left the folder")
+	}
+}

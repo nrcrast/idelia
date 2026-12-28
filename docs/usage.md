@@ -272,7 +272,10 @@ idelia asks first. Adding and renaming keep them.
 Numbers are part of the text while you are in the field. After Tab or Esc, `1` to
 `7` change the screen.
 
-## Queue
+## What plays, and the queue
+
+`6` shows the current track with its cover, beside the queue or, in windows under
+100 columns, above it.
 
 The queue has two parts. **Up next** is what you added with `a` or `A`. The rest
 comes from the album you started. When the current track ends, Up next plays
@@ -295,13 +298,31 @@ The queue and your place in it are kept when you quit. idelia never starts playi
 
 | Key | |
 | --- | --- |
-| `1` to `7` | home, albums, artists, playlists, search, queue, new music |
+| `1` to `7` | home, albums, artists, playlists, search, what plays and the queue, new music |
 | `↑` `↓` `PgUp` `PgDn` `g` `G` | move in a list |
 | `v` | show the next library, or all |
 | `s` | settings; add and remove libraries |
 | `f` | find new music: the server scans its files, then idelia reads it again |
 | `r` | read the libraries again, without a scan |
 | `q` | quit |
+
+## Covers
+
+Covers come from the server. For folders they are `cover`, `folder` or `front` with
+`.jpg`, `.png`, `.webp` or `.gif`, or else the picture in the file itself. How they are
+drawn is up to the terminal, or to "Covers" in the settings (`s`):
+
+| Choice | |
+| --- | --- |
+| Automatic | the best that the terminal is known to support |
+| Real pictures | for kitty and Ghostty |
+| Coarse | two coloured pixels in each character; for any terminal with many colours, such as Apple's Terminal |
+| Off | the room goes to the names |
+
+`idelia covers` draws an example in each way, so that you can compare terminals. To
+choose for one terminal only, set `IDELIA_COVERS` there to `pictures`, `coarse` or
+`off`, for example with `export IDELIA_COVERS=coarse` in its profile. Inside tmux
+covers are always coarse unless you choose otherwise.
 
 ## Equal loudness
 
@@ -345,4 +366,4 @@ libraries that is for.
 | --- | --- |
 | `~/.config/idelia/config.yaml` | settings; gives access to your music |
 | `~/.local/state/idelia/` | the queue and your place in it, plays not yet counted, stations, weekly track lists, your wishlist and what you said about suggestions, what was handed over last |
-| `~/.cache/idelia/` | what was read from folders; can be deleted |
+| `~/.cache/idelia/` | what was read from folders, and up to 300 covers; can be deleted |

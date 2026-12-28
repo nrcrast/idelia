@@ -41,6 +41,7 @@ type Album struct {
 	PerDisc           int      // tracks on each disc; default all
 	DiscTitles        []string // may be shorter than there are discs
 	By                string   // its tracks' artist; default Artist
+	Cover             []byte   // a picture; none if empty
 }
 
 // Server is a fake server.
@@ -304,6 +305,15 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		answer(w, "ok", map[string]any{"searchResult3": map[string]any{
 			"song": songs}})
+	case "/rest/getCoverArt.view":
+		for _, a := range s.albums {
+			if "al-"+a.ID == q.Get("id") && len(a.Cover) > 0 {
+				w.Header().Set("Content-Type", http.DetectContentType(a.Cover))
+				_, _ = w.Write(a.Cover)
+				return
+			}
+		}
+		answer(w, "failed", map[string]any{"error": map[string]any{"code": 70, "message": "Artwork not found"}})
 	case "/rest/stream.view":
 		if s.missing[q.Get("id")] {
 			http.NotFound(w, r)
@@ -380,7 +390,7 @@ func (s *Server) songs(a Album) []map[string]any {
 		per = max(len(a.Tracks), 1)
 	}
 	for i, t := range a.Tracks {
-		out = append(out, map[string]any{"id": fmt.Sprintf("%s-%d", a.ID, i+1), "title": t, "artist": by, "album": a.Title, "albumId": a.ID,
+		out = append(out, map[string]any{"id": fmt.Sprintf("%s-%d", a.ID, i+1), "title": t, "artist": by, "album": a.Title, "albumId": a.ID, "coverArt": "al-" + a.ID,
 			"track": i%per + 1, "discNumber": i/per + 1, "suffix": suffix, "bitRate": 256, "duration": int(s.length.Seconds())})
 	}
 	return out

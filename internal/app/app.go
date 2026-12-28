@@ -4,12 +4,16 @@ package app
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"sync"
 	"time"
 
+	"github.com/charmbracelet/lipgloss"
+
 	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/cover"
 	"github.com/nrcrast/idelia/internal/hub"
 	"github.com/nrcrast/idelia/internal/listenbrainz"
 	"github.com/nrcrast/idelia/internal/local"
@@ -35,6 +39,11 @@ type Options struct {
 	MPVArgs      []string      // added to mpv's arguments, for tests
 	CheckEvery   time.Duration // how often servers are asked for changes
 	Static       bool          // no blinking cursors, for tests
+	// Covers is the way to draw them here, whatever the settings say; from
+	// $IDELIA_COVERS.
+	Covers string
+	// Terminal gets the pictures; default the standard output.
+	Terminal io.Writer
 }
 
 // sources finds the library of a track, for the player. A library stays
@@ -195,7 +204,15 @@ func New(o Options) (*ui.App, func(), error) {
 			return with.change(func(x *hub.Shared) { x.Suggestions = &c.Suggestions })
 		}
 	}
+	if o.Terminal == nil {
+		o.Terminal = os.Stdout
+	}
+	here, _ := cover.Parse(o.Covers)
 	a, err := ui.New(ui.Options{
+		Cover:         covers{filepath.Join(o.CacheDir, "covers"), from}.get,
+		CoversHere:    here,
+		CoversBest:    cover.Best(os.Getenv, lipgloss.ColorProfile()),
+		Terminal:      o.Terminal,
 		Hub:           shared,
 		Discover:      discover,
 		Reactions:     reactions,

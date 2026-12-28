@@ -54,6 +54,8 @@ type Track struct {
 	Library  string // the name of its library
 	Format   string // such as "FLAC"
 	Lossless bool
+	// Cover is what a server calls its cover, if it says so.
+	Cover string `json:",omitempty"`
 
 	// Twins are the copies of a local track's album on servers. Its plays
 	// count there.
