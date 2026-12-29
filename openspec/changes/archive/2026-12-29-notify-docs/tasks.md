@@ -4,4 +4,4 @@
 
 ## 2. Roll-out
 
-- [ ] 2.1 Commit and push only this change's files (asked first; another session works in idelia). Verify: the notify run goes green; a homelab run titled `site idelia@<sha>` deploys; the site's build stamp names the new idelia commit.
+- [x] 2.1 Commit and push only this change's files (asked first; another session works in idelia). Verify: the notify run goes green; a homelab run titled `site idelia@<sha>` deploys; the site's build stamp names the new idelia commit.
