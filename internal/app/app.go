@@ -17,6 +17,7 @@ import (
 	"github.com/nrcrast/idelia/internal/hub"
 	"github.com/nrcrast/idelia/internal/listenbrainz"
 	"github.com/nrcrast/idelia/internal/local"
+	"github.com/nrcrast/idelia/internal/lyrics"
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/player"
 	"github.com/nrcrast/idelia/internal/subsonic"
@@ -67,6 +68,19 @@ func (s *sources) source(t music.Track) (string, error) {
 		return "", errors.New("its library is gone")
 	}
 	return l.Source(t)
+}
+
+// lyrics returns the words of a track, or nil if its library has none.
+func (s *sources) lyrics(ctx context.Context, t music.Track) (*lyrics.Lyrics, error) {
+	s.mu.Lock()
+	l := s.libs[t.Library]
+	s.mu.Unlock()
+	if x, ok := l.(interface {
+		Lyrics(context.Context, music.Track) (*lyrics.Lyrics, error)
+	}); ok {
+		return x.Lyrics(ctx, t)
+	}
+	return nil, nil
 }
 
 // check returns why the library of a track can't be used, or nil.
@@ -210,6 +224,7 @@ func New(o Options) (*ui.App, func(), error) {
 	here, _ := cover.Parse(o.Covers)
 	a, err := ui.New(ui.Options{
 		Cover:         covers{filepath.Join(o.CacheDir, "covers"), from}.get,
+		Lyrics:        from.lyrics,
 		CoversHere:    here,
 		CoversBest:    cover.Best(os.Getenv, lipgloss.ColorProfile()),
 		Terminal:      o.Terminal,

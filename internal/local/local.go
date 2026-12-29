@@ -24,6 +24,7 @@ import (
 	"go.senan.xyz/taglib"
 
 	"github.com/nrcrast/idelia/internal/cover"
+	"github.com/nrcrast/idelia/internal/lyrics"
 	"github.com/nrcrast/idelia/internal/music"
 )
 
@@ -264,6 +265,39 @@ func (l *Library) Cover(_ context.Context, t music.Track) ([]byte, error) {
 		return nil, errors.New("there is no cover")
 	}
 	return b, nil
+}
+
+// Lyrics returns the words of a track, or nil: from a file beside it that ends
+// in .lrc, or from its tags.
+func (l *Library) Lyrics(_ context.Context, t music.Track) (*lyrics.Lyrics, error) {
+	path, err := l.Source(t)
+	if err != nil {
+		return nil, err
+	}
+	beside := strings.TrimSuffix(path, filepath.Ext(path))
+	for _, ext := range []string{".lrc", ".LRC"} {
+		if i, err := os.Stat(beside + ext); err != nil || !i.Mode().IsRegular() || i.Size() > lyrics.MaxBytes {
+			continue
+		}
+		if b, err := os.ReadFile(beside + ext); err == nil {
+			if got := lyrics.Parse(string(b)); got != nil {
+				return got, nil
+			}
+		}
+	}
+	tags, err := taglib.ReadTags(path)
+	if err != nil {
+		return nil, nil // it plays, but tells nothing
+	}
+	var best *lyrics.Lyrics
+	for _, name := range []string{"SYNCEDLYRICS", taglib.Lyrics, "UNSYNCEDLYRICS"} {
+		for _, text := range tags[name] {
+			if got := lyrics.Parse(text); got != nil && (best == nil || got.Timed && !best.Timed) {
+				best = got
+			}
+		}
+	}
+	return best, nil
 }
 
 // covers are the names of pictures of an album, the best one first.

@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/nrcrast/idelia/internal/cover"
+	"github.com/nrcrast/idelia/internal/lyrics"
 	"github.com/nrcrast/idelia/internal/music"
 )
 
@@ -334,6 +335,33 @@ func (c *Client) Source(t music.Track) (string, error) {
 	return c.address("stream", url.Values{"id": {t.ID}, "format": {"raw"}}), nil
 }
 
+// Lyrics returns the words of a track, or nil if the server has none.
+func (c *Client) Lyrics(ctx context.Context, t music.Track) (*lyrics.Lyrics, error) {
+	r, err := c.get(ctx, "getLyricsBySongId", url.Values{"id": {t.ID}})
+	if errors.As(err, new(missing)) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var best *lyrics.Lyrics
+	for _, x := range r.Lyrics.Structured {
+		var lines []lyrics.Line
+		for _, l := range x.Line {
+			lines = append(lines, lyrics.Line{At: time.Duration(l.Start-x.Offset) * time.Millisecond, Text: strings.TrimSpace(music.Printable(l.Value))})
+		}
+		if l := lyrics.New(x.Synced, lines); l != nil && (best == nil || l.Timed && !best.Timed) {
+			best = l
+		}
+	}
+	return best, nil
+}
+
+// missing is the error of a server that doesn't know what it is asked for.
+type missing struct{ error }
+
+func (m missing) Unwrap() error { return m.error }
+
 // coverSide is how large covers are asked for, in pixels.
 const coverSide = "640"
 
@@ -398,6 +426,16 @@ type (
 		Song struct {
 			Played string `json:"played"`
 		} `json:"song"`
+		Lyrics struct {
+			Structured []struct {
+				Synced bool  `json:"synced"`
+				Offset int64 `json:"offset"`
+				Line   []struct {
+					Start int64  `json:"start"`
+					Value string `json:"value"`
+				} `json:"line"`
+			} `json:"structuredLyrics"`
+		} `json:"lyricsList"` // OpenSubsonic
 		SearchResult struct {
 			Song []songJSON `json:"song"`
 		} `json:"searchResult3"`
@@ -532,7 +570,12 @@ func (c *Client) do(ctx context.Context, req *http.Request) (response, error) {
 		return none, ErrRefused
 	}
 	if resp.StatusCode != http.StatusOK {
-		return none, music.Unreachable("the server answered " + music.Printable(resp.Status))
+		err := music.Unreachable("the server answered " + music.Printable(resp.Status))
+		switch resp.StatusCode {
+		case http.StatusNotFound, http.StatusGone, http.StatusNotImplemented:
+			err = missing{err}
+		}
+		return none, err
 	}
 	var body struct {
 		Response *response `json:"subsonic-response"`

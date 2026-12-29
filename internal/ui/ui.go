@@ -19,6 +19,7 @@ import (
 
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/cover"
+	"github.com/nrcrast/idelia/internal/lyrics"
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/player"
 	"github.com/nrcrast/idelia/internal/suggest"
@@ -63,6 +64,7 @@ type Player interface {
 	Next()
 	Previous()
 	Seek(by time.Duration)
+	SeekTo(at time.Duration)
 	ChangeVolume(by int)
 	Shuffle()
 	PlayMix(ts []music.Track, m player.Mix) error
@@ -102,6 +104,8 @@ type Options struct {
 	HandOver func(ctx context.Context, command []string, m suggest.Message) error
 	// Cover reads the picture of a track's album.
 	Cover func(context.Context, music.Track) (image.Image, error)
+	// Lyrics reads the words of a track; nil if there are none.
+	Lyrics func(context.Context, music.Track) (*lyrics.Lyrics, error)
 	// CoversHere is the way to draw them in this terminal whatever the
 	// settings say, and CoversBest the best one it supports.
 	CoversHere, CoversBest cover.Way
@@ -216,6 +220,7 @@ type App struct {
 		of     string
 		albums []music.Album
 	}
+	words        words
 	queueParts   [2]int // from where to where the queue was added by hand
 	usualInQueue string
 
@@ -370,7 +375,7 @@ func nextAlbums(ctx context.Context, ch <-chan albumsMsg) tea.Cmd {
 // Update handles a message.
 func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m, cmd := a.update(msg)
-	return m, tea.Batch(cmd, a.tendCover())
+	return m, tea.Batch(cmd, a.tendCover(), a.tendLyrics())
 }
 
 func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -401,6 +406,9 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, a.finishSetup(msg.lib)
 	}
 	switch msg := msg.(type) {
+	case wordsMsg, wordsTickMsg:
+		a.wordsMessage(msg)
+		return a, nil
 	case coverMsg, coverDueMsg, coverSentMsg:
 		return a, a.coverMessage(msg)
 	case albumsMsg:
@@ -516,7 +524,7 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.notice = ""
 		}
 	case tea.MouseMsg:
-		if a.setup == nil && a.settings == nil && !a.help && a.menu == nil && a.picker == nil && a.prompt == nil {
+		if a.setup == nil && a.menu == nil && a.picker == nil && a.prompt == nil {
 			return a, a.mouse(msg)
 		}
 	default:
@@ -1092,6 +1100,9 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 			return nil
 		}
 	}
+	if !a.help && a.settings == nil && a.lyricsShown() && a.lyricsKey(k) {
+		return nil
+	}
 	for _, act := range a.actions() {
 		if key.Matches(msg, act.Key) {
 			return act.Exec()
@@ -1173,6 +1184,10 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 		switch {
 		case a.tab == tabSearch:
 			return a.type_()
+		case a.tab == tabQueue:
+			if a.playArea().on {
+				a.toggleLyrics()
+			}
 		case a.pane == paneTracks:
 			a.back(false)
 		case a.onAlbums():
@@ -1326,6 +1341,23 @@ func (a *App) layout() (h, albums, tracks int) {
 }
 
 func (a *App) mouse(msg tea.MouseMsg) tea.Cmd {
+	if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft {
+		if done, cmd := a.click(msg.X, msg.Y); done {
+			return cmd
+		}
+	}
+	if a.help || a.settings != nil {
+		return nil
+	}
+	if a.lyricsShown() {
+		switch msg.Button {
+		case tea.MouseButtonWheelUp:
+			a.scrollLyrics(-3)
+		case tea.MouseButtonWheelDown:
+			a.scrollLyrics(3)
+		}
+		return nil
+	}
 	h, aw, _ := a.layout()
 	if msg.X >= a.w-a.column().wide {
 		return nil
@@ -1773,6 +1805,15 @@ func (a *App) bottomKeys() [][2]string {
 		add("?", "keys")
 		return ks
 	}
+	if a.lyricsShown() {
+		add("tab", "queue")
+		if a.words.last > 0 {
+			add("↑↓", "scroll")
+		}
+		add("?", "keys")
+		add("q", "quit")
+		return ks
+	}
 	r, ok := a.focused().Current()
 	on := any(nil)
 	if ok {
@@ -1795,6 +1836,9 @@ func (a *App) bottomKeys() [][2]string {
 	case music.Track:
 		if a.tab == tabQueue {
 			add("enter", "play from here")
+			if a.playArea().on {
+				add("tab", "lyrics")
+			}
 			add("x", "remove")
 		} else {
 			add("enter", "play")
@@ -1855,11 +1899,16 @@ func (a *App) bottom() string {
 		}
 		return a.fg(a.theme.Muted).Render(col(hint, a.w))
 	}
+	b := a.bottomBar()
+	return b.View(a.theme, a.w)
+}
+
+func (a *App) bottomBar() actionbar.Model {
 	var b actionbar.Model
 	var acts []actionbar.Action
 	for _, k := range a.bottomKeys() {
 		acts = append(acts, actionbar.Action{Key: key.NewBinding(key.WithKeys(k[0]), key.WithHelp(k[0], k[1])), Label: k[1]})
 	}
 	b.SetActions(acts)
-	return b.View(a.theme, a.w)
+	return b
 }

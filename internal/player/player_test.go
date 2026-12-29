@@ -772,3 +772,16 @@ func TestGoesOnWhereItWas(t *testing.T) {
 		t.Errorf("went on at %s", s.Position)
 	}
 }
+
+func TestJumpWhileLoading(t *testing.T) {
+	t.Parallel()
+	p, dir := silent(t)
+	if err := p.Play(files(t, dir, time.Minute, "a", "b"), 0); err != nil {
+		t.Fatal(err)
+	}
+	p.SeekTo(20 * time.Second)
+	p.Seek(10 * time.Second)
+	wait(t, p, "the place", func(s State) bool { return !s.Loading && s.Position > 29*time.Second && s.Position < 40*time.Second })
+	p.Next()
+	wait(t, p, "b from its start", func(s State) bool { return on("b")(s) && !s.Loading && s.Position < 5*time.Second })
+}

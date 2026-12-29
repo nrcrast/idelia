@@ -42,6 +42,14 @@ type Album struct {
 	DiscTitles        []string // may be shorter than there are discs
 	By                string   // its tracks' artist; default Artist
 	Cover             []byte   // a picture; none if empty
+	Lyrics            []Line   // of its first track
+	Untimed           bool     // the lyrics have no times
+}
+
+// Line is a line of lyrics.
+type Line struct {
+	At   time.Duration
+	Text string
 }
 
 // Server is a fake server.
@@ -305,6 +313,23 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		answer(w, "ok", map[string]any{"searchResult3": map[string]any{
 			"song": songs}})
+	case "/rest/getLyricsBySongId.view":
+		all := []map[string]any{}
+		for _, a := range s.albums {
+			if a.ID+"-1" != q.Get("id") || len(a.Lyrics) == 0 {
+				continue
+			}
+			var ls []map[string]any
+			for _, l := range a.Lyrics {
+				x := map[string]any{"value": l.Text}
+				if !a.Untimed {
+					x["start"] = l.At.Milliseconds()
+				}
+				ls = append(ls, x)
+			}
+			all = append(all, map[string]any{"lang": "xxx", "synced": !a.Untimed, "line": ls})
+		}
+		answer(w, "ok", map[string]any{"lyricsList": map[string]any{"structuredLyrics": all}})
 	case "/rest/getCoverArt.view":
 		for _, a := range s.albums {
 			if "al-"+a.ID == q.Get("id") && len(a.Cover) > 0 {

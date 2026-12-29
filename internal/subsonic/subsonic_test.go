@@ -324,3 +324,46 @@ func TestOneFolder(t *testing.T) {
 		t.Errorf("a wrong name: %v", err)
 	}
 }
+
+func TestLyrics(t *testing.T) {
+	const ok = `{"subsonic-response":{"status":"ok","lyricsList":{"structuredLyrics":[%s]}}}`
+	plain := `{"synced":false,"line":[{"value":"Plain"}]}`
+	timed := `{"synced":true,"offset":500,"line":[{"start":3000,"value":"B"},{"start":1000,"value":" A "}]}`
+	for name, c := range map[string]struct {
+		status int
+		body   string
+		want   string // "-" is none
+		fails  bool
+	}{
+		"none":               {200, fmt.Sprintf(ok, ""), "-", false},
+		"empty":              {200, fmt.Sprintf(ok, `{"synced":true,"line":[]}`), "-", false},
+		"timed before plain": {200, fmt.Sprintf(ok, plain+","+timed), "500ms A, 2.5s B, ", false},
+		"plain":              {200, fmt.Sprintf(ok, plain), "0s Plain, ", false},
+		"unknown to server":  {404, "", "-", false},
+		"broken":             {200, `{"subsonic-response":`, "", true},
+		"server in trouble":  {500, "", "", true},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(c.status)
+			fmt.Fprint(w, c.body)
+		}))
+		cl, _ := client(t, srv.URL, "x")
+		l, err := cl.Lyrics(ctx, music.Track{ID: "1"})
+		got := "-"
+		if l != nil {
+			got = ""
+			for _, x := range l.Lines {
+				got += fmt.Sprint(x.At, " ", x.Text, ", ")
+			}
+		}
+		if (err != nil) != c.fails || err == nil && got != c.want {
+			t.Errorf("%s: %q, %v", name, got, err)
+		}
+		if c.status == 404 { // a wrong address is still told as before
+			if err := cl.Albums(ctx, func([]music.Album) {}); !errors.Is(err, music.ErrUnreachable) || !strings.Contains(err.Error(), "404") {
+				t.Errorf("albums: %v", err)
+			}
+		}
+		srv.Close()
+	}
+}

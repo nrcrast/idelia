@@ -25,6 +25,7 @@ type menu struct {
 	back  func()
 	leave func() tea.Cmd // when it is closed without a choice
 	wide  int            // the columns that its rows need
+	moved func(menuItem) // when the cursor is on another row
 }
 
 // menuItem is a line of the menu. Without a run function it does what its key
@@ -304,6 +305,13 @@ func (a *App) albumWith(t music.Track) (music.Album, bool) {
 }
 
 func (a *App) menuKey(msg tea.KeyMsg) tea.Cmd {
+	if m := a.menu; m.moved != nil {
+		defer func() {
+			if r, ok := m.list.Current(); ok && a.menu == m {
+				m.moved(r.Data.(menuItem))
+			}
+		}()
+	}
 	m := a.menu
 	if r, ok := m.list.Current(); ok && r.Data.(menuItem).change != nil {
 		switch msg.String() {

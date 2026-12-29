@@ -327,3 +327,40 @@ func TestCover(t *testing.T) {
 		t.Error("left the folder")
 	}
 }
+
+func TestLyrics(t *testing.T) {
+	dir := t.TempDir()
+	add(t, dir, "a/1.wav", "TITLE=One")
+	l := New("Disk", dir, filepath.Join(t.TempDir(), "i"))
+	get := func() string {
+		got, err := l.Lyrics(ctx, music.Track{ID: "a/1.wav"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got == nil {
+			return ""
+		}
+		return got.Lines[0].Text
+	}
+	if s := get(); s != "" {
+		t.Errorf("%q from nowhere", s)
+	}
+	if err := taglib.WriteTags(filepath.Join(dir, "a/1.wav"), map[string][]string{taglib.Lyrics: {"From the tags\nMore"}}, 0); err != nil {
+		t.Fatal(err)
+	}
+	if s := get(); s != "From the tags" {
+		t.Errorf("%q", s)
+	}
+	beside := filepath.Join(dir, "a/1.lrc")
+	for text, want := range map[string]string{"\n": "From the tags", "[00:01.00]Beside": "Beside"} {
+		if err := os.WriteFile(beside, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if s := get(); s != want {
+			t.Errorf("%q, want %q", s, want)
+		}
+	}
+	if _, err := l.Lyrics(ctx, music.Track{ID: "../x.wav"}); err == nil {
+		t.Error("left the folder")
+	}
+}

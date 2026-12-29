@@ -287,6 +287,7 @@ after the album's first track.
 | Key | |
 | --- | --- |
 | Enter | play from here |
+| Tab | lyrics instead of the queue, and back |
 | `J` `K` | move down, up |
 | `S` | shuffle the rest; Up next stays as it is |
 | `x` | remove |
@@ -305,6 +306,23 @@ The queue and your place in it are kept when you quit. idelia never starts playi
 | `f` | find new music: the server scans its files, then idelia reads it again |
 | `r` | read the libraries again, without a scan |
 | `q` | quit |
+
+## Lyrics
+
+Tab on screen `6` shows the lyrics of what plays. Lyrics with times follow the music;
+scroll with `↑` `↓` or the wheel, and they follow again after five seconds. They come
+from your server, or for local files from a file beside the track with the same name
+and the ending `.lrc`, or from its tags. idelia asks no other service for them.
+
+## Mouse
+
+Click on the name of a screen, on a key in the bottom row, or on the progress bar to
+jump in the track. In lists, a click selects and the wheel scrolls.
+
+## Colours
+
+`s`, then "Colours", shows the themes. Each is shown at once when the cursor is on it;
+Enter keeps it, Esc goes back to the one before.
 
 ## Size of the window
 

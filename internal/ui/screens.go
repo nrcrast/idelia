@@ -705,6 +705,7 @@ var helpKeys = [][2]string{
 	{"Queue", ""},
 	{"", "Up next is what you added; it plays before the rest"},
 	{"enter", "play from here"},
+	{"tab", "lyrics of what plays, and back"},
 	{"S", "shuffle the rest"},
 	{"J  K", "move down, up (or shift+↓ ↑)"},
 	{"x  X", "remove, remove everything"},

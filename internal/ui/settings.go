@@ -14,6 +14,7 @@ import (
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/player"
 	"github.com/nrcrast/idelia/internal/ui/panel"
+	"github.com/nrcrast/idelia/internal/ui/theme"
 )
 
 // preferences are the choices for albums that several libraries have.
@@ -79,6 +80,7 @@ const (
 	rowGain
 	rowBoost
 	rowCovers
+	rowTheme
 	rowLibraries
 )
 
@@ -236,6 +238,8 @@ func (a *App) settingsKey(k string) tea.Cmd {
 				by = len(cover.Ways) - 1
 			}
 			return a.changeCovers(by)
+		case s.row == rowTheme:
+			a.chooseTheme()
 		case s.row == last && k == "enter":
 			a.addLibrary()
 		}
@@ -327,7 +331,8 @@ func (a *App) settingsView(w, h int) string {
 		muted("When everything is shuffled, and in a radio:"), line(rowShortest, "‹ "+a.shortestName()+" ›"),
 		line(rowAhead, fmt.Sprintf("‹ Keep at least %d tracks ahead ›", a.ahead())), line(rowBatch, fmt.Sprintf("‹ Add %d tracks at a time ›", a.batch())), "",
 		muted("Even out loudness (ReplayGain):"), line(rowGain, "‹ "+gainName+" ›"), muted(gainNote), line(rowBoost, "‹ Overall: "+a.boostName()+" ›"), "",
-		muted("Covers:"), line(rowCovers, "‹ "+coverNames[a.covers()]+" ›"), muted(a.coverNote()), "", muted("Libraries")}
+		muted("Covers:"), line(rowCovers, "‹ "+coverNames[a.covers()]+" ›"), muted(a.coverNote()), "",
+		muted("Colours:"), line(rowTheme, a.theme.Name+" …"), "", muted("Libraries")}
 	selected := 1
 	switch s.row {
 	case rowShortest:
@@ -342,6 +347,8 @@ func (a *App) settingsView(w, h int) string {
 		selected = 12
 	case rowCovers:
 		selected = 16 // with its note
+	case rowTheme:
+		selected = 19
 	}
 	for i, sh := range a.shelves {
 		text := col(sh.name(), 20) + "  "
@@ -371,4 +378,30 @@ func (a *App) settingsView(w, h int) string {
 	lines = lines[from:min(from+ih, len(lines))]
 	return panel.Render(a.theme, panel.Opts{Title: "Settings", Counter: fmt.Sprintf("%d of %d", s.row+1, len(a.shelves)+rowLibraries+1), Focused: true, Width: w, Height: h},
 		lipgloss.JoinVertical(lipgloss.Left, lines...))
+}
+
+// chooseTheme shows the themes, each at once when the cursor is on it.
+func (a *App) chooseTheme() {
+	was := a.theme
+	var items []menuItem
+	at := 0
+	for i, name := range theme.Names() {
+		note := ""
+		if name == was.Name {
+			at, note = i, "now"
+		}
+		items = append(items, menuItem{label: name, part: note, run: func() tea.Cmd {
+			c := a.o.Config
+			c.Theme = name
+			ok, cmd := a.save(c)
+			if !ok {
+				a.theme = was
+			}
+			return cmd
+		}})
+	}
+	a.choose("Colours", items, nil)
+	a.menu.list.Select(fmt.Sprint(at))
+	a.menu.moved = func(x menuItem) { a.theme, _ = theme.Get(x.label) }
+	a.menu.leave = func() tea.Cmd { a.theme = was; return nil }
 }

@@ -23,7 +23,8 @@ The user tries each part before the next one starts.
 
 ## 4. Lyrics and polish
 
-- [ ] 4.1 Lyrics. Verify: tests with timed, untimed, missing and broken ones; lines change at the right time after a jump.
-- [ ] 4.2 Themes in the settings, and the mouse. Verify: end-to-end tests of choosing, leaving, and clicks at each size.
-- [ ] 4.3 New pictures and the usage page. Verify: the keys in the help and on the page are the same.
+- [x] 4.1 Lyrics. Verify: tests with timed, untimed, missing and broken ones; lines change at the right time after a jump.
+- [x] 4.2 Themes in the settings, and the mouse. Verify: end-to-end tests of choosing, leaving, and clicks at each size.
+- [x] 4.3 The usage page. Verify: the keys in the help and on the page are the same.
 - [ ] 4.4 The user tries it for a week.
+- [ ] 4.5 Pictures for the README, from a real terminal and with invented music.

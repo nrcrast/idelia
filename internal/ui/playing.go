@@ -154,6 +154,10 @@ func (a *App) playingView(w, h int) string {
 	if !p.on {
 		return a.queueView(w, h)
 	}
+	right := a.queueView
+	if a.words.on {
+		right = a.lyricsView
+	}
 	s := a.player.State()
 	o := panel.Opts{Title: "Playing", Counter: fmt.Sprintf("%d of %d", s.Index+1, s.Count)}
 	switch {
@@ -181,7 +185,7 @@ func (a *App) playingView(w, h int) string {
 		for i := p.h; i < len(lines); i++ {
 			lines[i] = " " + lines[i]
 		}
-		return lipgloss.JoinHorizontal(lipgloss.Top, panel.Render(a.theme, o, strings.Join(lines, "\n")), a.queueView(w-p.left, h))
+		return lipgloss.JoinHorizontal(lipgloss.Top, panel.Render(a.theme, o, strings.Join(lines, "\n")), right(w-p.left, h))
 	}
 	o.Width, o.Height = w, p.top
 	left := make([]string, p.top-2)
@@ -196,7 +200,7 @@ func (a *App) playingView(w, h int) string {
 			lines[i] = " " + left[i] + " " + lines[i]
 		}
 	}
-	return panel.Render(a.theme, o, strings.Join(lines, "\n")) + "\n" + a.queueView(w, h-p.top)
+	return panel.Render(a.theme, o, strings.Join(lines, "\n")) + "\n" + right(w, h-p.top)
 }
 
 // names returns five lines about the current track.

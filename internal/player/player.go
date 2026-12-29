@@ -141,10 +141,11 @@ type Player struct {
 	// they are given up, so late replies are ignored.
 	entries map[int64]*item
 	gen     int
-	prep    int           // changes when another track is prepared
-	begun   bool          // mpv has begun with the current track
-	from    time.Duration // where the current track was told to start
-	early   int64         // an entry that started before mpv said which it is
+	prep    int            // changes when another track is prepared
+	begun   bool           // mpv has begun with the current track
+	from    time.Duration  // where the current track was told to start
+	want    *time.Duration // where to go once the track is loaded
+	early   int64          // an entry that started before mpv said which it is
 	// ending is set once the last track is read to its end; the rest of its
 	// sound still plays until mpv is idle.
 	ending bool
@@ -602,7 +603,7 @@ func (p *Player) show(it *item, at time.Duration) {
 		p.meter, p.told = meter{}, false
 	}
 	p.meter.jump()
-	p.cur, p.over = it, false
+	p.cur, p.over, p.want = it, false, nil
 	p.state.Playing, p.state.Loading = true, true
 	p.state.Position, p.state.Length = at, it.Length
 	p.state.Edit++
@@ -872,11 +873,39 @@ func (p *Player) Previous() {
 func (p *Player) Seek(by time.Duration) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if !p.state.Playing || p.state.Loading {
+	if !p.state.Playing {
+		return
+	}
+	if p.state.Loading {
+		p.wantAt(p.state.Position + by)
 		return
 	}
 	p.meter.jump()
 	p.mpv.send(nil, "seek", by.Seconds(), "relative")
+	p.notify()
+}
+
+// wantAt keeps a place to go to once the track is loaded, as mpv can't until
+// then.
+func (p *Player) wantAt(at time.Duration) {
+	at = max(at, 0)
+	p.want, p.state.Position = &at, at
+	p.notify()
+}
+
+// SeekTo goes to a place in the track.
+func (p *Player) SeekTo(at time.Duration) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.state.Playing {
+		return
+	}
+	if p.state.Loading {
+		p.wantAt(at)
+		return
+	}
+	p.meter.jump()
+	p.mpv.send(nil, "seek", max(at, 0).Seconds(), "absolute")
 	p.notify()
 }
 
@@ -963,6 +992,11 @@ func (p *Player) handle(m *process, msg message) bool {
 			p.from = 0
 			p.mpv.send(nil, "set_property", "start", "none")
 		}
+		if p.want != nil {
+			p.meter.jump()
+			p.mpv.send(nil, "seek", p.want.Seconds(), "absolute")
+			p.want = nil
+		}
 		return true
 	case "seek":
 		p.meter.jump()
@@ -1000,6 +1034,9 @@ func (p *Player) property(msg message) bool {
 	case "time-pos":
 		if msg.Data.Number == nil {
 			return false
+		}
+		if p.want != nil {
+			return false // it goes elsewhere in a moment
 		}
 		was := p.state.Position
 		p.state.Position = max(seconds(*msg.Data.Number), 0)
