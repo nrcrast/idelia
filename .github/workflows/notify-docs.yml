@@ -1,0 +1,29 @@
+# Asks homelab to rebuild the docs site on the NAS after each push to main.
+# Every commit changes this repo's History page there, so it runs on every
+# push. How the site is built: "How this site is built" on the site, or
+# homelab's site/content/nas/docs-server.md.
+name: notify-docs
+
+on:
+  push:
+    branches: [main]
+
+# The job uses only HOMELAB_DISPATCH: a fine-grained token that can start
+# workflows in nrcrast/homelab and nothing else.
+permissions: {}
+
+# homelab builds the latest commits anyway, so a newer push replaces an
+# older notify.
+concurrency:
+  group: notify-docs
+  cancel-in-progress: true
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask homelab to rebuild the docs site
+        env:
+          GH_TOKEN: ${{ secrets.HOMELAB_DISPATCH }}
+        run: gh workflow run site.yml -R nrcrast/homelab -f source="idelia@${GITHUB_SHA::7}"
