@@ -6,7 +6,7 @@ import (
 	"math"
 	"slices"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/mattn/go-runewidth"
 
 	"github.com/nrcrast/idelia/internal/music"

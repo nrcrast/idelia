@@ -5,16 +5,16 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"image/color"
 	"io"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/bubbles/cursor"
-	"github.com/charmbracelet/bubbles/key"
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nrcrast/idelia/internal/config"
@@ -120,6 +120,8 @@ type Options struct {
 	// Reach says what to expect when a server's address is used, and whether
 	// it can't work. It may be nil.
 	Reach func(address string) (note string, blocked bool)
+	// Look is what the colours depend on.
+	Look theme.Terminal
 	// Static stops cursors blinking, for tests.
 	Static bool
 }
@@ -280,15 +282,11 @@ type App struct {
 
 // New returns the program's model.
 func New(o Options) (*App, error) {
-	th, _ := theme.Get(o.Config.Theme)
+	th, _ := theme.Get(o.Config.Theme, o.Look)
 	a := &App{mixAt: -1, pl: newPlaylists(), o: o, theme: th, player: o.Player, forced: map[string]int{}}
 	a.forgetTracks()
 	for _, in := range []*textinput.Model{&a.filter, &a.query} {
-		*in = textinput.New()
-		in.Prompt, in.CharLimit = "", 100
-		if o.Static {
-			in.Cursor.SetMode(cursor.CursorStatic)
-		}
+		*in = newField(100, 0, o.Static)
 	}
 	a.albumList, a.trackList = treelist.New(a.albumRow), treelist.New(a.trackRow)
 	a.artistList, a.foundList, a.queueList = treelist.New(a.artistRow), treelist.New(a.foundRow), treelist.New(a.queueRow)
@@ -391,7 +389,7 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.w, a.h = msg.Width, msg.Height
 		a.showHome() // as many rows as fit
 		return a, nil
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		if msg.String() == "ctrl+c" {
 			return a, a.quit()
 		}
@@ -529,6 +527,17 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case noticeTimeupMsg:
 		if msg.id == a.noticeID {
 			a.notice = ""
+		}
+	case tea.PasteMsg:
+		switch {
+		case a.setup != nil:
+			return a, a.setup.input(msg)
+		case a.prompt != nil:
+			var cmd tea.Cmd
+			a.prompt.in, cmd = a.prompt.in.Update(msg)
+			return a, cmd
+		case a.typing && !a.covered():
+			return a, a.edited(msg)
 		}
 	case tea.MouseMsg:
 		if a.setup == nil && a.menu == nil && a.picker == nil && a.prompt == nil {
@@ -1049,10 +1058,10 @@ func (a *App) leaveInput() {
 	a.input().Blur()
 }
 
-func (a *App) typed(msg tea.KeyMsg) tea.Cmd {
+func (a *App) typed(msg tea.KeyPressMsg) tea.Cmd {
 	in := a.input()
-	switch msg.Type {
-	case tea.KeyEsc:
+	switch msg.String() {
+	case "esc":
 		if a.tab == tabSearch && a.foundList.Len() == 0 {
 			return a.changeTab(a.tabWas)
 		}
@@ -1062,13 +1071,19 @@ func (a *App) typed(msg tea.KeyMsg) tea.Cmd {
 		}
 		a.leaveInput()
 		return a.moved()
-	case tea.KeyEnter, tea.KeyDown, tea.KeyTab:
+	case "enter", "down", "tab":
 		a.leaveInput()
 		if a.tab == tabSearch && strings.TrimSpace(in.Value()) != a.search.text {
 			return a.find()
 		}
 		return nil
 	}
+	return a.edited(msg)
+}
+
+// edited gives the field that is typed into a key or pasted text.
+func (a *App) edited(msg tea.Msg) tea.Cmd {
+	in := a.input()
 	was := in.Value()
 	var cmd tea.Cmd
 	*in, cmd = in.Update(msg)
@@ -1082,7 +1097,7 @@ func (a *App) typed(msg tea.KeyMsg) tea.Cmd {
 	return tea.Batch(cmd, a.moved())
 }
 
-func (a *App) key(msg tea.KeyMsg) tea.Cmd {
+func (a *App) key(msg tea.KeyPressMsg) tea.Cmd {
 	k := msg.String()
 	switch {
 	case a.prompt != nil:
@@ -1246,11 +1261,7 @@ func (a *App) togglePause() tea.Cmd {
 // actions returns the keys shown at the bottom, the most useful ones first.
 func (a *App) actions() []actionbar.Action {
 	act := func(k, label string, run func() tea.Cmd) actionbar.Action {
-		shown := k
-		if k == " " {
-			shown = "space"
-		}
-		return actionbar.Action{Key: key.NewBinding(key.WithKeys(k), key.WithHelp(shown, label)), Label: label, Run: run}
+		return actionbar.Action{Key: key.NewBinding(key.WithKeys(k), key.WithHelp(k, label)), Label: label, Run: run}
 	}
 	do := func(f func()) func() tea.Cmd { return func() tea.Cmd { f(); return nil } }
 	var acts []actionbar.Action
@@ -1259,7 +1270,7 @@ func (a *App) actions() []actionbar.Action {
 		if s.Paused || !s.Playing {
 			label = "play"
 		}
-		acts = append(acts, act(" ", label, a.togglePause))
+		acts = append(acts, act("space", label, a.togglePause))
 		if s.Playing {
 			acts = append(acts, act("n", "next", do(a.player.Next)), act("p", "previous", do(a.player.Previous)))
 		}
@@ -1351,8 +1362,16 @@ func (a *App) layout() (h, albums, tracks int) {
 	return h, w, 0
 }
 
-func (a *App) mouse(msg tea.MouseMsg) tea.Cmd {
-	if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft {
+func (a *App) mouse(m tea.MouseMsg) tea.Cmd {
+	msg := m.Mouse()
+	var clicked, up, down bool
+	switch m.(type) {
+	case tea.MouseClickMsg:
+		clicked = msg.Button == tea.MouseLeft
+	case tea.MouseWheelMsg:
+		up, down = msg.Button == tea.MouseWheelUp, msg.Button == tea.MouseWheelDown
+	}
+	if clicked {
 		if done, cmd := a.click(msg.X, msg.Y); done {
 			return cmd
 		}
@@ -1361,10 +1380,10 @@ func (a *App) mouse(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	if a.lyricsShown() {
-		switch msg.Button {
-		case tea.MouseButtonWheelUp:
+		switch {
+		case up:
 			a.scrollLyrics(-3)
-		case tea.MouseButtonWheelDown:
+		case down:
 			a.scrollLyrics(3)
 		}
 		return nil
@@ -1388,11 +1407,11 @@ func (a *App) mouse(msg tea.MouseMsg) tea.Cmd {
 	}
 	switch {
 	case msg.Y < 1 || msg.Y > h:
-	case msg.Button == tea.MouseButtonWheelUp:
+	case up:
 		list.Scroll(-3)
-	case msg.Button == tea.MouseButtonWheelDown:
+	case down:
 		list.Scroll(3)
-	case msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft && y >= 0:
+	case clicked && y >= 0:
 		if a.typing {
 			a.leaveInput()
 		}
@@ -1406,7 +1425,14 @@ func (a *App) mouse(msg tea.MouseMsg) tea.Cmd {
 }
 
 // View draws the screen.
-func (a *App) View() string {
+func (a *App) View() tea.View {
+	v := tea.NewView(a.Screen())
+	v.AltScreen, v.MouseMode = true, tea.MouseModeCellMotion
+	return v
+}
+
+// Screen returns what is shown, as text with its colours.
+func (a *App) Screen() string {
 	if a.w == 0 || a.h == 0 {
 		return ""
 	}
@@ -1517,7 +1543,7 @@ func thumb(l *treelist.Model, below int) [2]int {
 	return [2]int{from + below, to + below}
 }
 
-func (a *App) fg(c lipgloss.TerminalColor) lipgloss.Style { return lipgloss.NewStyle().Foreground(c) }
+func (a *App) fg(c color.Color) lipgloss.Style { return lipgloss.NewStyle().Foreground(c) }
 
 // header names the screens and the libraries; ● marks the library shown, ✕
 // one that can't be reached. In little space, only what is shown is named.
@@ -1631,7 +1657,7 @@ func (a *App) listView(w, h int, title, counter, noMatch string) string {
 	focused := a.pane == paneAlbums && !a.covered()
 	filter := ""
 	if a.typing || a.filter.Value() != "" {
-		a.filter.Width = max(iw-4, 1)
+		a.filter.SetWidth(max(iw-4, 1))
 		filter = a.fg(a.theme.Accent).Render(" / ") + a.filter.View() + "\n"
 		ih--
 	}
@@ -1689,7 +1715,7 @@ func (a *App) tracksView(w, h int) string {
 	return panel.Render(a.theme, panel.Opts{Title: title, Counter: counter, Focused: focused, Thumb: thumb(&a.trackList, 0), Width: w, Height: h}, body)
 }
 
-func (a *App) middle(w, h int, c lipgloss.TerminalColor, text string) string {
+func (a *App) middle(w, h int, c color.Color, text string) string {
 	text = a.fg(c).Width(max(min(w-4, 60), 1)).Align(lipgloss.Center).Render(text)
 	return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Center, text)
 }

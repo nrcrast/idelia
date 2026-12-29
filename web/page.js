@@ -19,6 +19,7 @@ const term = new Terminal({
   fontFamily: '"Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace',
   fontSize: 15,
   scrollback: 0,
+  convertEol: true, // as Bubble Tea expects where there is no real terminal
   theme: { background: "#101014", foreground: "#c8c8d0" },
 });
 const fit = new FitAddon();

@@ -38,7 +38,7 @@ No real browser was used yet.
                                    the user's server
 ```
 
-- **Bubble Tea v1 with patches, not v2.** v2 supports browsers since 30 November 2026, but moving to it touches about 30 source files. That is only worth it if the trial goes well. The patched copies are on the trial's branch.
+- **Bubble Tea v1 with patches, not v2.** v2 supports browsers since 30 November 2026, but moving to it touches about 30 source files. That is only worth it if the trial goes well. The patched copies are on the trial's branch. (Since the move to v2 in `bubbletea-v2`, the trial uses v2 without a patch; only the clipboard library is still a patched copy.)
 - **xterm.js, not booba.** booba connects Bubble Tea to a browser already, but is small and young. The code between xterm.js and idelia is short: a pipe for keys and mouse, a writer for the screen, and a message for the size. xterm.js is served with the page.
 - **A stand-in for mpv.** In browser builds, the player's connection to mpv leads to code that understands the same few commands and answers with the same events. The queue and its rules stay as they are. The planned `Engine` interface is cleaner, but belongs to the real version; the trial shows what it needs.
 - **Two ways to change tracks,** chosen with a parameter in the page's address:

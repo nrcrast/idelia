@@ -2,6 +2,7 @@ package treelist
 
 import (
 	"fmt"
+	"github.com/charmbracelet/colorprofile"
 	"reflect"
 	"strings"
 	"testing"
@@ -219,7 +220,7 @@ func TestClick(t *testing.T) {
 }
 
 func TestViewShowsMarkersAndHeight(t *testing.T) {
-	th, _ := theme.Get("default")
+	th, _ := theme.Get("default", theme.Terminal{Dark: true})
 	m := New(func(r Row, w int) string { return "row " + r.ID })
 	m.SetHeight(5)
 	m.SetGroups(groups(2, 1))
@@ -368,7 +369,7 @@ func TestKeepHiddenMarks(t *testing.T) {
 }
 
 func TestFlatHasNoPrefix(t *testing.T) {
-	th, _ := theme.Get("default")
+	th, _ := theme.Get("default", theme.Terminal{Dark: true})
 	m := New(func(r Row, w int) string { return r.ID })
 	m.Flat = true
 	m.SetGroups([]Group{{ID: "one"}, {ID: "two"}})
@@ -540,7 +541,7 @@ func TestAiryHeadings(t *testing.T) {
 	m := New(func(r Row, _ int) string { return r.ID })
 	m.Flat, m.Airy = true, true
 	m.SetGroups([]Group{{ID: "a", Heading: "One"}, {ID: "b"}, {ID: "c", Heading: "Two"}, {ID: "d"}, {ID: "e", Heading: "Three"}, {ID: "f"}})
-	th, _ := theme.Get("")
+	th, _ := theme.Get("", theme.Terminal{Dark: true})
 	view := func() string {
 		ls := strings.Split(ansi.Strip(m.View(th, 8, true)), "\n")
 		for i := range ls {
@@ -578,5 +579,22 @@ func TestAiryHeadings(t *testing.T) {
 	m.SetHeight(4)
 	if m.Bottom(); !strings.HasSuffix(strings.TrimRight(view(), "|"), "Three|e|f") {
 		t.Error(view())
+	}
+}
+
+// With 16 colours the quiet cursor row is reversed, as no colour is between.
+func TestQuietCursorWithFewColours(t *testing.T) {
+	for _, few := range []bool{false, true} {
+		on := theme.Terminal{Dark: true, Colours: colorprofile.TrueColor}
+		if few {
+			on.Colours = colorprofile.ANSI
+		}
+		th, _ := theme.Get("default", on)
+		m := New(func(r Row, w int) string { return "row" })
+		m.SetHeight(2)
+		m.SetGroups(groups(2, 0))
+		if got := strings.Contains(m.View(th, 20, false), "\x1b[7m"); got != few {
+			t.Errorf("few colours %v: reversed %v", few, got)
+		}
 	}
 }

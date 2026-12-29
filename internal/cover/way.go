@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/muesli/termenv"
+	"github.com/charmbracelet/colorprofile"
 )
 
 // Way is how covers are drawn. Its values are those in the config file.
@@ -34,15 +34,15 @@ func Parse(s string) (w Way, ok bool) {
 
 // Best returns the best way that a terminal is known to support, by what it
 // says about itself in the environment.
-func Best(getenv func(string) string, colours termenv.Profile) Way {
+func Best(getenv func(string) string, colours colorprofile.Profile) Way {
 	term, program := getenv("TERM"), strings.ToLower(getenv("TERM_PROGRAM"))
 	inside := getenv("TMUX") != "" || getenv("STY") != "" || strings.HasPrefix(term, "tmux") || strings.HasPrefix(term, "screen")
 	switch {
-	case colours == termenv.Ascii || colours == termenv.ANSI: // too few for either
+	case colours <= colorprofile.ANSI: // too few for either
 		return Off
 	case inside: // these keep pictures from the terminal
 		return Coarse
-	case colours == termenv.TrueColor && (term == "xterm-kitty" || term == "xterm-ghostty" || program == "ghostty"):
+	case colours == colorprofile.TrueColor && (term == "xterm-kitty" || term == "xterm-ghostty" || program == "ghostty"):
 		return Pictures
 	}
 	return Coarse

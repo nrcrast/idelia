@@ -3,12 +3,13 @@ package ui
 import (
 	"context"
 	"fmt"
+	"image/color"
 	"slices"
 	"strings"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nrcrast/idelia/internal/music"
@@ -532,7 +533,7 @@ func place(in []string) string { return strings.Join(in, " + ") }
 // withPlace fits text into w cells, with the names of the libraries at the
 // end if they tell something: there are several, and it isn't where nearly
 // everything is.
-func (a *App) withPlace(r treelist.Row, c lipgloss.TerminalColor, text string, in []string, w int) string {
+func (a *App) withPlace(r treelist.Row, c color.Color, text string, in []string, w int) string {
 	where, common := place(in), a.usual
 	if a.tab == tabQueue {
 		common = a.usualInQueue
@@ -592,7 +593,7 @@ func (a *App) artistPeek(w, h int) string {
 func (a *App) foundView(w, h int) string {
 	iw, ih := panel.Inner(w, h)
 	s := a.search
-	a.query.Width = max(iw-12, 1)
+	a.query.SetWidth(max(iw-12, 1))
 	top := a.fg(a.theme.Accent).Render(" Search: ") + a.query.View() + "\n"
 	ih--
 	counter := ""

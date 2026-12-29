@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/mattn/go-runewidth"
 
 	"github.com/nrcrast/idelia/internal/music"
@@ -307,7 +307,7 @@ func (a *App) albumWith(t music.Track) (music.Album, bool) {
 	return a.albums[i], true
 }
 
-func (a *App) menuKey(msg tea.KeyMsg) tea.Cmd {
+func (a *App) menuKey(msg tea.KeyPressMsg) tea.Cmd {
 	if m := a.menu; m.moved != nil {
 		defer func() {
 			if r, ok := m.list.Current(); ok && a.menu == m {
@@ -318,7 +318,7 @@ func (a *App) menuKey(msg tea.KeyMsg) tea.Cmd {
 	m := a.menu
 	if r, ok := m.list.Current(); ok && r.Data.(menuItem).change != nil {
 		switch msg.String() {
-		case "enter", "right", "l", " ":
+		case "enter", "right", "l", "space":
 			return r.Data.(menuItem).change(1)
 		case "left", "h":
 			return r.Data.(menuItem).change(-1)
@@ -349,7 +349,7 @@ func (a *App) menuKey(msg tea.KeyMsg) tea.Cmd {
 		if r, ok := m.list.Current(); ok {
 			return a.runMenu(r.Data.(menuItem))
 		}
-	case " ", "n", "p", "[", "]", "-", "+", "=": // playing goes on as everywhere
+	case "space", "n", "p", "[", "]", "-", "+", "=": // playing goes on as everywhere
 		a.menu = nil
 		cmd := a.key(msg)
 		a.menu = m
@@ -380,13 +380,7 @@ func (a *App) runMenu(x menuItem) tea.Cmd {
 		a.menu = m
 		return nil
 	}
-	switch x.key {
-	case "enter":
-		return a.key(tea.KeyMsg{Type: tea.KeyEnter})
-	case "right":
-		return a.key(tea.KeyMsg{Type: tea.KeyRight})
-	}
-	return a.key(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(x.key)})
+	return a.key(pressed(x.key))
 }
 
 func (a *App) menuView(w, h int) string {

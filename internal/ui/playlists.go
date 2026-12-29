@@ -8,9 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/bubbles/cursor"
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/ui/panel"
@@ -788,22 +787,18 @@ type prompt struct {
 }
 
 func (a *App) askName(title, text string, done func(string) tea.Cmd) tea.Cmd {
-	in := textinput.New()
-	in.Prompt, in.CharLimit, in.Width = "", 200, 44
-	if a.o.Static {
-		in.Cursor.SetMode(cursor.CursorStatic)
-	}
+	in := newField(200, 44, a.o.Static)
 	in.SetValue(text)
 	a.prompt = &prompt{title: title, in: in, done: done, label: "Name: "}
 	return a.prompt.in.Focus()
 }
 
-func (a *App) promptKey(msg tea.KeyMsg) tea.Cmd {
-	switch msg.Type {
-	case tea.KeyEsc:
+func (a *App) promptKey(msg tea.KeyPressMsg) tea.Cmd {
+	switch msg.String() {
+	case "esc":
 		a.prompt = nil
 		return nil
-	case tea.KeyEnter:
+	case "enter":
 		text := strings.TrimSpace(a.prompt.in.Value())
 		if text == "" && !a.prompt.empty {
 			return nil
@@ -826,7 +821,7 @@ func (a *App) promptKey(msg tea.KeyMsg) tea.Cmd {
 
 func (a *App) promptView(w, h int) string {
 	iw, _ := panel.Inner(w, h)
-	a.prompt.in.Width = max(min(iw-6, 60), 1)
+	a.prompt.in.SetWidth(max(min(iw-6, 60), 1))
 	body := "\n " + a.fg(a.theme.Accent).Render(a.prompt.label) + a.prompt.in.View()
 	if a.prompt.note != nil {
 		note, _ := a.prompt.note(a.prompt.in.Value())
@@ -907,7 +902,7 @@ func (a *App) playlistsView(w, h int) string {
 	}
 	filter := ""
 	if a.typing || a.filter.Value() != "" {
-		a.filter.Width = max(iw-4, 1)
+		a.filter.SetWidth(max(iw-4, 1))
 		filter = a.fg(a.theme.Accent).Render(" / ") + a.filter.View() + "\n"
 		ih--
 	}

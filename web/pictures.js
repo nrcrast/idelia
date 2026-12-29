@@ -1,5 +1,5 @@
-// Lays pictures over the terminal, where idelia has left room for them: spaces
-// in a colour that is the picture's number. Where other text is in front, such
+// Lays pictures over the terminal, where idelia has left room for them:
+// non-breaking spaces in a colour that is the picture's number. Where other text is in front, such
 // as a menu, the picture has a hole.
 export class Pictures {
   #term;

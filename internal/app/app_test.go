@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nrcrast/idelia/internal/app"
@@ -27,6 +27,7 @@ type screen struct {
 
 	mu    sync.Mutex
 	frame string
+	raw   string // the same with colours
 	bad   string // the first frame that didn't fit
 }
 
@@ -38,13 +39,14 @@ type model struct {
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	in, cmd := m.Model.Update(msg)
 	m.Model = in
-	f := ansi.Strip(in.View())
+	raw := in.View().Content
+	f := ansi.Strip(raw)
 	m.s.mu.Lock()
 	defer m.s.mu.Unlock()
 	if z, ok := msg.(tea.WindowSizeMsg); ok {
 		m.s.w, m.s.h = z.Width, z.Height
 	}
-	m.s.frame = f
+	m.s.frame, m.s.raw = f, raw
 	if f != "" && m.s.bad == "" && (lipgloss.Height(f) > m.s.h || lipgloss.Width(f) > m.s.w) {
 		m.s.bad = f
 	}
@@ -75,10 +77,9 @@ func startHome(t *testing.T, w, h int, o app.Options) *screen {
 		t.Fatal(err)
 	}
 	s := &screen{t: t, w: w, h: h}
-	s.prog = tea.NewProgram(model{a, s}, tea.WithInput(nil), tea.WithoutRenderer(), tea.WithoutSignalHandler())
+	s.prog = tea.NewProgram(model{a, s}, tea.WithInput(nil), tea.WithoutRenderer(), tea.WithoutSignalHandler(), tea.WithWindowSize(w, h))
 	done := make(chan struct{})
 	go func() { _, _ = s.prog.Run(); close(done) }()
-	s.prog.Send(tea.WindowSizeMsg{Width: w, Height: h})
 	s.quit = sync.OnceFunc(func() {
 		s.prog.Quit()
 		<-done
@@ -94,6 +95,9 @@ func startHome(t *testing.T, w, h int, o app.Options) *screen {
 }
 
 func (s *screen) now() string { s.mu.Lock(); defer s.mu.Unlock(); return s.frame }
+
+// drawn returns the screen with its colours.
+func (s *screen) drawn() string { s.mu.Lock(); defer s.mu.Unlock(); return s.raw }
 
 func (s *screen) until(what string, ok func(string) bool) {
 	s.t.Helper()
@@ -116,19 +120,19 @@ func (s *screen) loses(text string) {
 	s.until(fmt.Sprintf("%q stays", text), func(f string) bool { return !strings.Contains(f, text) })
 }
 
-var keys = map[string]tea.KeyType{"enter": tea.KeyEnter, "esc": tea.KeyEsc, "down": tea.KeyDown, "tab": tea.KeyTab, "right": tea.KeyRight, "up": tea.KeyUp, "backspace": tea.KeyBackspace, "space": tea.KeySpace}
+var keys = map[string]rune{"enter": tea.KeyEnter, "esc": tea.KeyEsc, "down": tea.KeyDown, "tab": tea.KeyTab, "right": tea.KeyRight, "up": tea.KeyUp, "backspace": tea.KeyBackspace, "space": tea.KeySpace}
 
 func (s *screen) press(names ...string) {
 	for _, n := range names {
 		if k, ok := keys[n]; ok {
-			m := tea.KeyMsg{Type: k}
+			m := tea.KeyPressMsg{Code: k}
 			if n == "space" {
-				m.Runes = []rune{' '}
+				m.Text = " "
 			}
 			s.prog.Send(m)
 			continue
 		}
-		s.prog.Send(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(n)})
+		s.prog.Send(tea.KeyPressMsg{Code: []rune(n)[0], Text: n})
 	}
 }
 

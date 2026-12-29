@@ -19,7 +19,8 @@ type picture struct {
 
 // pictures lays covers over the page's terminal. The text below has only
 // spaces, in a colour that is the picture's number, so the page finds where it
-// belongs and what is in front of it.
+// belongs and what is in front of it. They are non-breaking ones, as Bubble Tea
+// drops the colour of others.
 type pictures struct{ term js.Value }
 
 // Send returns once the browser can draw the picture.
@@ -43,6 +44,6 @@ func (p pictures) Forget(id uint32) string {
 }
 
 func (p pictures) Text(id uint32, w, h int) string {
-	line := fmt.Sprintf("\x1b[38;2;%d;%d;%dm%s\x1b[39m", id>>16&255, id>>8&255, id&255, strings.Repeat(" ", max(w, 0)))
+	line := fmt.Sprintf("\x1b[38;2;%d;%d;%dm%s\x1b[39m", id>>16&255, id>>8&255, id&255, strings.Repeat("\u00a0", max(w, 0)))
 	return strings.TrimSuffix(strings.Repeat(line+"\n", max(h, 0)), "\n")
 }

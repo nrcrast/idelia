@@ -7,12 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 )
@@ -61,7 +62,7 @@ func Blocks(img image.Image, w, h int) string {
 	}
 	p := scale(img, w, 2*h)
 	left, top := (w-p.Rect.Dx())/2, (2*h-p.Rect.Dy())/2
-	at := func(x, y int) lipgloss.TerminalColor {
+	at := func(x, y int) color.Color {
 		if !(image.Pt(x-left, y-top).In(p.Rect)) {
 			return lipgloss.NoColor{}
 		}

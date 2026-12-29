@@ -10,8 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
-
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/cover"
 	"github.com/nrcrast/idelia/internal/hub"
@@ -23,6 +21,7 @@ import (
 	"github.com/nrcrast/idelia/internal/subsonic"
 	"github.com/nrcrast/idelia/internal/suggest"
 	"github.com/nrcrast/idelia/internal/ui"
+	"github.com/nrcrast/idelia/internal/ui/theme"
 )
 
 // Options configures New.
@@ -43,6 +42,9 @@ type Options struct {
 	// Covers is the way to draw them here, whatever the settings say; from
 	// $IDELIA_COVERS.
 	Covers string
+	// Look is what the colours depend on: the terminal's background, and how
+	// many colours it has.
+	Look theme.Terminal
 	// Terminal gets the pictures; default the standard output.
 	Terminal io.Writer
 }
@@ -226,8 +228,9 @@ func New(o Options) (*ui.App, func(), error) {
 		Cover:         covers{filepath.Join(o.CacheDir, "covers"), from}.get,
 		Lyrics:        from.lyrics,
 		CoversHere:    here,
-		CoversBest:    cover.Best(os.Getenv, lipgloss.ColorProfile()),
+		CoversBest:    cover.Best(os.Getenv, o.Look.Colours),
 		Terminal:      o.Terminal,
+		Look:          o.Look,
 		Hub:           shared,
 		Discover:      discover,
 		Reactions:     reactions,

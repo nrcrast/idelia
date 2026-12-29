@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/muesli/termenv"
 )
 
 func halves(w, h int) *image.RGBA {
@@ -51,9 +51,6 @@ func TestDecode(t *testing.T) {
 }
 
 func TestBlocks(t *testing.T) {
-	was := lipgloss.ColorProfile()
-	lipgloss.SetColorProfile(termenv.TrueColor)
-	defer lipgloss.SetColorProfile(was)
 	for _, c := range []struct{ w, h, pw, ph int }{{20, 10, 100, 100}, {20, 10, 200, 100}, {20, 10, 30, 300}, {1, 1, 500, 500}, {7, 3, 1, 1}, {12, 6, 999, 1}} {
 		s := Blocks(halves(c.pw, c.ph), c.w, c.h)
 		ls := strings.Split(s, "\n")
@@ -78,17 +75,17 @@ func TestBlocks(t *testing.T) {
 func TestBest(t *testing.T) {
 	for _, c := range []struct {
 		env     string
-		colours termenv.Profile
+		colours colorprofile.Profile
 		want    Way
 	}{
-		{"TERM=xterm-ghostty TERM_PROGRAM=ghostty", termenv.TrueColor, Pictures},
-		{"TERM=xterm-kitty", termenv.TrueColor, Pictures},
-		{"TERM=tmux-256color TMUX=x TERM_PROGRAM=tmux", termenv.TrueColor, Coarse},
-		{"TERM=xterm-ghostty TMUX=x", termenv.TrueColor, Coarse},
-		{"TERM=xterm-256color TERM_PROGRAM=Apple_Terminal", termenv.ANSI256, Coarse},
-		{"TERM=xterm-256color TERM_PROGRAM=vscode", termenv.TrueColor, Coarse},
-		{"TERM=xterm", termenv.ANSI, Off},
-		{"TERM=dumb", termenv.Ascii, Off},
+		{"TERM=xterm-ghostty TERM_PROGRAM=ghostty", colorprofile.TrueColor, Pictures},
+		{"TERM=xterm-kitty", colorprofile.TrueColor, Pictures},
+		{"TERM=tmux-256color TMUX=x TERM_PROGRAM=tmux", colorprofile.TrueColor, Coarse},
+		{"TERM=xterm-ghostty TMUX=x", colorprofile.TrueColor, Coarse},
+		{"TERM=xterm-256color TERM_PROGRAM=Apple_Terminal", colorprofile.ANSI256, Coarse},
+		{"TERM=xterm-256color TERM_PROGRAM=vscode", colorprofile.TrueColor, Coarse},
+		{"TERM=xterm", colorprofile.ANSI, Off},
+		{"TERM=dumb", colorprofile.Ascii, Off},
 	} {
 		get := func(k string) string {
 			for _, f := range strings.Fields(c.env) {
@@ -155,7 +152,7 @@ func TestPictures(t *testing.T) {
 
 func TestTrial(t *testing.T) {
 	var b strings.Builder
-	if err := Trial(&b, func(k string) string { return map[string]string{"TERM": "xterm-kitty"}[k] }, termenv.TrueColor); err != nil {
+	if err := Trial(&b, func(k string) string { return map[string]string{"TERM": "xterm-kitty"}[k] }, colorprofile.TrueColor); err != nil {
 		t.Fatal(err)
 	}
 	if s := b.String(); !strings.Contains(s, "choose here: real pictures") || strings.Count(s, "▀") != 28*14 || strings.Count(s, string(placeholder)) != 28*14 {

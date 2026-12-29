@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 
 	"github.com/nrcrast/idelia/internal/app"
 	"github.com/nrcrast/idelia/internal/config"

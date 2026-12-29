@@ -10,13 +10,15 @@ import (
 	"os"
 	"os/signal"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 
 	"github.com/nrcrast/idelia/internal/app"
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/cover"
 	"github.com/nrcrast/idelia/internal/listenbrainz"
+	"github.com/nrcrast/idelia/internal/ui/theme"
 )
 
 // version is set when building with -ldflags "-X main.version=...".
@@ -43,8 +45,9 @@ func run(path string, args []string) error {
 			return err
 		}
 	}
+	colours := colorprofile.Detect(os.Stdout, os.Environ())
 	if len(args) > 0 && args[0] == "covers" {
-		return cover.Trial(os.Stdout, os.Getenv, lipgloss.ColorProfile())
+		return cover.Trial(os.Stdout, os.Getenv, colours)
 	}
 	if len(args) > 0 {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -58,11 +61,12 @@ func run(path string, args []string) error {
 		}
 		return app.Suggest(ctx, app.SuggestOptions{ConfigPath: path, Version: version, Out: os.Stdout, Notes: os.Stderr}, args[1:])
 	}
-	a, end, err := app.New(app.Options{ConfigPath: path, ListenBrainz: listenbrainz.New(version), Covers: os.Getenv("IDELIA_COVERS")})
+	a, end, err := app.New(app.Options{ConfigPath: path, ListenBrainz: listenbrainz.New(version), Covers: os.Getenv("IDELIA_COVERS"),
+		Look: theme.Terminal{Dark: lipgloss.HasDarkBackground(os.Stdin, os.Stdout), Colours: colours}})
 	if err != nil {
 		return err
 	}
 	defer end()
-	_, err = tea.NewProgram(a, tea.WithAltScreen(), tea.WithMouseCellMotion()).Run()
+	_, err = tea.NewProgram(a).Run()
 	return err
 }

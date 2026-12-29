@@ -3,9 +3,11 @@
 package theme
 
 import (
+	"image/color"
 	"sort"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/lucasb-eyer/go-colorful"
 )
 
@@ -16,61 +18,62 @@ const DefaultName = "default"
 type Theme struct {
 	Name string
 
-	Fg     lipgloss.TerminalColor // normal text
-	Soft   lipgloss.TerminalColor // between Fg and Muted; made from them if nil
-	Muted  lipgloss.TerminalColor // secondary text, hints
-	Accent lipgloss.TerminalColor // app name, highlights
+	Fg     color.Color // normal text
+	Soft   color.Color // between Fg and Muted; made from them if nil
+	Muted  color.Color // secondary text, hints
+	Accent color.Color // app name, highlights
 
-	Border      lipgloss.TerminalColor // unfocused borders
-	FocusBorder lipgloss.TerminalColor // border of the active focus area
+	Border      color.Color // unfocused borders
+	FocusBorder color.Color // border of the active focus area
 
-	SelectedFg lipgloss.TerminalColor // cursor row / selected button text
-	SelectedBg lipgloss.TerminalColor // cursor row / selected button background
-	QuietBg    lipgloss.TerminalColor // cursor row of a list without the focus; Border if nil
-	Marked     lipgloss.TerminalColor // marked rows
+	SelectedFg color.Color // cursor row / selected button text
+	SelectedBg color.Color // cursor row / selected button background
+	QuietBg    color.Color // cursor row of a list without the focus; Border if nil
+	Marked     color.Color // marked rows
 
-	Success lipgloss.TerminalColor
-	Warning lipgloss.TerminalColor
-	Error   lipgloss.TerminalColor
+	Success color.Color
+	Warning color.Color
+	Error   color.Color
 
-	TabActiveFg   lipgloss.TerminalColor
-	TabActiveBg   lipgloss.TerminalColor
-	TabInactiveFg lipgloss.TerminalColor
+	TabActiveFg   color.Color
+	TabActiveBg   color.Color
+	TabInactiveFg color.Color
 
 	// GradientStart and GradientEnd are blended for the wordmark and
-	// progress bars. They must be hex colours (lipgloss.Color or
-	// AdaptiveColor of "#rrggbb").
-	GradientStart lipgloss.TerminalColor
-	GradientEnd   lipgloss.TerminalColor
+	// progress bars. They must be hex colours.
+	GradientStart color.Color
+	GradientEnd   color.Color
+
+	Few bool // the terminal has 16 colours, too few for a quiet cursor row
 }
 
-// hex returns c's hex value for the terminal's background (the dark one
-// of an AdaptiveColor when the background is dark).
-func hex(c lipgloss.TerminalColor) string {
-	switch c := c.(type) {
-	case lipgloss.Color:
-		return string(c)
-	case lipgloss.AdaptiveColor:
-		if lipgloss.HasDarkBackground() {
-			return c.Dark
-		}
-		return c.Light
+// Terminal is what the colours depend on.
+type Terminal struct {
+	Dark    bool // the background
+	Colours colorprofile.Profile
+}
+
+// hex returns c as "#rrggbb", or nothing for none.
+func hex(c color.Color) string {
+	if c == nil {
+		return ""
 	}
-	return ""
+	x, _ := colorful.MakeColor(c)
+	return x.Hex()
 }
 
 // Gradient returns n colours blended from th.GradientStart to
 // th.GradientEnd in the Lab colour space. With n == 1 it returns the start.
-func Gradient(th Theme, n int) []lipgloss.Color {
+func Gradient(th Theme, n int) []color.Color {
 	if n <= 0 {
 		return nil
 	}
 	a, errA := colorful.Hex(hex(th.GradientStart))
 	b, errB := colorful.Hex(hex(th.GradientEnd))
-	out := make([]lipgloss.Color, n)
+	out := make([]color.Color, n)
 	for i := range out {
 		if errA != nil || errB != nil {
-			out[i] = lipgloss.Color(hex(th.Accent))
+			out[i] = th.Accent
 			continue
 		}
 		t := 0.0
@@ -82,48 +85,42 @@ func Gradient(th Theme, n int) []lipgloss.Color {
 	return out
 }
 
-var registry = map[string]Theme{}
+// registry has what makes each theme, for a dark or a light terminal. pick
+// returns the colour that fits.
+var registry = map[string]func(pick func(light, dark string) color.Color) Theme{}
 
-func register(t Theme) {
+// between mixes two colours.
+func between(x, y color.Color) color.Color {
+	a, okA := colorful.MakeColor(x)
+	b, okB := colorful.MakeColor(y)
+	if !okA || !okB {
+		return x
+	}
+	return lipgloss.Color(a.BlendLab(b, 0.45).Clamped().Hex())
+}
+
+// Get returns the theme with the given name, or the default theme if there
+// is none, in the colours for a terminal. The second result reports whether
+// the name was found.
+func Get(name string, on Terminal) (Theme, bool) {
+	build, ok := registry[name]
+	if !ok {
+		name, build = DefaultName, registry[DefaultName]
+	}
+	t := build(func(light, dark string) color.Color {
+		if on.Dark {
+			return lipgloss.Color(dark)
+		}
+		return lipgloss.Color(light)
+	})
+	t.Name, t.Few = name, on.Colours == colorprofile.ANSI
 	if t.Soft == nil {
 		t.Soft = between(t.Fg, t.Muted)
 	}
 	if t.QuietBg == nil {
 		t.QuietBg = t.Border
 	}
-	registry[t.Name] = t
-}
-
-// between mixes two colours of the same kind.
-func between(x, y lipgloss.TerminalColor) lipgloss.TerminalColor {
-	mix := func(x, y string) string {
-		a, errA := colorful.Hex(x)
-		b, errB := colorful.Hex(y)
-		if errA != nil || errB != nil {
-			return x
-		}
-		return a.BlendLab(b, 0.45).Clamped().Hex()
-	}
-	switch x := x.(type) {
-	case lipgloss.Color:
-		if y, ok := y.(lipgloss.Color); ok {
-			return lipgloss.Color(mix(string(x), string(y)))
-		}
-	case lipgloss.AdaptiveColor:
-		if y, ok := y.(lipgloss.AdaptiveColor); ok {
-			return lipgloss.AdaptiveColor{Light: mix(x.Light, y.Light), Dark: mix(x.Dark, y.Dark)}
-		}
-	}
-	return x
-}
-
-// Get returns the theme with the given name, or the default theme if there
-// is none. The second result reports whether the name was found.
-func Get(name string) (Theme, bool) {
-	if t, ok := registry[name]; ok {
-		return t, true
-	}
-	return registry[DefaultName], false
+	return t, ok
 }
 
 // Names returns the names of all built-in themes, sorted.

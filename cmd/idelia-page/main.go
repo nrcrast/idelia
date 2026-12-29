@@ -14,9 +14,8 @@ import (
 	"syscall/js"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
-	"github.com/muesli/termenv"
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 	"gopkg.in/yaml.v3"
 
 	"github.com/nrcrast/idelia/internal/config"
@@ -26,6 +25,7 @@ import (
 	"github.com/nrcrast/idelia/internal/player"
 	"github.com/nrcrast/idelia/internal/subsonic"
 	"github.com/nrcrast/idelia/internal/ui"
+	"github.com/nrcrast/idelia/internal/ui/theme"
 )
 
 func main() {
@@ -38,8 +38,6 @@ func main() {
 
 func run() error {
 	http.DefaultTransport = transport{}
-	lipgloss.SetColorProfile(termenv.TrueColor)
-	lipgloss.SetHasDarkBackground(true)
 
 	term := window.Get("idelia")
 	var c config.Config
@@ -76,6 +74,7 @@ func run() error {
 		Reach:      reach,
 		Cover:      from.cover,
 		Lyrics:     from.lyrics,
+		Look:       theme.Terminal{Dark: true, Colours: colorprofile.TrueColor},
 		CoversBest: cover.Pictures,
 		Shower:     pictures{term},
 		Terminal:   io.Discard,
@@ -88,7 +87,9 @@ func run() error {
 		return err
 	}
 	in := newInput()
-	program := tea.NewProgram(a, tea.WithInput(in), tea.WithOutput(screen{term}), tea.WithAltScreen(), tea.WithMouseCellMotion(), tea.WithoutSignals())
+	program := tea.NewProgram(a, tea.WithInput(in), tea.WithOutput(screen{term}), tea.WithoutSignals(),
+		tea.WithEnvironment([]string{"TERM=xterm-256color"}), tea.WithColorProfile(colorprofile.TrueColor),
+		tea.WithWindowSize(term.Get("cols").Int(), term.Get("rows").Int()))
 	sizes := make(chan tea.WindowSizeMsg, 1)
 	resize := func(w, h int) {
 		select {
@@ -99,7 +100,6 @@ func run() error {
 	}
 	term.Set("input", js.FuncOf(func(_ js.Value, args []js.Value) any { in.add(args[0].String()); return nil }))
 	term.Set("resize", js.FuncOf(func(_ js.Value, args []js.Value) any { resize(args[0].Int(), args[1].Int()); return nil }))
-	resize(term.Get("cols").Int(), term.Get("rows").Int())
 	go func() {
 		for s := range sizes {
 			program.Send(s)

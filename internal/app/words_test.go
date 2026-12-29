@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nrcrast/idelia/internal/config"
@@ -22,7 +22,7 @@ func (s *screen) clickOn(text string, more int) {
 	s.sees(text)
 	for y, l := range strings.Split(s.now(), "\n") {
 		if before, _, ok := strings.Cut(l, text); ok {
-			s.prog.Send(tea.MouseMsg{X: ansi.StringWidth(before) + more, Y: y, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
+			s.prog.Send(tea.MouseClickMsg{X: ansi.StringWidth(before) + more, Y: y, Button: tea.MouseLeft})
 			return
 		}
 	}
@@ -58,7 +58,7 @@ func TestLyrics(t *testing.T) {
 	// Also after a jump, by a click in the middle of the bar.
 	for y, l := range strings.Split(s.now(), "\n") {
 		if strings.Contains(l, "─ 1:00") && strings.Contains(l, " 0:0") {
-			s.prog.Send(tea.MouseMsg{X: 61, Y: y, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
+			s.prog.Send(tea.MouseClickMsg{X: 61, Y: y, Button: tea.MouseLeft})
 		}
 	}
 	s.sees("▸ Half and so on", "0:3")

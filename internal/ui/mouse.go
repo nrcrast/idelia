@@ -6,15 +6,14 @@ import (
 	"strings"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 )
 
 var (
 	// aBar is the progress bar with its times.
-	aBar  = regexp.MustCompile(`\d+:\d\d(?::\d\d)? ([━─]+) \d+:\d\d`)
-	aTab  = regexp.MustCompile(` (\d)( [A-Z][a-z]+)? `)
-	named = map[string]tea.KeyMsg{"enter": {Type: tea.KeyEnter}, "esc": {Type: tea.KeyEsc}, "tab": {Type: tea.KeyTab}, "space": {Type: tea.KeySpace, Runes: []rune{' '}}}
+	aBar = regexp.MustCompile(`\d+:\d\d(?::\d\d)? ([━─]+) \d+:\d\d`)
+	aTab = regexp.MustCompile(` (\d)( [A-Z][a-z]+)? `)
 )
 
 // click deals with what isn't in a list: the names of the screens, the keys in
@@ -34,17 +33,12 @@ func (a *App) click(x, y int) (done bool, cmd tea.Cmd) {
 		bar := a.bottomBar()
 		bar.View(a.theme, a.w)
 		if i := bar.HitTest(x); i >= 0 {
-			k := a.bottomKeys()[i][0]
-			msg, ok := named[k]
-			if !ok {
-				msg = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}
-			}
-			return true, a.key(msg)
+			return true, a.key(pressed(a.bottomKeys()[i][0]))
 		}
 		return true, nil
 	}
 	if s := a.player.State(); s.Playing && s.Length > 0 {
-		if lines := strings.Split(a.View(), "\n"); y < len(lines) {
+		if lines := strings.Split(a.Screen(), "\n"); y < len(lines) {
 			if part, ok := barAt(ansi.Strip(lines[y]), x); ok {
 				a.player.SeekTo(time.Duration(part * float64(s.Length)))
 				return true, nil

@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nrcrast/idelia/internal/ui/theme"
@@ -13,7 +12,7 @@ import (
 
 func typeInto(s *setup, text string) {
 	for _, r := range text {
-		s.key(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+		s.key(pressed(string(r)))
 	}
 }
 
@@ -29,12 +28,12 @@ func TestOnlyServers(t *testing.T) {
 				t.Errorf("only servers %v: Folder on the screen is %v", only, seen)
 			}
 			if s.isInput(s.focus) || s.focus == fieldKind {
-				s.key(tea.KeyMsg{Type: tea.KeyRight})
+				s.key(pressed("right"))
 			}
 			if only && s.folder {
 				t.Fatal("became a folder")
 			}
-			s.key(tea.KeyMsg{Type: tea.KeyTab})
+			s.key(pressed("tab"))
 		}
 	}
 	s := newSetup(theme.Theme{}, true, Options{OnlyServers: true, Static: true})
@@ -57,12 +56,12 @@ func TestExpected(t *testing.T) {
 		if strings.Contains(screen(), "about") {
 			t.Errorf("%s: a note while still typing", address)
 		}
-		s.key(tea.KeyMsg{Type: tea.KeyTab})
+		s.key(pressed("tab"))
 		if !strings.Contains(screen(), "about "+address) {
 			t.Errorf("%s: no note in\n%s", address, screen())
 		}
 		typeInto(s, "ann")
-		s.key(tea.KeyMsg{Type: tea.KeyTab})
+		s.key(pressed("tab"))
 		typeInto(s, "secret")
 		cmd := s.check()
 		if (cmd == nil) != blocked || s.isErr != blocked {
