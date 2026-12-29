@@ -10,9 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/muesli/termenv"
 
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/ui/theme"
@@ -182,8 +181,7 @@ func TestRecord(t *testing.T) {
 		t.Skip("only on request")
 	}
 	needMPV(t)
-	lipgloss.SetColorProfile(termenv.TrueColor)
-	lipgloss.SetHasDarkBackground(os.Getenv("IDELIA_BACKGROUND") != "light")
+	look := theme.Terminal{Dark: os.Getenv("IDELIA_BACKGROUND") != "light", Colours: colorprofile.TrueColor}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +204,7 @@ func TestRecord(t *testing.T) {
 	srv := wideServer(t)
 	begin := func(t *testing.T, w, h int, name string) *screen {
 		o := withServer(t, srv)
-		o.Covers = "coarse"
+		o.Covers, o.Look = "coarse", look
 		c, err := config.Load(o.ConfigPath)
 		if err != nil {
 			t.Fatal(err)
@@ -262,7 +260,7 @@ func TestRecord(t *testing.T) {
 			record(t, s, at("help"))
 
 			o := withServer(t, srv)
-			o.ConfigPath = filepath.Join(t.TempDir(), "none.yaml")
+			o.ConfigPath, o.Look = filepath.Join(t.TempDir(), "none.yaml"), look
 			first := startHome(t, w, h, o)
 			first.sees("Where is your music?")
 			first.press("enter", "music.example.com", "enter", "enter")

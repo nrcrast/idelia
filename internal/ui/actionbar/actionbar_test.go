@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charmbracelet/bubbles/key"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nrcrast/idelia/internal/ui/theme"
@@ -74,7 +74,7 @@ func TestSetActionsClamps(t *testing.T) {
 }
 
 func TestNarrowBarShortensFromRightAndNeverWraps(t *testing.T) {
-	th, _ := theme.Get("default")
+	th, _ := theme.Get("default", theme.Terminal{Dark: true})
 	var m Model
 	m.SetActions([]Action{act("/", "Search"), act("R", "Re-run"), act("?", "Help"), act("q", "Quit")})
 	// full: " / search  R re-run  ? help  q quit" = 35 columns

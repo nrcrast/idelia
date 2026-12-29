@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nrcrast/idelia/internal/config"
@@ -195,7 +195,7 @@ func (a *App) settingsKey(k string) tea.Cmd {
 		s.row = max(s.row-1, 0)
 	case "down", "j":
 		s.row = min(s.row+1, last)
-	case "enter", "left", "right", " ":
+	case "enter", "left", "right", "space":
 		switch {
 		case s.row == rowPrefer:
 			by := 1
@@ -408,6 +408,6 @@ func (a *App) chooseTheme() {
 	}
 	a.choose("Colours", items, nil)
 	a.menu.list.Select(fmt.Sprint(at))
-	a.menu.moved = func(x menuItem) { a.theme, _ = theme.Get(x.label) }
+	a.menu.moved = func(x menuItem) { a.theme, _ = theme.Get(x.label, a.o.Look) }
 	a.menu.leave = func() tea.Cmd { a.theme = was; return nil }
 }

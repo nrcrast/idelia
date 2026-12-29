@@ -3,14 +3,14 @@ package ui
 import (
 	"context"
 	"errors"
+	"image/color"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/bubbles/cursor"
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/local"
@@ -63,11 +63,8 @@ func newSetup(th theme.Theme, first, static bool) *setup {
 	s := &setup{theme: th, first: first}
 	hints := map[field]string{fieldAddress: "https://music.example.com or nas:4533", fieldFolder: "~/Music"}
 	for f := fieldAddress; f <= fieldFolder; f++ {
-		in := textinput.New()
-		in.Prompt, in.Placeholder, in.CharLimit, in.Width = "", hints[f], 1024, 44
-		if static {
-			in.Cursor.SetMode(cursor.CursorStatic)
-		}
+		in := newField(1024, 44, static)
+		in.Placeholder = hints[f]
 		s.inputs[f] = in
 	}
 	s.inputs[fieldPassword].EchoMode = textinput.EchoPassword
@@ -190,7 +187,7 @@ func (s *setup) stop() {
 	}
 }
 
-func (s *setup) key(msg tea.KeyMsg) (setupDone, tea.Cmd) {
+func (s *setup) key(msg tea.KeyPressMsg) (setupDone, tea.Cmd) {
 	k := msg.String()
 	if s.cancel != nil {
 		if k == "esc" {
@@ -208,7 +205,7 @@ func (s *setup) key(msg tea.KeyMsg) (setupDone, tea.Cmd) {
 	case "shift+tab", "up":
 		s.move(-1)
 		return setupStays, nil
-	case "left", "right", " ":
+	case "left", "right", "space":
 		switch s.focus {
 		case fieldKind:
 			s.folder = !s.folder
@@ -234,9 +231,10 @@ func (s *setup) key(msg tea.KeyMsg) (setupDone, tea.Cmd) {
 	return setupStays, s.input(msg)
 }
 
-// input passes a message to the focused field.
+// input passes a message to the focused field. Nothing is pasted while what
+// was typed is tried.
 func (s *setup) input(msg tea.Msg) tea.Cmd {
-	if !s.isInput(s.focus) {
+	if _, pasted := msg.(tea.PasteMsg); !s.isInput(s.focus) || pasted && s.cancel != nil {
 		return nil
 	}
 	var cmd tea.Cmd
@@ -246,7 +244,7 @@ func (s *setup) input(msg tea.Msg) tea.Cmd {
 
 func (s *setup) view(width, height int) string {
 	th := s.theme
-	fg := func(c lipgloss.TerminalColor) lipgloss.Style { return lipgloss.NewStyle().Foreground(c) }
+	fg := func(c color.Color) lipgloss.Style { return lipgloss.NewStyle().Foreground(c) }
 	picked := lipgloss.NewStyle().Foreground(th.SelectedFg).Background(th.SelectedBg)
 	button := func(text string, f field) string {
 		if s.focus == f {

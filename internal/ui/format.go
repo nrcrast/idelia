@@ -2,10 +2,11 @@ package ui
 
 import (
 	"fmt"
+	"image/color"
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/mattn/go-runewidth"
 
@@ -34,7 +35,7 @@ func col(s string, w int) string {
 }
 
 // tint colours a part of a row, unless the whole row has a colour of its own.
-func tint(r treelist.Row, c lipgloss.TerminalColor, s string) string {
+func tint(r treelist.Row, c color.Color, s string) string {
 	if !r.Styled {
 		return s
 	}

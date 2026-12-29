@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/suggest"

@@ -5,14 +5,15 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"image/color"
 	"math/rand/v2"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nrcrast/idelia/internal/cover"
@@ -207,7 +208,7 @@ func (a *App) playingView(w, h int) string {
 func (a *App) names(w int) []string {
 	s := a.player.State()
 	t := s.Track
-	line := func(c lipgloss.TerminalColor, bold bool, parts ...string) string {
+	line := func(c color.Color, bold bool, parts ...string) string {
 		parts = slices.DeleteFunc(parts, func(p string) bool { return p == "" })
 		return a.fg(c).Bold(bold).Render(ansi.Truncate(strings.Join(parts, " · "), max(w, 0), "…"))
 	}

@@ -1,62 +1,70 @@
 package theme
 
-import "github.com/charmbracelet/lipgloss"
+import (
+	"image/color"
+
+	"charm.land/lipgloss/v2"
+)
 
 func init() {
 	// default: ANSI-ish colours that adapt to light and dark terminals.
-	register(Theme{
-		Name:          DefaultName,
-		Fg:            lipgloss.AdaptiveColor{Light: "#1f2328", Dark: "#e6edf3"},
-		Muted:         lipgloss.AdaptiveColor{Light: "#6e7781", Dark: "#8b949e"},
-		Accent:        lipgloss.AdaptiveColor{Light: "#8250df", Dark: "#bc8cff"},
-		Border:        lipgloss.AdaptiveColor{Light: "#d0d7de", Dark: "#30363d"},
-		FocusBorder:   lipgloss.AdaptiveColor{Light: "#0969da", Dark: "#58a6ff"},
-		SelectedFg:    lipgloss.AdaptiveColor{Light: "#ffffff", Dark: "#0d1117"},
-		SelectedBg:    lipgloss.AdaptiveColor{Light: "#0969da", Dark: "#58a6ff"},
-		Marked:        lipgloss.AdaptiveColor{Light: "#bf8700", Dark: "#e3b341"},
-		Success:       lipgloss.AdaptiveColor{Light: "#1a7f37", Dark: "#3fb950"},
-		Warning:       lipgloss.AdaptiveColor{Light: "#9a6700", Dark: "#d29922"},
-		Error:         lipgloss.AdaptiveColor{Light: "#cf222e", Dark: "#f85149"},
-		TabActiveFg:   lipgloss.AdaptiveColor{Light: "#ffffff", Dark: "#0d1117"},
-		TabActiveBg:   lipgloss.AdaptiveColor{Light: "#8250df", Dark: "#bc8cff"},
-		TabInactiveFg: lipgloss.AdaptiveColor{Light: "#6e7781", Dark: "#8b949e"},
-		GradientStart: lipgloss.AdaptiveColor{Light: "#8250df", Dark: "#bc8cff"},
-		GradientEnd:   lipgloss.AdaptiveColor{Light: "#0969da", Dark: "#58a6ff"},
-	})
+	registry[DefaultName] = func(pick func(light, dark string) color.Color) Theme {
+		return Theme{
+			Fg:            pick("#1f2328", "#e6edf3"),
+			Muted:         pick("#6e7781", "#8b949e"),
+			Accent:        pick("#8250df", "#bc8cff"),
+			Border:        pick("#d0d7de", "#30363d"),
+			FocusBorder:   pick("#0969da", "#58a6ff"),
+			SelectedFg:    pick("#ffffff", "#0d1117"),
+			SelectedBg:    pick("#0969da", "#58a6ff"),
+			Marked:        pick("#bf8700", "#e3b341"),
+			Success:       pick("#1a7f37", "#3fb950"),
+			Warning:       pick("#9a6700", "#d29922"),
+			Error:         pick("#cf222e", "#f85149"),
+			TabActiveFg:   pick("#ffffff", "#0d1117"),
+			TabActiveBg:   pick("#8250df", "#bc8cff"),
+			TabInactiveFg: pick("#6e7781", "#8b949e"),
+			GradientStart: pick("#8250df", "#bc8cff"),
+			GradientEnd:   pick("#0969da", "#58a6ff"),
+		}
+	}
 
 	// nord: https://www.nordtheme.com palette.
-	register(Theme{
-		Name:          "nord",
-		Fg:            lipgloss.Color("#D8DEE9"),
-		Muted:         lipgloss.Color("#616E88"),
-		Accent:        lipgloss.Color("#88C0D0"),
-		Border:        lipgloss.Color("#434C5E"),
-		FocusBorder:   lipgloss.Color("#88C0D0"),
-		SelectedFg:    lipgloss.Color("#2E3440"),
-		SelectedBg:    lipgloss.Color("#81A1C1"),
-		Marked:        lipgloss.Color("#EBCB8B"),
-		Success:       lipgloss.Color("#A3BE8C"),
-		Warning:       lipgloss.Color("#D08770"),
-		Error:         lipgloss.Color("#BF616A"),
-		TabActiveFg:   lipgloss.Color("#2E3440"),
-		TabActiveBg:   lipgloss.Color("#88C0D0"),
-		TabInactiveFg: lipgloss.Color("#616E88"),
-		GradientStart: lipgloss.Color("#88C0D0"),
-		GradientEnd:   lipgloss.Color("#B48EAD"),
-	})
+	registry["nord"] = func(pick func(light, dark string) color.Color) Theme {
+		return Theme{
+			Fg:            lipgloss.Color("#D8DEE9"),
+			Muted:         lipgloss.Color("#616E88"),
+			Accent:        lipgloss.Color("#88C0D0"),
+			Border:        lipgloss.Color("#434C5E"),
+			FocusBorder:   lipgloss.Color("#88C0D0"),
+			SelectedFg:    lipgloss.Color("#2E3440"),
+			SelectedBg:    lipgloss.Color("#81A1C1"),
+			Marked:        lipgloss.Color("#EBCB8B"),
+			Success:       lipgloss.Color("#A3BE8C"),
+			Warning:       lipgloss.Color("#D08770"),
+			Error:         lipgloss.Color("#BF616A"),
+			TabActiveFg:   lipgloss.Color("#2E3440"),
+			TabActiveBg:   lipgloss.Color("#88C0D0"),
+			TabInactiveFg: lipgloss.Color("#616E88"),
+			GradientStart: lipgloss.Color("#88C0D0"),
+			GradientEnd:   lipgloss.Color("#B48EAD"),
+		}
+	}
 
 	// The themes below follow each project's published palette.
 	type pal struct{ bg, fg, muted, border, accent, blue, green, yellow, orange, red, purple, cyan string }
 	add := func(name string, p pal) {
-		c := func(s string) lipgloss.Color { return lipgloss.Color(s) }
-		register(Theme{
-			Name: name, Fg: c(p.fg), Muted: c(p.muted), Accent: c(p.accent),
-			Border: c(p.border), FocusBorder: c(p.accent),
-			SelectedFg: c(p.bg), SelectedBg: c(p.blue), Marked: c(p.yellow),
-			Success: c(p.green), Warning: c(p.orange), Error: c(p.red),
-			TabActiveFg: c(p.bg), TabActiveBg: c(p.accent), TabInactiveFg: c(p.muted),
-			GradientStart: c(p.purple), GradientEnd: c(p.cyan),
-		})
+		c := lipgloss.Color
+		registry[name] = func(func(light, dark string) color.Color) Theme {
+			return Theme{
+				Fg: c(p.fg), Muted: c(p.muted), Accent: c(p.accent),
+				Border: c(p.border), FocusBorder: c(p.accent),
+				SelectedFg: c(p.bg), SelectedBg: c(p.blue), Marked: c(p.yellow),
+				Success: c(p.green), Warning: c(p.orange), Error: c(p.red),
+				TabActiveFg: c(p.bg), TabActiveBg: c(p.accent), TabInactiveFg: c(p.muted),
+				GradientStart: c(p.purple), GradientEnd: c(p.cyan),
+			}
+		}
 	}
 	// https://catppuccin.com/palette (Mocha)
 	add("catppuccin-mocha", pal{bg: "#1e1e2e", fg: "#cdd6f4", muted: "#7f849c", border: "#45475a", accent: "#cba6f7",

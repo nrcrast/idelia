@@ -4,14 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/muesli/termenv"
 
 	"github.com/nrcrast/idelia/internal/ui/theme"
 )
 
-func th() theme.Theme { t, _ := theme.Get("nord"); return t }
+func th() theme.Theme { t, _ := theme.Get("nord", theme.Terminal{}); return t }
 
 func TestExactSizeAndTitle(t *testing.T) {
 	out := Render(th(), Opts{Title: "Results", Counter: "12 files", Width: 30, Height: 4}, "one\nthree lines here\nwon't fit\ndropped")
@@ -47,8 +45,6 @@ func TestTruncation(t *testing.T) {
 }
 
 func TestFocusColour(t *testing.T) {
-	lipgloss.SetColorProfile(termenv.TrueColor)
-	defer lipgloss.SetColorProfile(termenv.Ascii)
 	f := Render(th(), Opts{Title: "Files", Focused: true, Width: 12, Height: 3}, "")
 	u := Render(th(), Opts{Title: "Files", Width: 12, Height: 3}, "")
 	if f == u || ansi.Strip(f) != ansi.Strip(u) {

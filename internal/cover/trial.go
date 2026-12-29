@@ -11,11 +11,11 @@ import (
 	"math"
 	"strings"
 
-	"github.com/muesli/termenv"
+	"github.com/charmbracelet/colorprofile"
 )
 
 // Trial draws an invented cover in every way, to see what a terminal can do.
-func Trial(w io.Writer, getenv func(string) string, colours termenv.Profile) error {
+func Trial(w io.Writer, getenv func(string) string, colours colorprofile.Profile) error {
 	const wide, high, id = 28, 14, 0x51d311
 	img := card()
 	names := map[Way]string{Pictures: "real pictures", Coarse: "coarse", Off: "off"}
@@ -32,7 +32,7 @@ func Trial(w io.Writer, getenv func(string) string, colours termenv.Profile) err
 		return err
 	}
 	_, err = fmt.Fprintf(w, "Terminal: %q, TERM=%q, %s.\nidelia would choose here: %s\n\n1. Coarse (setting \"coarse\"):\n%s\n\n2. Real pictures (setting \"pictures\"); odd characters or nothing means no:\n%s%s%s\n\n3. The way of iTerm2, which idelia can't use yet; nothing means no:\n\x1b]1337;File=inline=1;width=%d;height=%d;size=%d:%s\a\n\n",
-		program, getenv("TERM"), map[termenv.Profile]string{termenv.TrueColor: "all colours", termenv.ANSI256: "256 colours", termenv.ANSI: "16 colours", termenv.Ascii: "no colours"}[colours],
+		program, getenv("TERM"), map[colorprofile.Profile]string{colorprofile.TrueColor: "all colours", colorprofile.ANSI256: "256 colours", colorprofile.ANSI: "16 colours", colorprofile.Ascii: "no colours", colorprofile.NoTTY: "no colours"}[colours],
 		names[Best(getenv, colours)], Blocks(img, wide, high), sent, Size(id, wide, high), Text(id, wide, high),
 		wide, high, b.Len(), base64.StdEncoding.EncodeToString(b.Bytes()))
 	return err

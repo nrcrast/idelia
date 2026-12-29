@@ -9,9 +9,10 @@
 package panel
 
 import (
+	"image/color"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nrcrast/idelia/internal/ui/theme"
@@ -27,7 +28,7 @@ type Opts struct {
 	Thumb [2]int
 	// Footer is set into the bottom border, in FooterColor; may be empty.
 	Footer      string
-	FooterColor lipgloss.TerminalColor
+	FooterColor color.Color
 	Width       int // the whole box, borders included
 	Height      int
 }

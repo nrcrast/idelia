@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/nrcrast/idelia/internal/app"
 	"github.com/nrcrast/idelia/internal/subsonictest"
@@ -40,10 +40,9 @@ func TestSpeed(t *testing.T) {
 	defer end()
 	s := &screen{t: t, w: 200, h: 50}
 	var out counted
-	s.prog = tea.NewProgram(model{a, s}, tea.WithInput(nil), tea.WithOutput(&out), tea.WithAltScreen(), tea.WithoutSignalHandler())
+	s.prog = tea.NewProgram(model{a, s}, tea.WithInput(nil), tea.WithOutput(&out), tea.WithoutSignalHandler(), tea.WithWindowSize(200, 50))
 	done := make(chan struct{})
 	go func() { _, _ = s.prog.Run(); close(done) }()
-	s.size(200, 50)
 	s.press("2")
 	for limit := time.Now().Add(60 * time.Second); !strings.Contains(s.now(), "10,000 albums") && !strings.Contains(s.now(), "10000 albums"); time.Sleep(20 * time.Millisecond) {
 		if time.Now().After(limit) {

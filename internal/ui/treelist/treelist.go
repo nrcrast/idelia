@@ -8,9 +8,8 @@ package treelist
 import (
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/muesli/termenv"
 
 	"github.com/nrcrast/idelia/internal/ui/theme"
 )
@@ -605,7 +604,7 @@ func (m Model) View(th theme.Theme, width int, focused bool) string {
 	marked := lipgloss.NewStyle().Foreground(th.Marked)
 	cursor := lipgloss.NewStyle().Foreground(th.SelectedFg).Background(th.SelectedBg)
 	cursorBlur := lipgloss.NewStyle().Foreground(th.Fg).Background(th.QuietBg)
-	if lipgloss.ColorProfile() == termenv.ANSI { // too few colours for a quiet one
+	if th.Few { // too few colours for a quiet one
 		cursorBlur = lipgloss.NewStyle().Reverse(true)
 	}
 

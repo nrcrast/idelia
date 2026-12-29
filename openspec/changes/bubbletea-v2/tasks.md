@@ -7,17 +7,17 @@
 
 ## 2. The move
 
-- [ ] 2.1 Themes and colours: plain colours for a given background, and the number of colours as an option; `termenv` is gone. Verify: tests of the themes for both backgrounds, and of the list with 16 colours.
-- [ ] 2.2 Keys, pasting and the mouse. Verify: the end-to-end tests pass, with new ones for pasting into a field and with no field active, and for clicks on `space` in the bottom row.
-- [ ] 2.3 Text fields, the spinner, `Screen` and `View`. Verify: the whole test suite passes with the race detector, and Linux and macOS build.
-- [ ] 2.4 Covers, coarse and real. Verify: their tests pass, with a new one that sends a cover's placeholder text through Bubble Tea's drawing and finds every cell again.
+- [x] 2.1 Themes and colours: plain colours for a given background, and the number of colours as an option; `termenv` is gone. Verify: tests of the themes for both backgrounds, and of the list with 16 colours.
+- [x] 2.2 Keys, pasting and the mouse. Verify: the end-to-end tests pass, with new ones for pasting into a field and with no field active, and for clicks on `space` in the bottom row.
+- [x] 2.3 Text fields, the spinner, `Screen` and `View`. Verify: the whole test suite passes with the race detector, and Linux and macOS build.
+- [x] 2.4 Covers, coarse and real. Verify: their tests pass, with a new one that sends a cover's placeholder text through Bubble Tea's drawing and finds every cell again.
 
 ## 3. The same as before
 
-- [ ] 3.1 Records of version 2 against those of 1.1. Verify: no cell differs, or each difference is explained in this change.
-- [ ] 3.2 The measurements of 1.2 again. Verify: not noticeably slower; the numbers are written down.
+- [x] 3.1 Records of version 2 against those of 1.1. Verify: no cell differs, or each difference is explained in this change.
+- [x] 3.2 The measurements of 1.2 again. Verify: not noticeably slower; the numbers are written down.
 - [ ] 3.3 The user tries it in the terminals they use: real covers, titles in other scripts, every key in the help, pasting, the mouse, Ctrl-Z, and leaving with the terminal as it was.
-- [ ] 3.4 Documentation that names the libraries, and notes for soulterm on what had to change. Verify: a search of the documentation and `go.mod` finds no version 1.
+- [x] 3.4 Documentation that names the libraries, and notes for soulterm on what had to change. Verify: a search of the documentation and `go.mod` finds no version 1.
 
 ## Workflow follow-up
 

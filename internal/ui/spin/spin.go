@@ -3,7 +3,7 @@
 // every tab, so a shared type would make every spinner turn faster).
 package spin
 
-import "github.com/charmbracelet/bubbles/spinner"
+import "charm.land/bubbles/v2/spinner"
 
 // Interval is how often a spinner moves to its next frame.
 var Interval = spinner.MiniDot.FPS
