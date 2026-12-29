@@ -133,7 +133,7 @@ func (a *App) lyricsKey(k string) (done bool) {
 		to = 0
 	case "end", "G":
 		to = l.last
-	case " ", "n", "p", "[", "]", "-", "+", "=", "L", "1", "2", "3", "4", "5", "6", "7", "s", "?", "q", "v", "f", "r":
+	case " ", "n", "p", "[", "]", "-", "+", "=", "L", "T", "1", "2", "3", "4", "5", "6", "7", "s", "?", "q", "v", "f", "r":
 		return false
 	default:
 		return true

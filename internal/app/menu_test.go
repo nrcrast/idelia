@@ -85,7 +85,7 @@ func TestMenu(t *testing.T) {
 	s.sees("3 tracks added to Up next", "Press space to play the queue: 3 tracks")
 	s.press("6")
 	s.sees("3 tracks")
-	opens("One", "enter x K J P m R S X M"+end)
+	opens("One", "enter x K J P m R S X M T"+end)
 	s.press(".", "down", "enter") // remove
 	s.sees("2 tracks, 2:00")
 	s.press(".", "m")

@@ -66,3 +66,10 @@ Screens, the keys in the bottom row and the progress bar SHALL react to a click.
 #### Scenario: Jump in a track
 - **WHEN** the user clicks in the middle of the progress bar
 - **THEN** the track goes on from its middle
+
+### Requirement: Guitar tabs
+The user SHALL be able to open a search for guitar tabs of what plays in the browser, on a site chosen in the settings. Nothing SHALL be sent to the site before that.
+
+#### Scenario: A remaster
+- **WHEN** the title of the current track ends in "(2011 Remaster)"
+- **THEN** the search is for the song without it

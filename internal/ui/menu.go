@@ -288,6 +288,9 @@ func (a *App) anywhereMenu() []menuItem {
 			return a.say(st.Name()+" is on Home now", false)
 		}})
 	}
+	if a.player.State().Count > 0 {
+		items = append(items, menuItem{key: "T", label: "guitar tabs of what plays, in the browser"})
+	}
 	items = append(items, menuItem{key: "L", label: "change repeat, now " + repeat})
 	if len(a.shelves) > 1 {
 		items = append(items, menuItem{key: "v", label: "show another library, or all"})

@@ -76,6 +76,9 @@ type Config struct {
 	// Covers is "pictures", "coarse" or "off"; by default whatever the
 	// terminal can do.
 	Covers string `yaml:"covers,omitempty"`
+	// GuitarTabs is where tabs are searched for: "ultimate-guitar" (the
+	// default) or "songsterr".
+	GuitarTabs string `yaml:"guitar_tabs,omitempty"`
 	// View is the name of the library shown; empty for all of them.
 	View      string    `yaml:"view,omitempty"`
 	Libraries []Library `yaml:"libraries"`

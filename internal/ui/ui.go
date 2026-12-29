@@ -1141,6 +1141,10 @@ func (a *App) key(msg tea.KeyMsg) tea.Cmd {
 		if !a.help && a.settings == nil {
 			return a.radio()
 		}
+	case "T": // on every screen
+		if !a.help && a.settings == nil {
+			return a.openTabs()
+		}
 	case "L":
 		return a.repeat()
 	case "1", "2", "3", "4", "5", "6", "7":
@@ -1810,6 +1814,7 @@ func (a *App) bottomKeys() [][2]string {
 		if a.words.last > 0 {
 			add("↑↓", "scroll")
 		}
+		add("T", "guitar tabs")
 		add("?", "keys")
 		add("q", "quit")
 		return ks

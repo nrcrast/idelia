@@ -667,6 +667,7 @@ var helpKeys = [][2]string{
 	{"[  ]", "10 seconds back, forward"},
 	{"-  +", "quieter, louder"},
 	{"L", "repeat the queue, the track, or nothing"},
+	{"T", "guitar tabs of what plays, in the browser"},
 	{"", ""},
 	{".", "menu of all that can be done with the selected item"},
 	{"", ""},

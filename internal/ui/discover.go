@@ -50,6 +50,7 @@ type (
 		err   error
 	}
 	linkMsg struct {
+		site       string
 		what, link string
 		err        error
 	}
@@ -444,14 +445,14 @@ func (a *App) openNew(x newRow) tea.Cmd {
 		return a.say("Open "+link, false)
 	}
 	what := x.artist
-	return func() tea.Msg { return linkMsg{what, link, open(link)} }
+	return func() tea.Msg { return linkMsg{"Qobuz", what, link, open(link)} }
 }
 
 func (a *App) opened(m linkMsg) tea.Cmd {
 	if m.err != nil {
 		return a.say("No browser opened. The page is "+m.link, true)
 	}
-	return a.say("Qobuz opens in your browser: "+m.what, false)
+	return a.say(m.site+" opens in your browser: "+m.what, false)
 }
 
 // why shows all that is known about a suggestion.

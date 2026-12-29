@@ -314,6 +314,12 @@ scroll with `↑` `↓` or the wheel, and they follow again after five seconds. 
 from your server, or for local files from a file beside the track with the same name
 and the ending `.lrc`, or from its tags. idelia asks no other service for them.
 
+## Guitar tabs
+
+`T` searches for guitar tabs of what plays and shows them in your browser, on Ultimate
+Guitar or, if you choose so in the settings, on Songsterr. Only then does the site get
+to know the artist and title. The search leaves out things like "2011 Remaster".
+
 ## Mouse
 
 Click on the name of a screen, on a key in the bottom row, or on the progress bar to

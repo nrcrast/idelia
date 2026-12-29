@@ -97,7 +97,7 @@ func TestStations(t *testing.T) {
 	s.sees("radio like Folky")
 	s.press("1", ".")
 	s.sees("keep on Home: Like Folky")
-	s.press("G", "up", "up", "up", "up", "up", "enter")
+	s.press("G", "up", "up", "up", "up", "up", "up", "enter")
 	s.sees("Like Folky", "music like this artist")
 
 	// Removing asks first.
