@@ -6,7 +6,7 @@ each library by itself, or all of them as one.
 
 It is at an early stage.
 
-How it is built, with diagrams: [cra.st/idelia](https://cra.st/idelia/).
+How it is built, with diagrams: [idelia.cra.st/docs](https://idelia.cra.st/docs/).
 
 ## Install
 
@@ -51,12 +51,12 @@ the name.
 
 `--taste 1` to `5` goes from what you played lately to what you played in the
 past, `--fame 1` to `5` from famous artists to rare ones. `idelia suggest --help`
-lists the rest. [How it works](https://cra.st/idelia/recommendations).
+lists the rest. [How it works](https://idelia.cra.st/docs/recommendations).
 
 ## Keys
 
 Enter plays, Space pauses, `a` adds to the queue, `/` filters, `1` to `7` change
-the screen, `.` shows what can be done, and `?` shows all keys. [Using idelia](https://cra.st/idelia/usage)
+the screen, `.` shows what can be done, and `?` shows all keys. [Using idelia](https://idelia.cra.st/docs/usage)
 explains the rest.
 
 ## Licence
