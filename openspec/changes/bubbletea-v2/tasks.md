@@ -16,7 +16,7 @@
 
 - [x] 3.1 Records of version 2 against those of 1.1. Verify: no cell differs, or each difference is explained in this change.
 - [x] 3.2 The measurements of 1.2 again. Verify: not noticeably slower; the numbers are written down.
-- [ ] 3.3 The user tries it in the terminals they use: real covers, titles in other scripts, every key in the help, pasting, the mouse, Ctrl-Z, and leaving with the terminal as it was.
+- [x] 3.3 The user tries it in the terminals they use: real covers, titles in other scripts, every key in the help, pasting, the mouse, Ctrl-Z, and leaving with the terminal as it was.
 - [x] 3.4 Documentation that names the libraries, and notes for soulterm on what had to change. Verify: a search of the documentation and `go.mod` finds no version 1.
 
 ## Workflow follow-up
