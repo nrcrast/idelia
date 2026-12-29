@@ -11,4 +11,4 @@
 
 - [x] 2.1 Genre groups. Verify: tests of spellings, and a trial with a real library.
 - [x] 2.2 Stations by genre and years, kept on Home. Verify: end-to-end test.
-- [ ] 2.3 The user tries it.
+- [x] 2.3 The user tries it.

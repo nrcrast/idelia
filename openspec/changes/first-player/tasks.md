@@ -21,4 +21,4 @@ re # Tasks
 - [x] 3.2 Queue: view, reorder, play next, keep between starts. Verify: tests for each scenario under "Queue" and "Tracks that can't be played".
 - [x] 3.3 Report plays, seeking and volume. Verify: tests with a controlled clock for half, 4 minutes, seeking and skipping.
 - [x] 3.4 README and usage page. (The licence is GPL-3.0, added in stage 1.) Verify: keys and settings match the app.
-- [ ] 3.5 Whole app. Verify: race tests, both platforms build, `openspec validate first-player --strict` passes, and a search of files and history finds no personal details.
+- [x] 3.5 Whole app. Verify: race tests, both platforms build, `openspec validate first-player --strict` passes, and a search of files and history finds no personal details.
