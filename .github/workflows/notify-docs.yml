@@ -9,7 +9,8 @@ on:
     branches: [main]
 
 # The job uses only HOMELAB_DISPATCH: a fine-grained token that can start
-# workflows in nrcrast/homelab and nothing else.
+# workflows in nrcrast/homelab and nothing else. It can't read homelab's
+# default branch, so the run names it (--ref main).
 permissions: {}
 
 # homelab builds the latest commits anyway, so a newer push replaces an
@@ -26,4 +27,9 @@ jobs:
       - name: Ask homelab to rebuild the docs site
         env:
           GH_TOKEN: ${{ secrets.HOMELAB_DISPATCH }}
-        run: gh workflow run site.yml -R nrcrast/homelab -f source="idelia@${GITHUB_SHA::7}"
+        run: |
+          if [[ -z $GH_TOKEN ]]; then
+            echo "::error::The HOMELAB_DISPATCH secret is missing or empty. Set it under Settings, Secrets and variables, Actions."
+            exit 1
+          fi
+          gh workflow run site.yml -R nrcrast/homelab --ref main -f source="idelia@${GITHUB_SHA::7}"
