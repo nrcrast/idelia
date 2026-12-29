@@ -57,9 +57,19 @@ type Track struct {
 	// Cover is what a server calls its cover, if it says so.
 	Cover string `json:",omitempty"`
 
+	// TrackGain and AlbumGain even out the loudness, if a server knows them.
+	TrackGain *Gain `json:",omitempty"`
+	AlbumGain *Gain `json:",omitempty"`
+
 	// Twins are the copies of a local track's album on servers. Its plays
 	// count there.
 	Twins []Copy `json:",omitempty"`
+}
+
+// Gain is a ReplayGain value.
+type Gain struct {
+	DB   float64 // to add
+	Peak float64 // the loudest sample, of 1; 0 when unknown
 }
 
 // Key is the same for the same track of an album in every library.

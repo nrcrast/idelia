@@ -33,15 +33,19 @@ const (
 
 // setup asks for a library: on the first start, and to add another one.
 type setup struct {
-	theme  theme.Theme
-	first  bool // the first start; there is nothing to go back to
-	folder bool // a folder, not a server
-	inputs [fieldCount]textinput.Model
-	focus  field
-	cancel context.CancelFunc // ends checking; nil when not
-	seq    int                // tells its answer from an earlier one's
-	msg    string
-	isErr  bool
+	theme theme.Theme
+	// servers leaves folders out, and reach says what to expect of an address
+	// (see Options).
+	servers bool
+	reach   func(string) (string, bool)
+	first   bool // the first start; there is nothing to go back to
+	folder  bool // a folder, not a server
+	inputs  [fieldCount]textinput.Model
+	focus   field
+	cancel  context.CancelFunc // ends checking; nil when not
+	seq     int                // tells its answer from an earlier one's
+	msg     string
+	isErr   bool
 }
 
 // checkedMsg is the result of checking what was typed.
@@ -59,18 +63,22 @@ const (
 	setupLeft
 )
 
-func newSetup(th theme.Theme, first, static bool) *setup {
-	s := &setup{theme: th, first: first}
+func newSetup(th theme.Theme, first bool, o Options) *setup {
+	s := &setup{theme: th, first: first, servers: o.OnlyServers, reach: o.Reach}
+	if s.servers {
+		s.focus = fieldAddress
+	}
 	hints := map[field]string{fieldAddress: "https://music.example.com or nas:4533", fieldFolder: "~/Music"}
 	for f := fieldAddress; f <= fieldFolder; f++ {
 		in := textinput.New()
 		in.Prompt, in.Placeholder, in.CharLimit, in.Width = "", hints[f], 1024, 44
-		if static {
+		if o.Static {
 			in.Cursor.SetMode(cursor.CursorStatic)
 		}
 		s.inputs[f] = in
 	}
 	s.inputs[fieldPassword].EchoMode = textinput.EchoPassword
+	s.setFocus(s.focus)
 	return s
 }
 
@@ -78,6 +86,9 @@ func newSetup(th theme.Theme, first, static bool) *setup {
 func (s *setup) fields() []field {
 	if s.folder {
 		return []field{fieldKind, fieldFolder, fieldAdd, fieldCancel}
+	}
+	if s.servers {
+		return []field{fieldAddress, fieldUser, fieldPassword, fieldAdd, fieldCancel}
 	}
 	return []field{fieldKind, fieldAddress, fieldUser, fieldPassword, fieldAdd, fieldCancel}
 }
@@ -130,6 +141,11 @@ func (s *setup) check() tea.Cmd {
 		address, err := subsonic.CleanAddress(s.inputs[fieldAddress].Value())
 		if err != nil {
 			return s.wrong(fieldAddress, err.Error())
+		}
+		if s.reach != nil {
+			if note, blocked := s.reach(address); blocked {
+				return s.wrong(fieldAddress, note)
+			}
 		}
 		user, password := strings.TrimSpace(s.inputs[fieldUser].Value()), s.inputs[fieldPassword].Value()
 		if user == "" {
@@ -244,6 +260,15 @@ func (s *setup) input(msg tea.Msg) tea.Cmd {
 	return cmd
 }
 
+// expect returns what to say about the address, once it is typed.
+func (s *setup) expect() string {
+	if s.reach == nil || s.folder || s.focus == fieldAddress {
+		return ""
+	}
+	note, _ := s.reach(s.inputs[fieldAddress].Value())
+	return note
+}
+
 func (s *setup) view(width, height int) string {
 	th := s.theme
 	fg := func(c lipgloss.TerminalColor) lipgloss.Style { return lipgloss.NewStyle().Foreground(c) }
@@ -277,7 +302,9 @@ func (s *setup) view(width, height int) string {
 	if s.focus == fieldKind {
 		hint = fg(th.Muted).Render("   ← → to change")
 	}
-	add(label.Render("Kind") + kind("Server", !s.folder) + "  " + kind("Folder", s.folder) + hint)
+	if !s.servers {
+		add(label.Render("Kind") + kind("Server", !s.folder) + "  " + kind("Folder", s.folder) + hint)
+	}
 	note := ""
 	if s.folder {
 		add(label.Render("Folder")+s.inputs[fieldFolder].View(), "", "")
@@ -294,6 +321,8 @@ func (s *setup) view(width, height int) string {
 		status = fg(th.Error).Width(w).Render("✕ " + s.msg)
 	case s.msg != "":
 		status = fg(th.Muted).Width(w).Render(s.msg)
+	case s.expect() != "":
+		status = fg(th.Warning).Width(w).Render(s.expect())
 	case !s.folder && subsonic.Exposed(s.inputs[fieldAddress].Value()):
 		status = fg(th.Warning).Width(w).Render("This address has no https, so others on the way could read what is sent and use your account.")
 	}

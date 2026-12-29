@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -362,8 +363,9 @@ type missing struct{ error }
 
 func (m missing) Unwrap() error { return m.error }
 
-// coverSide is how large covers are asked for, in pixels.
-const coverSide = "640"
+// coverSide is how large covers are asked for, in pixels. A page shows them as
+// they are, on screens with small pixels too.
+var coverSide = map[bool]string{false: "640", true: "1200"}[runtime.GOOS == "js"]
 
 // Cover returns the picture of a track's album.
 func (c *Client) Cover(ctx context.Context, t music.Track) ([]byte, error) {
@@ -495,6 +497,12 @@ type (
 		Suffix   string `json:"suffix"`
 		BitRate  int    `json:"bitRate"`
 		Cover    string `json:"coverArt"`
+		Gain     struct {
+			Track     *float64 `json:"trackGain"`
+			TrackPeak float64  `json:"trackPeak"`
+			Album     *float64 `json:"albumGain"`
+			AlbumPeak float64  `json:"albumPeak"`
+		} `json:"replayGain"` // OpenSubsonic
 	}
 )
 
@@ -521,9 +529,19 @@ func (c *Client) tracks(js []songJSON) []music.Track {
 	for i, s := range js {
 		out[i] = music.Track{ID: s.ID, Title: music.Printable(s.Title), Artist: music.Printable(s.Artist),
 			Album: music.Printable(s.Album), AlbumID: s.AlbumID, Disc: s.Disc, Number: s.Track, Length: time.Duration(s.Duration) * time.Second,
-			Library: c.name, Format: strings.ToUpper(music.Printable(s.Suffix)), Lossless: lossless(s.Suffix, s.BitRate), Cover: s.Cover}
+			Library: c.name, Format: strings.ToUpper(music.Printable(s.Suffix)), Lossless: lossless(s.Suffix, s.BitRate), Cover: s.Cover,
+			TrackGain: gain(s.Gain.Track, s.Gain.TrackPeak), AlbumGain: gain(s.Gain.Album, s.Gain.AlbumPeak)}
 	}
 	return out
+}
+
+// gain returns a ReplayGain value, or nil if the file has none. Navidrome says
+// 0 dB with a peak of 1 then.
+func gain(db *float64, peak float64) *music.Gain {
+	if db == nil || *db == 0 && peak == 1 {
+		return nil
+	}
+	return &music.Gain{DB: *db, Peak: peak}
 }
 
 // lossless reports whether a file keeps the whole sound. The API doesn't say

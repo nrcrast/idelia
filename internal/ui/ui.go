@@ -109,10 +109,17 @@ type Options struct {
 	// CoversHere is the way to draw them in this terminal whatever the
 	// settings say, and CoversBest the best one it supports.
 	CoversHere, CoversBest cover.Way
+	// Shower shows the pictures; default cover.Kitty.
+	Shower cover.Shower
 	// Terminal gets the pictures.
 	Terminal io.Writer
 	// CheckEvery is how often servers are asked for changes; default a minute.
 	CheckEvery time.Duration
+	// OnlyServers leaves out folders, where there are none, as in a page.
+	OnlyServers bool
+	// Reach says what to expect when a server's address is used, and whether
+	// it can't work. It may be nil.
+	Reach func(address string) (note string, blocked bool)
 	// Static stops cursors blinking, for tests.
 	Static bool
 }
@@ -302,7 +309,7 @@ func New(o Options) (*App, error) {
 		}
 	}
 	if len(a.shelves) == 0 {
-		a.setup = newSetup(th, true, o.Static)
+		a.setup = newSetup(th, true, o)
 	}
 	return a, nil
 }

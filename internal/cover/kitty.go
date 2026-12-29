@@ -14,6 +14,23 @@ import (
 // the picture by its colour. So the picture moves with the text, and the
 // library that draws the screen needn't know about it.
 
+// Shower puts real pictures on the screen. What its functions return is
+// written to the terminal; Text is part of the screen itself.
+type Shower interface {
+	Send(img image.Image, id uint32) (string, error)
+	Size(id uint32, w, h int) string
+	Forget(id uint32) string
+	Text(id uint32, w, h int) string
+}
+
+// Kitty shows pictures in terminals that have the kitty graphics protocol.
+type Kitty struct{}
+
+func (Kitty) Send(img image.Image, id uint32) (string, error) { return Send(img, id) }
+func (Kitty) Size(id uint32, w, h int) string                 { return Size(id, w, h) }
+func (Kitty) Forget(id uint32) string                         { return Forget(id) }
+func (Kitty) Text(id uint32, w, h int) string                 { return Text(id, w, h) }
+
 const placeholder = '\U0010EEEE'
 
 // MaxCells is the most columns or rows that a picture can have.
