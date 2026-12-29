@@ -2,8 +2,8 @@
 
 ## 1. A record of today
 
-- [ ] 1.1 A tool that records the main screens as cells with text, colours and attributes, at 80, 120 and 200 columns, for dark and light terminals, and says where two records differ. Verify: two records of version 1 are equal, and a changed colour in one theme is found.
-- [ ] 1.2 How long drawing and scrolling take with a library of 10,000 albums. Verify: the numbers are written down in this change.
+- [x] 1.1 A tool that records the main screens as cells with text, colours and attributes, at 80, 120 and 200 columns, for dark and light terminals, and says where two records differ. Verify: two records of version 1 are equal, and a changed colour in one theme is found.
+- [x] 1.2 How long drawing and scrolling take with a library of 10,000 albums. Verify: the numbers are written down in this change.
 
 ## 2. The move
 

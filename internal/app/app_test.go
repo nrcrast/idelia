@@ -27,6 +27,7 @@ type screen struct {
 
 	mu    sync.Mutex
 	frame string
+	raw   string // the same with colours
 	bad   string // the first frame that didn't fit
 }
 
@@ -38,13 +39,14 @@ type model struct {
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	in, cmd := m.Model.Update(msg)
 	m.Model = in
-	f := ansi.Strip(in.View())
+	raw := in.View()
+	f := ansi.Strip(raw)
 	m.s.mu.Lock()
 	defer m.s.mu.Unlock()
 	if z, ok := msg.(tea.WindowSizeMsg); ok {
 		m.s.w, m.s.h = z.Width, z.Height
 	}
-	m.s.frame = f
+	m.s.frame, m.s.raw = f, raw
 	if f != "" && m.s.bad == "" && (lipgloss.Height(f) > m.s.h || lipgloss.Width(f) > m.s.w) {
 		m.s.bad = f
 	}
@@ -94,6 +96,9 @@ func startHome(t *testing.T, w, h int, o app.Options) *screen {
 }
 
 func (s *screen) now() string { s.mu.Lock(); defer s.mu.Unlock(); return s.frame }
+
+// drawn returns the screen with its colours.
+func (s *screen) drawn() string { s.mu.Lock(); defer s.mu.Unlock(); return s.raw }
 
 func (s *screen) until(what string, ok func(string) bool) {
 	s.t.Helper()
