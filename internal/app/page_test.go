@@ -256,3 +256,28 @@ func TestPageAlone(t *testing.T) {
 		s.quit()
 	}
 }
+
+// The week's list is on Home also if it comes while the albums are being read,
+// as after pairing with a large library.
+func TestWeekComesBeforeAlbums(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	h := newServer(t)
+	other := h.client(t)
+	for end := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		if a, err := other.Sync(context.Background(), share.Request{Version: share.Version}); err == nil && a.Lists != nil && !a.Making {
+			break
+		} else if time.Now().After(end) {
+			t.Fatal("the server has no lists: ", err)
+		}
+	}
+	release := h.srv.HoldLists()
+	s := openPage(t, page.Kept{Tab: &memory{}, Browser: &memory{}}, h.web.URL)
+	s.sees("Code")
+	s.paste(h.code(t))
+	s.press("enter")
+	s.sees("1 Home")
+	time.Sleep(time.Second) // the lists are here now
+	release()
+	s.sees("This week", "Newcomer 0")
+}
