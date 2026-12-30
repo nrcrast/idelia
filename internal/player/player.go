@@ -62,6 +62,8 @@ type Options struct {
 	Report func(t music.Track, played bool, at time.Time) error
 	// Command is the mpv program; default "mpv".
 	Command string
+	// Deck makes the sound instead of mpv; for pages.
+	Deck Deck
 	// Args are added to mpv's arguments, for tests.
 	Args []string
 }
@@ -124,7 +126,7 @@ type Player struct {
 	done    chan struct{} // closed when all reports are out
 
 	mu     sync.Mutex
-	mpv    *process // nil until something plays
+	mpv    link // nil until something plays
 	closed bool
 	queue  []*item
 	cur    *item // the current track, or the one to go on with; nil if none
@@ -370,7 +372,7 @@ func (p *Player) start() error {
 	if p.mpv != nil {
 		return nil
 	}
-	m, err := startMPV(p.o.Command, p.o.Args)
+	m, err := p.connect()
 	if errors.Is(err, exec.ErrNotFound) {
 		return ErrNoMPV
 	}
@@ -385,6 +387,18 @@ func (p *Player) start() error {
 		m.send(nil, "observe_property", i+1, name)
 	}
 	return nil
+}
+
+// connect starts what plays.
+func (p *Player) connect() (link, error) {
+	if p.o.Deck != nil {
+		return newStandIn(p.o.Deck), nil
+	}
+	m, err := startMPV(p.o.Command, p.o.Args)
+	if err != nil {
+		return nil, err // not m, which would be a link that isn't nil
+	}
+	return m, nil
 }
 
 // Add puts tracks before the rest of the queue: after those added before, or
@@ -612,7 +626,7 @@ func (p *Player) show(it *item, at time.Duration) {
 // give hands an item to mpv.
 func (p *Player) give(it *item, src, how string) {
 	gen := p.gen
-	p.mpv.send(func(r message) {
+	p.mpv.load(func(r message) {
 		if gen != p.gen || r.Data.Entry == 0 {
 			return
 		}
@@ -620,7 +634,7 @@ func (p *Player) give(it *item, src, how string) {
 		if p.early == r.Data.Entry {
 			p.started(p.early)
 		}
-	}, map[string]any{"name": "loadfile", "url": src, "flags": how, "options": map[string]string{"replaygain": p.gainOf(it)}})
+	}, it, src, how, p.gainOf(it))
 }
 
 // started is called when mpv goes to another entry: by itself at the end of
@@ -941,7 +955,7 @@ func (p *Player) Close() {
 }
 
 // listen follows what mpv says until it ends.
-func (p *Player) listen(m *process) {
+func (p *Player) listen(m link) {
 	heard := false
 	for msg := range m.messages() {
 		heard = true
@@ -970,7 +984,7 @@ func (p *Player) listen(m *process) {
 }
 
 // handle deals with one message, and reports whether State changed.
-func (p *Player) handle(m *process, msg message) bool {
+func (p *Player) handle(m link, msg message) bool {
 	switch msg.Event {
 	case "":
 		if f := m.reply(msg); f != nil {

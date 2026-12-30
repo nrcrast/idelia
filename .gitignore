@@ -37,3 +37,4 @@ go.work.sum
 .DS_Store
 docs/_site/
 docs/.jekyll-cache/
+/web/dist/

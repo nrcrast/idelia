@@ -265,7 +265,7 @@ func (a *App) settingsKey(k string) tea.Cmd {
 	return nil
 }
 
-func (a *App) addLibrary() { a.setup = newSetup(a.theme, false, a.o.Static) }
+func (a *App) addLibrary() { a.setup = newSetup(a.theme, false, a.o) }
 
 func (a *App) changePreference(by int) tea.Cmd {
 	i := slices.IndexFunc(preferences, func(p struct {
@@ -305,7 +305,7 @@ func (a *App) removeLibrary(sh *shelf) tea.Cmd {
 	a.arrange()
 	if len(a.shelves) == 0 {
 		a.settings = nil
-		a.setup = newSetup(a.theme, true, a.o.Static)
+		a.setup = newSetup(a.theme, true, a.o)
 	}
 	return a.moved()
 }
