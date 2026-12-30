@@ -7,7 +7,10 @@ asks Navidrome with the server's own login. `internal/subsonic.Client` and `<aud
 user name in these calls is the library's name on the server, and the password is the device's key, sent as
 salt and hash. Everything else in the call that could be a login is dropped.
 
-**A fixed list of calls.** What isn't on it is refused, so a stolen key can't change users or delete music.
+**A fixed list of calls.** What isn't on it is refused, so a stolen key can't change users or delete music. An
+address that a device sets up keeps its path as typed, and only answers that look like the API's are passed on,
+so that a device can't read other things in the server's network. Navidrome's user name isn't part of the setup's
+answer; its playlists still name their owner.
 
 **An address with a hash can be copied** out of the browser. It only opens `/rest/`, not `/api/`, and ends when
 the device's access is withdrawn.

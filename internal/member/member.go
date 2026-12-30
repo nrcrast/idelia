@@ -51,6 +51,7 @@ type Member struct {
 	o Options
 
 	mu     sync.Mutex
+	closed bool
 	c      Copy
 	broken error // why the copy can't be read
 }
@@ -84,7 +85,17 @@ func joining(has share.Shared) []share.Change {
 	return has.Changes(share.Shared{}, time.Time{})
 }
 
+// Close ends it. A sync that is still under way keeps nothing then.
+func (m *Member) Close() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.closed = true
+}
+
 func (m *Member) keep() error {
+	if m.closed {
+		return nil
+	}
 	if m.broken != nil {
 		return m.broken
 	}

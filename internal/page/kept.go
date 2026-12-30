@@ -73,7 +73,7 @@ func (k Kept) Save(c config.Config) error {
 		return err
 	}
 	if !k.Stays() {
-		c.Libraries, c.Server.Key = nil, ""
+		c.Libraries, c.Server.Key, c.ListenBrainz, c.Suggestions = nil, "", "", config.Suggestions{}
 		if all, err = yaml.Marshal(c); err != nil {
 			return err
 		}

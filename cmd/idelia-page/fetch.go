@@ -64,6 +64,9 @@ func (transport) RoundTrip(r *http.Request) (*http.Response, error) {
 	address := r.URL.String()
 	o := options(address, signal)
 	o.Set("method", r.Method)
+	if r.Method != http.MethodGet {
+		o.Set("redirect", "error") // what is sent is for this address only
+	}
 	h := object.New()
 	for name, vs := range r.Header {
 		if name != "User-Agent" { // the browser has its own

@@ -89,6 +89,11 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadGateway, errors.New("the music server's address leads elsewhere"))
 		return
 	}
+	// Whatever else is at the address, a page doesn't get it.
+	if kind := a.Header.Get("Content-Type"); !strings.Contains(kind, "json") && (!file || strings.HasPrefix(kind, "text/")) {
+		fail(w, http.StatusBadGateway, errors.New("the music server's answer can't be read"))
+		return
+	}
 	for _, name := range []string{"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified", "ETag"} {
 		if v := a.Header.Get(name); v != "" {
 			w.Header().Set(name, v)

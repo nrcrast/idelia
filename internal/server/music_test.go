@@ -41,6 +41,7 @@ func newNavidrome(t *testing.T) *navidrome {
 		n.calls, n.form, n.head = append(n.calls, r.Method+" "+r.URL.Path), r.Form, r.Header.Clone()
 		n.mu.Unlock()
 		w.Header().Set("Set-Cookie", "nd=secret")
+		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/rest/stream.view":
 			switch r.Form.Get("id") {
@@ -52,6 +53,9 @@ func newNavidrome(t *testing.T) *navidrome {
 				}
 			case "elsewhere":
 				http.Redirect(w, r, "http://127.0.0.1:1/?"+r.URL.RawQuery, http.StatusFound)
+			case "page":
+				w.Header().Set("Content-Type", "text/html")
+				_, _ = io.WriteString(w, "a router")
 			default:
 				w.Header().Set("Content-Type", "audio/flac")
 				http.ServeContent(w, r, "", time.Time{}, strings.NewReader(song))
@@ -139,6 +143,11 @@ func TestMusic(t *testing.T) {
 	}
 	if n.count() != asked {
 		t.Errorf("the music server was asked: %v", n.calls[asked:])
+	}
+
+	src, _ = c.Source(music.Track{ID: "page"})
+	if a, b := get(t, src, nil); a.StatusCode != http.StatusBadGateway || strings.Contains(b, "router") {
+		t.Errorf("something else than music: %d %s", a.StatusCode, b)
 	}
 
 	// The login doesn't leave with a redirect, nor with an error.

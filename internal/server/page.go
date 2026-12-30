@@ -24,7 +24,7 @@ func Page(dir string) http.Handler {
 		h.Set("Cache-Control", "no-cache")
 		p := path.Clean("/" + r.URL.Path)
 		small := filepath.Join(dir, filepath.FromSlash(p)) + ".gz"
-		if _, err := os.Stat(small); err == nil && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		if _, err := os.Stat(small); p != "/" && err == nil && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
 			if strings.HasSuffix(p, ".wasm") {
 				h.Set("Content-Type", "application/wasm")
 			}

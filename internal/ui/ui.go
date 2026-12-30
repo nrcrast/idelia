@@ -473,6 +473,8 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, a.gotServer(msg)
 	case toldMsg:
 		return a, a.told(msg)
+	case leftMsg:
+		return a, a.say(msg.done+", but the idelia server doesn't know. Take this device's access away on another one", true)
 	case codeMsg:
 		return a, a.gotCode(msg)
 	case syncedMsg:

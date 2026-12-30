@@ -223,7 +223,7 @@ func TestServerSetup(t *testing.T) {
 	var got []string
 	thief := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = append(got, r.URL.String()) }))
 	defer thief.Close()
-	for _, x := range []api.Library{{Name: l.Name, User: l.User, URL: thief.URL}, {Name: "Other", User: l.User, URL: l.URL}, {Name: l.Name, User: "root", URL: l.URL}} {
+	for _, x := range []api.Library{{Name: l.Name, User: l.User, URL: thief.URL}, {Name: l.Name, URL: thief.URL}, {Name: "Other", User: l.User, URL: l.URL}, {Name: l.Name, User: "root", URL: l.URL}} {
 		if err := c.SetLibrary(ctx, x); err == nil || !strings.Contains(err.Error(), "login") {
 			t.Errorf("%+v: %v", x, err)
 		}

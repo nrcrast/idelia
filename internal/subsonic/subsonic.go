@@ -137,7 +137,7 @@ func CleanAddress(s string) (string, error) {
 	if u.User != nil {
 		return "", errors.New("leave the user name and password out of the address")
 	}
-	p := strings.TrimRight(u.Path, "/")
+	p := strings.TrimRight(u.EscapedPath(), "/") // decoded, it could hide what is added to it
 	p = strings.TrimSuffix(p, "/app")
 	return u.Scheme + "://" + u.Host + p, nil
 }

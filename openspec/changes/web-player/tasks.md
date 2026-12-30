@@ -16,5 +16,5 @@
 ## 3. Publishing
 
 - [ ] 3.1 The pages workflow builds from `main`; `docs/server.md` tells about the web player. Verify: the workflow's steps run here.
-- [ ] 3.2 A security review, with its findings dealt with.
+- [x] 3.2 A security review, with its findings dealt with.
 - [ ] 3.3 The user tries it in Chrome and Firefox, from the server and from idelia.cra.st.

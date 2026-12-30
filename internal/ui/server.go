@@ -58,6 +58,8 @@ type (
 		text string
 		err  error
 	}
+	// leftMsg comes when the server couldn't be told that this device left.
+	leftMsg struct{ done string }
 	// codeMsg is a code for another device.
 	codeMsg struct {
 		from *api.Client
@@ -320,6 +322,9 @@ func (a *App) askLeave(m serverMsg) tea.Cmd {
 			c := a.o.Config
 			c.Server = config.Server{}
 			c.Libraries = slices.DeleteFunc(slices.Clone(c.Libraries), a.through)
+			if a.o.Page != nil { // they are of the user's other devices, too
+				c.ListenBrainz, c.Suggestions = "", config.Suggestions{}
+			}
 			cmd, ok := a.shareAs(c)
 			if !ok {
 				return cmd
@@ -330,7 +335,9 @@ func (a *App) askLeave(m serverMsg) tea.Cmd {
 			return tea.Batch(cmd, a.say(done, false), func() tea.Msg {
 				ctx, cancel := context.WithTimeout(context.Background(), serverTime)
 				defer cancel()
-				_ = m.from.Remove(ctx, "self") // if it can't be reached, the key is gone from here at least
+				if err := m.from.Remove(ctx, "self"); err != nil && !errors.Is(err, api.ErrKey) {
+					return leftMsg{done}
+				}
 				return nil
 			})
 		}},

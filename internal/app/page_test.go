@@ -15,6 +15,7 @@ import (
 	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/share"
 	"github.com/nrcrast/idelia/internal/subsonictest"
+	"github.com/nrcrast/idelia/internal/suggest"
 	"github.com/nrcrast/idelia/internal/ui"
 )
 
@@ -151,6 +152,47 @@ func TestPageWithServer(t *testing.T) {
 	s.quit()
 	if browser.has(was.Key) || next.has(was.Key) || browser.has("Elsewhere") || next.has("Elsewhere") {
 		t.Error("something is left in the browser")
+	}
+}
+
+// What comes from the server after signing out isn't kept, nor are settings that
+// other devices share.
+func TestSigningOutDuringSync(t *testing.T) {
+	t.Parallel()
+	h := newServer(t)
+	at := h.access(t)
+	ctx := context.Background()
+	browser, tab := &memory{}, &memory{}
+	k := page.Kept{Tab: tab, Browser: browser}
+	c := config.Config{Server: at, ListenBrainz: "somebody", Suggestions: config.Suggestions{Without: []string{"Polka"}}}
+	if err := k.Save(c); err != nil {
+		t.Fatal(err)
+	}
+	if browser.has("Polka") || browser.has("somebody") || !tab.has("Polka") {
+		t.Error("shared settings stay without being signed in")
+	}
+	if err := k.Stay(true); err != nil {
+		t.Fatal(err)
+	}
+	a := &page.App{Kept: k, Name: "x"}
+	o, err := a.Options(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := o.SaveReactions(suggest.Reactions{Wishes: []suggest.Wish{{Artist: "Somebody", Album: "Elsewhere"}}}); err != nil || !browser.has("Elsewhere") {
+		t.Fatal("not kept: ", err)
+	}
+	if _, err := o.Share(config.Config{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := o.Shared.Sync(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	if browser.has("Elsewhere") || tab.has("Elsewhere") {
+		t.Error("a sync brought the wishes back")
+	}
+	if s, err := h.client(t).Setup(ctx); err != nil || len(s.Libraries) == 0 || s.Libraries[0].User != "" {
+		t.Errorf("%v %+v", err, s)
 	}
 }
 

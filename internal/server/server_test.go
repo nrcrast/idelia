@@ -20,6 +20,7 @@ import (
 	"github.com/nrcrast/idelia/internal/server"
 	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/share"
+	"github.com/nrcrast/idelia/internal/subsonic"
 )
 
 // keeper is one that notes what it is asked to do.
@@ -122,6 +123,24 @@ func (h *home) pair(name string) *api.Client {
 		h.t.Fatal(err)
 	}
 	return c
+}
+
+func TestAddressKeepsItsPath(t *testing.T) {
+	t.Parallel()
+	for _, typed := range []string{"http://x/a%2523", "http://x/a%253F", "http://x/a%23", "http://x/a%3Fb"} {
+		clean, err := subsonic.CleanAddress(typed) // as when it is set up
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := subsonic.New("x", clean, subsonic.Credentials{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := c.Request(context.Background(), "GET", "ping", nil)
+		if err != nil || !strings.HasSuffix(r.URL.Path, "/rest/ping.view") {
+			t.Errorf("%s: %v %v", typed, err, r.URL)
+		}
+	}
 }
 
 func TestCodes(t *testing.T) {

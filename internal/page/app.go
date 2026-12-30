@@ -25,7 +25,8 @@ type App struct {
 	Servers Servers
 
 	mu sync.Mutex
-	at *api.Client // the idelia server; nil without one
+	at *api.Client    // the idelia server; nil without one
+	as *member.Member // the same
 }
 
 // Options returns those for the screens, given the address of the idelia
@@ -72,20 +73,28 @@ func (a *App) sharing(c config.Config) (ui.Sharing, error) {
 	s := ui.Sharing{Save: a.Kept.Save}
 	copied := shared{a.Kept}
 	if c.Server.URL == "" || c.Server.Key == "" {
-		a.use(nil)
+		a.use(nil, nil)
 		return s, copied.forget()
 	}
 	x, err := api.At(c.Server.URL, c.Server.Key)
 	if err != nil {
 		return s, err
 	}
-	a.use(x)
 	s.Server = x
-	member.Join(member.Options{Send: x.Sync, Store: copied, Name: a.Name, Has: share.Shared{Suggestions: &c.Suggestions}}).Share(&s)
+	m := member.Join(member.Options{Send: x.Sync, Store: copied, Name: a.Name, Has: share.Shared{Suggestions: &c.Suggestions}})
+	a.use(x, m)
+	m.Share(&s)
 	return s, nil
 }
 
-func (a *App) use(x *api.Client) { a.mu.Lock(); defer a.mu.Unlock(); a.at = x }
+func (a *App) use(x *api.Client, m *member.Member) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.as != nil {
+		a.as.Close()
+	}
+	a.at, a.as = x, m
+}
 
 func (a *App) pair(ctx context.Context, address, code string) (config.Server, error) {
 	c, err := api.At(address, "")

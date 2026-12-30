@@ -143,7 +143,7 @@ func (k keeper) Setup() (api.Setup, error) {
 			continue
 		}
 		x := api.Of(l)
-		x.Salt, x.Token = "", ""
+		x.User, x.Salt, x.Token = "", "", ""
 		s.Libraries = append(s.Libraries, x)
 	}
 	return s, nil
@@ -193,7 +193,7 @@ func (k keeper) SetLibrary(ctx context.Context, l api.Library) error {
 	if err != nil {
 		return err
 	}
-	if l.URL = address; l.Name == "" || l.User == "" {
+	if l.URL = address; l.Name == "" || l.User == "" && l.Token != "" {
 		return errors.New("a library needs a name and a user")
 	}
 	is := func(x config.Library) bool { return x.Name == l.Name }
@@ -205,10 +205,10 @@ func (k keeper) SetLibrary(ctx context.Context, l api.Library) error {
 			return errors.New("the server's config can't be read")
 		}
 		i := slices.IndexFunc(c.Libraries, is)
-		if i < 0 || c.Libraries[i].URL != l.URL || c.Libraries[i].User != l.User {
+		if i < 0 || c.Libraries[i].URL != l.URL || l.User != "" && c.Libraries[i].User != l.User {
 			return errors.New("this needs the login again")
 		}
-		l.Salt, l.Token = c.Libraries[i].Salt, c.Libraries[i].Token
+		l.User, l.Salt, l.Token = c.Libraries[i].User, c.Libraries[i].Salt, c.Libraries[i].Token
 	}
 	sv, err := subsonic.New(l.Name, l.URL, subsonic.Credentials{User: l.User, Salt: l.Salt, Token: l.Token})
 	if err != nil {
