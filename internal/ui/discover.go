@@ -38,7 +38,7 @@ type discovery struct {
 	lists  suggest.Lists
 	made   time.Time // zero before the first
 	busy   bool
-	again  bool // something changed while busy
+	again  bool // something changed while busy, or while albums were read
 	err    error
 	owned  suggest.Owned
 	before *suggest.Reactions // the last one; nil if there is nothing to undo
@@ -84,7 +84,8 @@ func (a *App) discover(again bool) tea.Cmd {
 	q := Question{Config: a.o.Config, Whole: true, Reactions: a.o.Reactions, Again: again}
 	for _, sh := range a.mixed() {
 		if sh.loading {
-			return nil // comes back when it is done
+			a.disc.again = true // when it is done
+			return nil
 		}
 		q.Whole = q.Whole && sh.err == nil
 		q.Albums = append(q.Albums, sh.albums...)
@@ -92,7 +93,7 @@ func (a *App) discover(again bool) tea.Cmd {
 			q.Servers = append(q.Servers, s)
 		}
 	}
-	a.disc.busy, a.disc.err = true, nil
+	a.disc.busy, a.disc.again, a.disc.err = true, false, nil
 	ask := a.o.Discover
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), listsTime)
@@ -104,7 +105,7 @@ func (a *App) discover(again bool) tea.Cmd {
 
 // discoverLater makes the lists for the first time, or when they are old.
 func (a *App) discoverLater() tea.Cmd {
-	if a.disc.busy || time.Since(a.disc.made) < listsAge {
+	if a.disc.busy || !a.disc.again && time.Since(a.disc.made) < listsAge {
 		return nil
 	}
 	return a.discover(false)
