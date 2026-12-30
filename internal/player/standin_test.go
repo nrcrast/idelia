@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -18,6 +19,7 @@ import (
 // fakeDeck is a browser that makes no sound. It reads WAV files.
 type fakeDeck struct {
 	exact bool
+	slow  string // the end of an address that takes longer
 
 	mu     sync.Mutex
 	base   time.Time
@@ -27,6 +29,7 @@ type fakeDeck struct {
 	volume float64
 	open   []*fakeSound // not closed
 	starts []string     // of sounds there as a whole
+	whose  []string     // the names of their files
 	kinds  []string     // how each was opened
 	most   int          // the most sounds that were open as a whole at once
 }
@@ -99,6 +102,9 @@ func (s *fakeSound) read() ([]byte, error) {
 }
 
 func (s *fakeSound) run() {
+	if s.d.slow != "" && strings.HasSuffix(s.src, s.d.slow) {
+		time.Sleep(200 * time.Millisecond)
+	}
 	b, err := s.read()
 	if err != nil || len(b) < 44 || s.whole && strings.Contains(s.src, "odd") {
 		s.tell(SoundEvent{Kind: SoundFailed, Why: "the browser can't play it"})
@@ -140,6 +146,7 @@ func (s *fakeSound) Start(at, from float64) {
 	s.set, s.ended, s.at, s.from = true, false, at, from
 	if s.whole {
 		s.d.starts = append(s.d.starts, fmt.Sprintf("%.3f+%.3f", at, s.length-from))
+		s.d.whose = append(s.d.whose, s.src[strings.LastIndex(s.src, "/")+1:])
 	}
 }
 func (s *fakeSound) Hold() { s.d.mu.Lock(); defer s.d.mu.Unlock(); s.set = false }
@@ -201,10 +208,16 @@ func withDeck(t *testing.T, d *fakeDeck) (*Player, string) {
 }
 
 // Each track begins exactly when the one before ends, also after a pause and
-// a jump within a track.
+// a jump within a track. That may come before the next one is loaded.
 func TestStartsExactly(t *testing.T) {
-	t.Parallel()
+	for _, slow := range []string{"", "d.wav"} {
+		t.Run("slow "+slow, func(t *testing.T) { t.Parallel(); startsExactly(t, slow) })
+	}
+}
+
+func startsExactly(t *testing.T, slow string) {
 	d := newFakeDeck(true)
+	d.slow = slow
 	p, dir := withDeck(t, d)
 	if err := p.Play(files(t, dir, 1500*time.Millisecond, "a", "b", "c", "d"), 0); err != nil {
 		t.Fatal(err)
@@ -224,32 +237,24 @@ func TestStartsExactly(t *testing.T) {
 	if d.most > 2 {
 		t.Errorf("%d decoded tracks at once", d.most)
 	}
-	// The last start of d is where c ended, and c's first where b ended.
-	at := func(i int) (at, end float64) {
-		var left float64
-		if _, err := fmt.Sscanf(d.starts[i], "%f+%f", &at, &left); err != nil {
+	// A start may be moved, so there can be several of a track.
+	at, ends := map[string][]float64{}, map[string]float64{}
+	for i, x := range d.starts {
+		var from, left float64
+		if _, err := fmt.Sscanf(x, "%f+%f", &from, &left); err != nil {
 			t.Fatal(err)
 		}
-		return at, at + left
+		at[d.whose[i]], ends[d.whose[i]] = append(at[d.whose[i]], from), from+left
 	}
-	n := len(d.starts)
-	if n < 5 {
-		t.Fatalf("starts %v", d.starts)
+	b, c, last := at["b.wav"], at["c.wav"], at["d.wav"]
+	if len(b) == 0 || len(c) < 2 || len(last) == 0 {
+		t.Fatalf("starts %v of %v", d.starts, d.whose)
 	}
-	last, _ := at(n - 1)
-	_, c := at(n - 2)
-	if math.Abs(last-c) > 0.002 {
-		t.Errorf("d began at %.3f and c ended at %.3f: %v", last, c, d.starts)
+	if !slices.ContainsFunc(c, func(x float64) bool { return math.Abs(x-ends["b.wav"]) < 0.002 }) {
+		t.Errorf("c didn't begin when b ended, at %.3f: %v of %v", ends["b.wav"], d.starts, d.whose)
 	}
-	found := false
-	_, b := at(n - 5)
-	for i := range n {
-		if x, _ := at(i); i != n-5 && math.Abs(x-b) < 0.002 {
-			found = true
-		}
-	}
-	if !found {
-		t.Errorf("nothing began when b ended, at %.3f: %v", b, d.starts)
+	if x := last[len(last)-1]; math.Abs(x-ends["c.wav"]) > 0.002 {
+		t.Errorf("d began at %.3f and c ended at %.3f: %v of %v", x, ends["c.wav"], d.starts, d.whose)
 	}
 	if len(d.open) != 0 {
 		t.Errorf("%d sounds are still there", len(d.open))
