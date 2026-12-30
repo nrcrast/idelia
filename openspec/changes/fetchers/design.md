@@ -4,7 +4,8 @@
 
 **Fetchers ask; the server never calls.** It needs no address of theirs, and they may be off.
 
-**A key of its own kind.** The code decides it, so a program can't make itself a device. A fetcher's key doesn't
+**A key of its own kind.** Code and program both have to say that it is a fetcher, so that none gets a device's
+access by mistake. Fetchers are kept apart in the file, as an older server would take them for devices. A fetcher's key doesn't
 open `/api/sync`, `/api/devices`, `/api/setup` or `/rest/`, and a device's key doesn't open the fetchers' calls.
 
 **Complete lists both ways,** as with `hand_over`. What isn't in a report has no state, so nothing has to be taken
@@ -29,5 +30,6 @@ only done with a fetcher paired or a command set.
 
 ## Risks
 
-- **A fetcher sends rubbish or very much** → limits on size and number, no control characters, unknown states refused.
+- **A fetcher sends rubbish or very much** → limits on size and number, no control characters, unknown states refused,
+  and devices only get what is about the lists.
 - **Old states** → a report has no end date; docs ask fetchers to report after each round, and withdrawing one clears it.

@@ -306,7 +306,7 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 	if name = name[:min(len(name), 60)]; len(name) == 0 {
 		name = []rune("a device")
 	}
-	d, err := s.devs.pair(q.Code, string(name))
+	d, err := s.devs.pair(q.Code, string(name), q.Fetcher)
 	if err != nil {
 		s.log.Print("a device wasn't paired: ", err)
 		fail(w, http.StatusForbidden, err)

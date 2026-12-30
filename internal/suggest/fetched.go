@@ -58,13 +58,23 @@ func CheckFetched(fs []Fetched) error {
 	return nil
 }
 
-// Furthest puts reports together. Of several about the same thing, the one
-// that is furthest counts.
-func Furthest(reports map[string][]Fetched) []Fetched {
+// Furthest puts reports together, as far as they are about these tracks and
+// wishes. Of several about the same thing, the one that is furthest counts.
+func Furthest(reports map[string][]Fetched, week []Track, wishes []Wish) []Fetched {
+	about := map[string]bool{}
+	for _, t := range week {
+		about[Fetched{Artist: t.Artist, Title: t.Title}.key()] = true
+	}
+	for _, w := range wishes {
+		about[Fetched{Artist: w.Artist, Album: w.Album}.key()] = true
+	}
 	best := Progress{}
 	for _, fs := range reports {
 		for _, f := range fs {
 			k := f.key()
+			if !about[k] {
+				continue
+			}
 			was, there := best[k]
 			if !there || cmp.Or(slices.Index(states, f.State)-slices.Index(states, was.State), cmp.Compare(was.Why, f.Why)) > 0 {
 				best[k] = f

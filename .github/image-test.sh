@@ -32,7 +32,7 @@ curl -fsS $page/ | grep -q '<title>idelia'
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$page/rest/stream.view?id=1&u=x")" = 401 ]
 # A program that fetches music, as in docs/fetchers.md.
 code=$(docker exec idelia-test idelia pair --fetcher | head -n 1)
-robot=$(curl -fsS $at/pair -d "{\"code\":\"$code\",\"name\":\"robot\"}" | jq -er .key)
+robot=$(curl -fsS $at/pair -d "{\"code\":\"$code\",\"name\":\"robot\",\"fetcher\":true}" | jq -er .key)
 curl -fsS -X PUT $at/fetched -H "Authorization: Bearer $robot" -d '{"items":[{"artist":"Ann","album":"One","state":"not-found","why":"no"}]}'
 sync '{"version":1,"changes":[]}' | jq -e '.fetched[0].state == "not-found"'
 [ "$(curl -s -o /dev/null -w '%{http_code}' $at/devices -H "Authorization: Bearer $robot")" = 403 ]

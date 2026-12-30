@@ -14,4 +14,4 @@
 ## 3. Result
 
 - [ ] 3.1 `docs/fetchers.md`; the other pages point there. Verify: links work, and the example runs in the image test.
-- [ ] 3.2 A security review, with its findings dealt with.
+- [x] 3.2 A security review, with its findings dealt with.

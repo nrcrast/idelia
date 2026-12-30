@@ -147,7 +147,12 @@ func (k keeper) take(ctx context.Context, q share.Request) (a share.Reply, f sha
 
 // answer adds what is shared, and the lists if the device has others.
 func (f sharedFile) answer(a share.Reply, q share.Request) share.Reply {
-	a.Shared, a.Made, a.Fetched = f.State.Shared(), f.Made, suggest.Furthest(f.Fetched)
+	a.Shared, a.Made = f.State.Shared(), f.Made
+	var week []suggest.Track
+	if f.Lists != nil {
+		week = f.Lists.Week
+	}
+	a.Fetched = suggest.Furthest(f.Fetched, week, a.Shared.Reactions.Wishes)
 	if !f.Made.Equal(q.Have) {
 		a.Lists = f.Lists
 	}

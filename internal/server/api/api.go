@@ -31,6 +31,9 @@ var ErrKey = errors.New("this device has no access any more; pair it again in th
 type Joining struct {
 	Code string `json:"code"`
 	Name string `json:"name"` // of the device
+	// Fetcher tells that a program asks that fetches music. The code must be
+	// for one, too, so that none gets a device's access by mistake.
+	Fetcher bool `json:"fetcher,omitempty"`
 }
 
 // Joined is the answer.
@@ -124,7 +127,7 @@ func (c *Client) Key() string { return c.key }
 // Pair gets access with a code. After that, the client has a key.
 func (c *Client) Pair(ctx context.Context, code, name string) error {
 	var j Joined
-	if err := c.do(ctx, http.MethodPost, "pair", Joining{code, name}, &j); err != nil {
+	if err := c.do(ctx, http.MethodPost, "pair", Joining{Code: code, Name: name}, &j); err != nil {
 		return err
 	}
 	if j.Key == "" {

@@ -39,7 +39,7 @@ var (
 type device struct {
 	ID, Name, Key string
 	User          string // whose it is; there is only one so far
-	Fetcher       bool   `json:",omitempty"` // a program that only learns what is wanted
+	Fetcher       bool   `json:"-"` // a program that only learns what is wanted
 	Since, Seen   time.Time
 }
 
@@ -52,6 +52,9 @@ type devices struct {
 	kept struct {
 		Server  string // this server's ID
 		Devices []device
+		// Fetchers are apart in the file, as a server from before there were
+		// any would take them for devices.
+		Fetchers []device `json:",omitempty"`
 	}
 	tried string // the hash of the code that wrong ones were tried for
 	wrong int
@@ -80,13 +83,27 @@ func loadDevices(dir string, now func() time.Time) (*devices, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s can't be read: %w", d.path(), err)
 	}
+	for _, x := range d.kept.Fetchers {
+		x.Fetcher = true
+		d.kept.Devices = append(d.kept.Devices, x)
+	}
+	d.kept.Fetchers = nil
 	return d, nil
 }
 
 func (d *devices) path() string { return filepath.Join(d.dir, "devices.json") }
 
 func (d *devices) keep() error {
-	b, err := json.Marshal(d.kept)
+	x := d.kept
+	x.Devices, x.Fetchers = []device{}, nil
+	for _, y := range d.kept.Devices {
+		if y.Fetcher {
+			x.Fetchers = append(x.Fetchers, y)
+		} else {
+			x.Devices = append(x.Devices, y)
+		}
+	}
+	b, err := json.Marshal(x)
 	if err != nil {
 		return err
 	}
@@ -121,8 +138,8 @@ func NewCode(dir string, now time.Time, fetcher bool) (api.Code, error) {
 	return x, file.Write(codePath(dir), b)
 }
 
-// pair gives a device a key if the code is right.
-func (d *devices) pair(code, name string) (x device, err error) {
+// pair gives a device or fetcher a key if the code is right and for one.
+func (d *devices) pair(code, name string, fetcher bool) (x device, err error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	var p pending
@@ -144,6 +161,12 @@ func (d *devices) pair(code, name string) (x device, err error) {
 			_ = os.Remove(codePath(d.dir))
 		}
 		return x, errCode
+	}
+	switch { // the code stays valid
+	case p.Fetcher && !fetcher:
+		return x, errors.New("this code is for a program that fetches music; idelia pair shows one for a device")
+	case !p.Fetcher && fetcher:
+		return x, errors.New("this code is for a device; idelia pair --fetcher shows one for a program")
 	}
 	if len(d.kept.Devices) >= mostDevices {
 		return x, errors.New("there are too many devices; take one away first")

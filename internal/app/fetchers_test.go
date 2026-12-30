@@ -42,7 +42,7 @@ func (h *aServer) robot(t *testing.T) *robot {
 	}
 	r := &robot{t: t, url: h.web.URL}
 	var got struct{ Key string }
-	r.call("POST", "/api/pair", map[string]string{"code": code, "name": "robot"}, &got)
+	r.call("POST", "/api/pair", map[string]any{"code": code, "name": "robot", "fetcher": true}, &got)
 	r.key = got.Key
 	return r
 }

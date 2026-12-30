@@ -2,9 +2,12 @@ package server_test
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -17,14 +20,46 @@ import (
 func (h *home) fetcher(name string) string {
 	h.t.Helper()
 	x, err := server.NewCode(h.dir, h.clock(), true)
-	c := h.at("")
-	if err == nil {
-		err = c.Pair(context.Background(), x.Code, name)
-	}
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	return c.Key()
+	if err := h.at("").Pair(context.Background(), x.Code, "laptop"); err == nil || !strings.Contains(err.Error(), "is for a program") {
+		h.t.Errorf("a device with a fetcher's code: %v", err)
+	}
+	code, b := call(h.t, "POST", h.url+"/api/pair", "", `{"code":"`+x.Code+`","name":"`+name+`","fetcher":true}`)
+	var got struct{ Key string }
+	if json.Unmarshal([]byte(b), &got) != nil || got.Key == "" {
+		h.t.Fatalf("%d %s", code, b)
+	}
+	return got.Key
+}
+
+// Neither a device's code nor a server that knows no fetchers gives a program
+// more access.
+func TestFetcherStaysOne(t *testing.T) {
+	t.Parallel()
+	h := newHome(t)
+	h.k.want("a")
+	c := h.code()
+	if code, b := call(t, "POST", h.url+"/api/pair", "", `{"code":"`+c+`","name":"robot","fetcher":true}`); code != http.StatusForbidden || !strings.Contains(b, "is for a device") {
+		t.Errorf("%d %s", code, b)
+	}
+	if err := h.at("").Pair(context.Background(), c, "laptop"); err != nil {
+		t.Error("the code is still good: ", err)
+	}
+	key := h.fetcher("robot")
+	b, err := os.ReadFile(filepath.Join(h.dir, "devices.json"))
+	var old struct{ Devices []struct{ Name, Key string } } // as before there were fetchers
+	if err != nil || json.Unmarshal(b, &old) != nil || len(old.Devices) != 1 || old.Devices[0].Name != "laptop" {
+		t.Errorf("%v %+v", err, old)
+	}
+	h.start()
+	if code, _ := call(t, "GET", h.url+"/api/wanted", key, ""); code != http.StatusOK {
+		t.Errorf("after a new start: %d", code)
+	}
+	if code, _ := call(t, "GET", h.url+"/api/devices", key, ""); code != http.StatusForbidden {
+		t.Errorf("after a new start, as a device: %d", code)
+	}
 }
 
 func call(t *testing.T, method, url, key, body string) (int, string) {

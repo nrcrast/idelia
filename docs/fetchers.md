@@ -19,7 +19,7 @@ docker exec idelia-server idelia pair --fetcher
 It works once, for 10 minutes. The program trades it for a key of its own, which it has to keep:
 
 ```
-curl http://nas:4534/api/pair -d '{"code":"ABCD-EFGH","name":"my program"}'
+curl http://nas:4534/api/pair -d '{"code":"ABCD-EFGH","name":"my program","fetcher":true}'
 {"key":"…"}
 ```
 
@@ -65,7 +65,7 @@ curl -X PUT http://nas:4534/api/fetched -H "Authorization: Bearer $KEY" -d '{"it
 - **state** is `waiting`, `searching`, `downloading`, `fetched` or `not-found`.
 - **why** is optional, and shown with `i`.
 - Each report replaces the program's last one, so always send everything, up to 2000 items. What isn't in it has no
-  state. `{"items":[]}` clears all.
+  state, and what idelia didn't ask for isn't shown. `{"items":[]}` clears all.
 
 idelia shows the states beside tracks and wishes. While its New screen is open, they are at most a minute or so old.
 What is in your library by now shows no state, and a wish leaves the wishlist by itself then.

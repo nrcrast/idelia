@@ -9,8 +9,8 @@ func TestFetched(t *testing.T) {
 	t.Parallel()
 	all := Furthest(map[string][]Fetched{
 		"one": {{Artist: "Beyoncé", Album: "Lemonade!", State: NotFound, Why: "nobody has it"}, {Artist: "A", Title: "T", Album: "X", State: Waiting}},
-		"two": {{Artist: "beyonce", Album: "Lemonade", State: Downloading}, {Artist: "A", State: Searching}},
-	})
+		"two": {{Artist: "beyonce", Album: "Lemonade", State: Downloading}, {Artist: "A", State: Searching}, {Artist: "Rubbish", Album: "Nobody asked for", State: Waiting}},
+	}, []Track{{Artist: "A", Title: "T"}}, []Wish{{Artist: "Beyoncé", Album: "Lemonade"}, {Artist: "A"}})
 	p := NewProgress(all)
 	if f, ok := p.Wish("Beyonce", "LEMONADE"); len(all) != 3 || !ok || f.State != Downloading {
 		t.Errorf("%+v", all)
