@@ -148,7 +148,7 @@ func TestClicks(t *testing.T) {
 		for _, k := range []string{"2", "6"} { // the bar is elsewhere on each
 			s.press(k)
 			s.sees("─ 1:00")
-			s.press("[", "[", "[", "[", "[")
+			s.press("[", "[", "[", "[", "[", "[", "[") // to the start, also from the end
 			s.sees("0:0")
 			s.clickOn("─ 1:00", -3)
 			s.sees("0:5")
