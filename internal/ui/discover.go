@@ -12,6 +12,7 @@ import (
 
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/suggest"
 	"github.com/nrcrast/idelia/internal/ui/panel"
 	"github.com/nrcrast/idelia/internal/ui/treelist"
@@ -68,7 +69,7 @@ type newRow struct {
 }
 
 func (a *App) canDiscover() bool {
-	return a.o.Hub != nil || a.o.Discover != nil && a.o.Config.ListenBrainz != ""
+	return a.o.Shared != nil || a.o.Discover != nil && a.o.Config.ListenBrainz != ""
 }
 
 // discover makes the lists of new music, in the background.
@@ -92,10 +93,11 @@ func (a *App) discover(again bool) tea.Cmd {
 		}
 	}
 	a.disc.busy, a.disc.err = true, nil
+	ask := a.o.Discover
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), listsTime)
 		defer cancel()
-		l, err := a.o.Discover(ctx, q)
+		l, err := ask(ctx, q)
 		return listsMsg{l, err}
 	}
 }
@@ -328,12 +330,12 @@ func (a *App) newKey(k string) (bool, tea.Cmd) {
 		if !a.canDiscover() {
 			return true, a.askUser()
 		}
-		if a.o.Hub != nil {
-			return true, tea.Batch(a.say("The hub makes new lists; this takes a minute or two", false), a.syncNow(true))
+		if a.o.Shared != nil {
+			return true, tea.Batch(a.say("The idelia server makes new lists; this takes a minute or two", false), a.syncNow(true))
 		}
 		return true, tea.Batch(a.say("Asking ListenBrainz and your server; this takes up to a minute", false), a.discover(true))
 	case k == "enter" && !on:
-		if a.o.Discover != nil && a.o.Hub == nil && !a.disc.busy {
+		if a.o.Discover != nil && a.o.Shared == nil && !a.disc.busy {
 			return true, a.askUser()
 		}
 	}
@@ -478,15 +480,15 @@ func (a *App) askUser() tea.Cmd {
 	if a.o.Discover == nil {
 		return nil
 	}
-	if a.o.Hub != nil {
-		return a.say("The hub asks ListenBrainz, so the name is in its config", false)
-	}
 	cmd := a.askName("New music · your ListenBrainz user name", a.o.Config.ListenBrainz, func(name string) tea.Cmd {
 		c := a.o.Config
 		c.ListenBrainz = name
 		ok, cmd := a.save(c)
 		if !ok {
 			return cmd
+		}
+		if sv := a.o.Server; sv != nil {
+			return a.tell("The idelia server asks for "+name+" now", func(ctx context.Context) (api.Code, error) { return api.Code{}, sv.SetUser(ctx, name) })
 		}
 		a.disc.lists = suggest.Lists{}
 		a.showNew()
@@ -566,7 +568,7 @@ func (a *App) tune(row int, was config.Suggestions) {
 		{label: "Singles, too", part: "‹ " + onOff(s.Singles) + " ›", change: set(6, func(s *config.Suggestions, _ int) { s.Singles = !s.Singles })},
 		{label: "ListenBrainz user name", part: a.o.Config.ListenBrainz, run: a.askUser},
 	}
-	if a.o.Hub != nil {
+	if a.o.Shared != nil {
 		part := "these settings are for all your computers"
 		if len(s.HandOver) > 0 {
 			part = "hands over; the command in this computer's config isn't used"
@@ -574,7 +576,7 @@ func (a *App) tune(row int, was config.Suggestions) {
 		if a.syncing.failed {
 			part = "not reached; it is tried again"
 		}
-		items[len(items)-1] = menuItem{label: "Hub", part: part}
+		items[len(items)-1] = menuItem{label: "idelia server", part: part}
 	}
 	a.choose("New music · settings", items, nil)
 	a.menu.leave = func() tea.Cmd {
@@ -582,8 +584,8 @@ func (a *App) tune(row int, was config.Suggestions) {
 		if fmt.Sprint(s) == fmt.Sprint(was) || !a.canDiscover() {
 			return nil
 		}
-		if a.o.Hub != nil {
-			return tea.Batch(a.say("The hub makes the lists anew…", false), a.syncNow(false))
+		if a.o.Shared != nil {
+			return tea.Batch(a.say("The idelia server makes the lists anew…", false), a.syncNow(false))
 		}
 		return tea.Batch(a.say("Making the lists anew…", false), a.discover(false))
 	}
@@ -596,8 +598,10 @@ func (a *App) newView(w, h int) string {
 	iw, ih := panel.Inner(w, h)
 	counter := ""
 	switch {
-	case a.o.Hub != nil && a.syncing.busy:
-		counter = "asking the hub…"
+	case a.o.Shared != nil && a.syncing.busy:
+		counter = "asking the idelia server…"
+	case a.o.Shared != nil && a.syncing.making:
+		counter = "the idelia server makes new lists…"
 	case a.disc.busy:
 		counter = "asking ListenBrainz and your server…"
 	case !a.disc.lists.Monday.IsZero():
@@ -613,10 +617,10 @@ func (a *App) newView(w, h int) string {
 		body = a.middle(iw, ih, a.theme.Muted, "New music isn't available here.")
 	case !a.canDiscover():
 		body = a.middle(iw, ih, a.theme.Muted, "idelia can suggest music you don't have, from what you listened to.\nIt needs your ListenBrainz user name.\n\nPress Enter to type it. Nothing is asked before that.")
-	case a.disc.busy || loading || a.syncing.busy:
+	case a.disc.busy || loading || a.syncing.busy || a.syncing.making:
 		body = a.middle(iw, ih, a.theme.Muted, "Looking for new music. The first time takes a minute or two…")
-	case a.disc.err != nil && a.o.Hub != nil:
-		body = a.middle(iw, ih, a.theme.Error, a.disc.err.Error()+"\n\nPress r to ask the hub for them.")
+	case a.disc.err != nil && a.o.Shared != nil:
+		body = a.middle(iw, ih, a.theme.Error, a.disc.err.Error()+"\n\nPress r to ask the idelia server for them.")
 	case a.disc.err != nil:
 		body = a.middle(iw, ih, a.theme.Error, a.disc.err.Error()+"\n\nPress r to try again, or Enter to change the user name.")
 	default:

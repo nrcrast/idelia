@@ -82,6 +82,7 @@ const (
 	rowCovers
 	rowTheme
 	rowTabs
+	rowServer
 	rowLibraries
 )
 
@@ -243,6 +244,8 @@ func (a *App) settingsKey(k string) tea.Cmd {
 			a.chooseTheme()
 		case s.row == rowTabs:
 			return a.changeTabSite(1) // there are two
+		case s.row == rowServer && k == "enter":
+			return a.openServer()
 		case s.row == last && k == "enter":
 			a.addLibrary()
 		}
@@ -336,7 +339,8 @@ func (a *App) settingsView(w, h int) string {
 		muted("Even out loudness (ReplayGain):"), line(rowGain, "‹ "+gainName+" ›"), muted(gainNote), line(rowBoost, "‹ Overall: "+a.boostName()+" ›"), "",
 		muted("Covers:"), line(rowCovers, "‹ "+coverNames[a.covers()]+" ›"), muted(a.coverNote()), "",
 		muted("Colours:"), line(rowTheme, a.theme.Name+" …"), "",
-		muted("Guitar tabs, with T:"), line(rowTabs, "‹ "+tabSites[a.tabSite()].name+" ›"), "", muted("Libraries")}
+		muted("Guitar tabs, with T:"), line(rowTabs, "‹ "+tabSites[a.tabSite()].name+" ›"), "",
+		muted("Shared with your other devices:"), line(rowServer, a.serverRow()), "", muted("Libraries")}
 	selected := 1
 	switch s.row {
 	case rowShortest:
@@ -355,6 +359,8 @@ func (a *App) settingsView(w, h int) string {
 		selected = 19
 	case rowTabs:
 		selected = 22
+	case rowServer:
+		selected = 25
 	}
 	for i, sh := range a.shelves {
 		text := col(sh.name(), 20) + "  "

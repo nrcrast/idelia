@@ -1,4 +1,4 @@
-package hub
+package share
 
 import (
 	"encoding/json"

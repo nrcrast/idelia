@@ -155,7 +155,7 @@ func (a *App) hand(m handMsg) tea.Cmd {
 	}
 	own := a.disc.owned
 	h.busy = true
-	command := a.o.Config.Suggestions.HandOver
+	command, give := a.o.Config.Suggestions.HandOver, a.o.HandOver
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), handTime)
 		defer cancel()
@@ -166,7 +166,7 @@ func (a *App) hand(m handMsg) tea.Cmd {
 			}
 			msg.Owned = append(msg.Owned, ss...)
 		}
-		return handedMsg{a.o.HandOver(ctx, command, msg)}
+		return handedMsg{give(ctx, command, msg)}
 	}
 }
 

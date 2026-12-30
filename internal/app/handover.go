@@ -16,7 +16,10 @@ import (
 	"github.com/nrcrast/idelia/internal/suggest"
 )
 
-const handLimit = 30 * time.Second
+const (
+	handLimit  = 30 * time.Second
+	mostOutput = 1 << 20
+)
 
 // handed is the last message that a command took.
 type handed struct {
@@ -78,7 +81,7 @@ func runWith(ctx context.Context, limit time.Duration, command []string, in []by
 type capped struct{ bytes.Buffer }
 
 func (c *capped) Write(p []byte) (int, error) {
-	if c.Len()+len(p) > mostInput {
+	if c.Len()+len(p) > mostOutput {
 		return 0, errors.New("too much output")
 	}
 	return c.Buffer.Write(p)

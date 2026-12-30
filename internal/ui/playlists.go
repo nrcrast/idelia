@@ -11,6 +11,8 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/ui/panel"
 	"github.com/nrcrast/idelia/internal/ui/treelist"
@@ -819,13 +821,25 @@ func (a *App) promptKey(msg tea.KeyPressMsg) tea.Cmd {
 
 // Drawing.
 
+// promptNote returns the lines of the note in a box w wide.
+func (a *App) promptNote(w int) []string {
+	if a.prompt.note == nil {
+		return nil
+	}
+	iw, _ := panel.Inner(w, 1)
+	note, _ := a.prompt.note(a.prompt.in.Value())
+	return strings.Split(ansi.Wrap(note, max(iw-2, 1), ""), "\n")
+}
+
 func (a *App) promptView(w, h int) string {
 	iw, _ := panel.Inner(w, h)
 	a.prompt.in.SetWidth(max(min(iw-6, 60), 1))
 	body := "\n " + a.fg(a.theme.Accent).Render(a.prompt.label) + a.prompt.in.View()
 	if a.prompt.note != nil {
-		note, _ := a.prompt.note(a.prompt.in.Value())
-		body += "\n\n " + a.fg(a.theme.Muted).Render(note)
+		body += "\n"
+		for _, l := range a.promptNote(w) {
+			body += "\n " + a.fg(a.theme.Muted).Render(l)
+		}
 	}
 	return panel.Render(a.theme, panel.Opts{Title: a.prompt.title, Focused: true, Width: w, Height: h}, body)
 }

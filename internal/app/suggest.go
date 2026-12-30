@@ -128,15 +128,15 @@ func Suggest(ctx context.Context, o SuggestOptions, args []string) error {
 	if o.Now.IsZero() {
 		o.Now = time.Now()
 	}
-	if *last && len(c.Hub) == 0 {
+	if *last && c.Server.URL == "" {
 		return o.lastWeek(*links)
 	}
 
 	if failed != nil {
 		return failed
 	}
-	if *isTracks && len(c.Hub) > 0 {
-		return o.fromHub(*last, *links)
+	if *isTracks && c.Server.URL != "" {
+		return o.shared(*last, *links)
 	}
 	name := strings.TrimSpace(*user)
 	if name == "" {
@@ -312,10 +312,10 @@ func (o SuggestOptions) weeks() (path string, ws []week, err error) {
 	return path, ws, err
 }
 
-// fromHub prints the tracks of the week that the hub chose.
-func (o SuggestOptions) fromHub(last, links bool) error {
+// shared prints the tracks of the week that the server chose.
+func (o SuggestOptions) shared(last, links bool) error {
 	if last {
-		return errors.New("your computers use a hub, and it has the earlier lists")
+		return errors.New("your devices use an idelia server, and it has the earlier lists")
 	}
 	path := o.WeeksPath
 	if path == "" {
@@ -324,10 +324,10 @@ func (o SuggestOptions) fromHub(last, links bool) error {
 			return err
 		}
 	}
-	var c hubCopy
+	var c sharedCopy
 	b, err := os.ReadFile(filepath.Join(filepath.Dir(path), "shared.json"))
 	if err != nil || json.Unmarshal(b, &c) != nil || c.Lists == nil {
-		return errors.New("there is no list from the hub yet; start idelia once")
+		return errors.New("there is no list from the idelia server yet; start idelia once")
 	}
 	ts := slices.DeleteFunc(slices.Clone(c.Lists.Week), func(t suggest.Track) bool { return c.Shared.Reactions.Hides(t.Artist) })
 	var out strings.Builder

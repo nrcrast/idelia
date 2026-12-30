@@ -15,11 +15,7 @@ import (
 const rest = 4
 
 // week is the list of tracks of one week.
-type week struct {
-	Monday string // 2026-12-21
-	For    string // whom, and with which settings
-	Tracks []suggest.Track
-}
+type week = suggest.Week
 
 func monday(t time.Time) time.Time { return suggest.Monday(t) }
 

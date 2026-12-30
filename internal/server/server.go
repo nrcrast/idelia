@@ -1,0 +1,349 @@
+// Package server lets the user's devices share what idelia keeps, over HTTP.
+// It knows who has access and when work is due; the work itself is a Keeper's.
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/server/api"
+	"github.com/nrcrast/idelia/internal/share"
+)
+
+const (
+	mostSync  = 16 << 20
+	mostOther = 64 << 10
+	jobLimit  = 10 * time.Minute
+	stopLimit = 5 * time.Second
+)
+
+// Job is work that takes long, so that no device waits for it.
+type Job struct {
+	Lists bool // make them if they are due
+	Again bool // even if they aren't
+	Hand  bool // hand the suggestions over
+}
+
+func (j Job) with(k Job) Job {
+	return Job{j.Lists || k.Lists, j.Again || k.Again, j.Hand || k.Hand}
+}
+
+// Keeper keeps what is shared.
+type Keeper interface {
+	// Sync adds changes and answers. The Job is what has to be done then.
+	Sync(context.Context, share.Request) (share.Reply, Job, error)
+	// Do does it, and says in a line what came out.
+	Do(context.Context, Job) (string, error)
+	Setup() (api.Setup, error)
+	SetLibrary(context.Context, api.Library) error
+	SetUser(context.Context, string) error
+}
+
+// Options configures New.
+type Options struct {
+	Dir    string // where the data is
+	Keeper Keeper
+	Log    io.Writer
+	Every  time.Duration    // how often lists may be due; default an hour
+	Now    func() time.Time // default time.Now
+}
+
+// Server is one.
+type Server struct {
+	o    Options
+	devs *devices
+	log  *log.Logger
+
+	mu    sync.Mutex
+	due   Job
+	doing Job
+	wake  chan struct{}
+}
+
+// New returns a server with the data in a folder, which may be empty.
+func New(o Options) (*Server, error) {
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Every == 0 {
+		o.Every = time.Hour
+	}
+	if o.Log == nil {
+		o.Log = io.Discard
+	}
+	d, err := loadDevices(o.Dir, o.Now)
+	if err != nil {
+		return nil, err
+	}
+	return &Server{o: o, devs: d, log: log.New(o.Log, "", log.LstdFlags), wake: make(chan struct{}, 1)}, nil
+}
+
+// Run answers on l and makes lists when they are due, until ctx ends.
+func (s *Server) Run(ctx context.Context, l net.Listener) error {
+	h := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute,
+		WriteTimeout: 2 * time.Minute, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 16 << 10, ErrorLog: log.New(io.Discard, "", 0)}
+	s.log.Printf("idelia server on %s", l.Addr())
+	if len(s.devs.list("")) == 0 {
+		s.log.Print("no device is paired yet; idelia pair shows a code for one")
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	worked := make(chan struct{})
+	go func() { defer close(worked); s.Work(ctx) }()
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		<-ctx.Done()
+		end, cancel := context.WithTimeout(context.Background(), stopLimit)
+		defer cancel()
+		if h.Shutdown(end) != nil {
+			h.Close()
+		}
+	}()
+	err := h.Serve(l)
+	cancel()
+	<-stopped
+	<-worked
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
+}
+
+// Work does what is due, until ctx ends.
+func (s *Server) Work(ctx context.Context) {
+	t := time.NewTicker(s.o.Every)
+	defer t.Stop()
+	s.add(Job{Lists: true, Hand: true})
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			s.add(Job{Lists: true, Hand: true})
+			continue
+		case <-s.wake:
+		}
+		s.mu.Lock()
+		j := s.due
+		s.due, s.doing = Job{}, j
+		s.mu.Unlock()
+		if j == (Job{}) {
+			continue
+		}
+		limited, cancel := context.WithTimeout(ctx, jobLimit)
+		said, err := s.o.Keeper.Do(limited, j)
+		cancel()
+		s.mu.Lock()
+		s.doing = Job{}
+		s.mu.Unlock()
+		if said != "" {
+			s.log.Print(said)
+		}
+		if err != nil && ctx.Err() == nil {
+			s.log.Print(music.Printable(err.Error()))
+		}
+	}
+}
+
+func (s *Server) add(j Job) {
+	if j == (Job{}) {
+		return
+	}
+	s.mu.Lock()
+	s.due = s.due.with(j)
+	s.mu.Unlock()
+	select {
+	case s.wake <- struct{}{}:
+	default: // it will look anyway
+	}
+}
+
+// making reports whether there may soon be new lists.
+func (s *Server) making() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.due.Lists || s.doing.Lists
+}
+
+// Handler answers requests.
+func (s *Server) Handler() http.Handler {
+	m := http.NewServeMux()
+	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = io.WriteString(w, "This is an idelia server. In idelia, open the settings with s and connect to this address.\n")
+	})
+	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { answer(w, struct{}{}, nil) })
+	m.HandleFunc("POST /api/pair", s.pair)
+	known := func(pattern string, f func(http.ResponseWriter, *http.Request, device)) {
+		m.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+			key, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+			d, err := s.devs.who(key)
+			if !ok || err != nil {
+				fail(w, http.StatusUnauthorized, errUnpair)
+				return
+			}
+			f(w, r, d)
+		})
+	}
+	known("POST /api/sync", s.sync)
+	known("POST /api/code", func(w http.ResponseWriter, _ *http.Request, _ device) {
+		c, err := NewCode(s.o.Dir, s.o.Now())
+		answer(w, c, err)
+	})
+	known("GET /api/devices", func(w http.ResponseWriter, _ *http.Request, d device) { answer(w, s.devs.list(d.ID), nil) })
+	known("DELETE /api/devices/{id}", func(w http.ResponseWriter, r *http.Request, d device) {
+		id := r.PathValue("id")
+		if id == "self" {
+			id = d.ID
+		}
+		name, err := s.devs.remove(id)
+		if err == nil {
+			s.log.Printf("%q has no access any more", name)
+		}
+		answer(w, nil, err)
+	})
+	known("GET /api/setup", func(w http.ResponseWriter, _ *http.Request, _ device) {
+		x, err := s.o.Keeper.Setup()
+		answer(w, x, err)
+	})
+	known("PUT /api/setup/library", func(w http.ResponseWriter, r *http.Request, _ device) {
+		var l api.Library
+		if read(w, r, mostOther, &l) {
+			s.changed(w, s.o.Keeper.SetLibrary(r.Context(), l))
+		}
+	})
+	known("PUT /api/setup/listenbrainz", func(w http.ResponseWriter, r *http.Request, _ device) {
+		var name string
+		if read(w, r, mostOther, &name) {
+			s.changed(w, s.o.Keeper.SetUser(r.Context(), name))
+		}
+	})
+	m.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+		fail(w, http.StatusNotFound, errors.New("the server doesn't know this; it may be older than idelia here"))
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Cache-Control", "no-store")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		if !own(r) {
+			fail(w, http.StatusForbidden, errors.New("this site may not use the server"))
+			return
+		}
+		m.ServeHTTP(w, r)
+	})
+}
+
+// own reports whether a request isn't sent by a browser for another site.
+func own(r *http.Request) bool {
+	from := r.Header.Get("Origin")
+	if from == "" {
+		return true
+	}
+	u, err := url.Parse(from)
+	return err == nil && u.Host != "" && strings.EqualFold(u.Host, r.Host)
+}
+
+func (s *Server) changed(w http.ResponseWriter, err error) {
+	if err == nil {
+		s.add(Job{Lists: true, Hand: true})
+	}
+	answer(w, nil, err)
+}
+
+func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
+	var q api.Joining
+	if !read(w, r, mostOther, &q) {
+		return
+	}
+	name := []rune(strings.TrimSpace(music.Printable(q.Name)))
+	if name = name[:min(len(name), 60)]; len(name) == 0 {
+		name = []rune("a device")
+	}
+	key, err := s.devs.pair(q.Code, string(name))
+	if err != nil {
+		s.log.Print("a device wasn't paired: ", err)
+		fail(w, http.StatusForbidden, err)
+		return
+	}
+	s.log.Printf("%q is paired", string(name))
+	answer(w, api.Joined{Key: key}, nil)
+}
+
+func (s *Server) sync(w http.ResponseWriter, r *http.Request, _ device) {
+	var q share.Request
+	if !read(w, r, mostSync, &q) {
+		return
+	}
+	making := s.making() // before looking, so that no lists are missed
+	a, j, err := s.o.Keeper.Sync(r.Context(), q)
+	if err != nil {
+		answer(w, nil, err)
+		return
+	}
+	s.add(j)
+	a.Server, a.Making = s.devs.kept.Server, making || j.Lists
+	answer(w, a, nil)
+}
+
+// read takes a request's content, or answers why not.
+func read(w http.ResponseWriter, r *http.Request, most int64, into any) bool {
+	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, most))
+	if err == nil && json.Unmarshal(b, into) != nil {
+		err = errors.New("this isn't a message from idelia")
+	}
+	if err != nil {
+		fail(w, http.StatusBadRequest, err)
+	}
+	return err == nil
+}
+
+func answer(w http.ResponseWriter, v any, err error) {
+	switch {
+	case err != nil:
+		fail(w, http.StatusUnprocessableEntity, err)
+	case v == nil:
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(v)
+	}
+}
+
+func fail(w http.ResponseWriter, code int, err error) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(api.Failure{Error: err.Error()})
+}
+
+// WriteFile writes a file in one step, readable by its owner only.
+func WriteFile(path string, b []byte) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, ".new-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name()) // no-op after the rename
+	_, err = tmp.Write(b)
+	// Some systems, such as Synology's, give new files the folder's rights.
+	if err = errors.Join(err, tmp.Chmod(0o600), tmp.Close()); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}

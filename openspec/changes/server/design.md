@@ -9,9 +9,9 @@ what is wanted; this is the first step.
 
 ## Decisions
 
-**The hub's code does the work; the server starts it.** `internal/server` has HTTP, pairing, devices and the
-schedule, and knows the rest as three functions. So `idelia hub` keeps working next to it until it is removed,
-and there is one set of rules. A database was considered; one user's wishes fit in a small file that is written
+**The hub's code does the work.** `internal/server` has HTTP, pairing, devices and the schedule. What it keeps
+and how lists are made is behind an interface, and is the hub's code in `internal/app/keeper.go`. The hub
+itself goes. A database was considered; one user's wishes fit in a small file that is written
 in one step.
 
 **The same messages.** `POST /api/sync` has the hub's request and reply, with two more fields: the server's ID,
@@ -22,7 +22,7 @@ one. One worker makes them, hourly and when asked. While it does, the replies sa
 after a few seconds.
 
 **Another ID means joining again.** The device then sends all it has, marked as "from before", which never wins
-over what the server knows. That makes moving from the hub, and a lost volume, harmless.
+over what the server knows. That makes a lost volume harmless.
 
 **Codes** have 8 characters without look-alikes, about 40 bits, with 5 attempts. `idelia pair` writes the
 code's hash into the data folder, and the running server reads it there; no second port or socket is needed.
@@ -51,3 +51,5 @@ without HTTPS, as it does for Navidrome.
   key. A security review comes before publishing.
 - **A user reads "server" as Navidrome.** The screens say "idelia server".
 - **Two programs on one data folder.** The hub's file locks stay.
+- **Handing over.** Until programs can ask the server what is wanted, a `hand_over` in its `config.yaml` works.
+  The next change replaces it, so it isn't in the docs.

@@ -1,0 +1,337 @@
+package ui
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/server/api"
+	"github.com/nrcrast/idelia/internal/subsonic"
+	"github.com/nrcrast/idelia/internal/suggest"
+)
+
+const serverTime = 40 * time.Second // it may try a login for 20
+
+// Sharing is what depends on whether idelia works alone or shares with other
+// devices.
+type Sharing struct {
+	// Server is what it shares through, and Shared what is shared; nil alone.
+	Server *api.Client
+	Shared *Shared
+	Save   func(config.Config) error
+	// Discover makes the lists of new music; nil if that isn't possible.
+	Discover func(context.Context, Question) (suggest.Lists, error)
+	// Reactions are what the user said about them.
+	Reactions     suggest.Reactions
+	SaveReactions func(suggest.Reactions) error
+	// Stations are those on Home, and SaveStations keeps them.
+	Stations     []music.Station
+	SaveStations func([]music.Station) error
+	// HandOver gives a message to a command, unless it had the same before.
+	HandOver func(ctx context.Context, command []string, m suggest.Message) error
+}
+
+type (
+	// pairedMsg is the result of pairing with a server.
+	pairedMsg struct {
+		server config.Server
+		note   string // what it couldn't take over
+		err    error
+	}
+	// serverMsg is what the server said about itself.
+	serverMsg struct {
+		from    *api.Client
+		setup   api.Setup
+		devices []api.Device
+		err     error
+	}
+	// toldMsg is the result of telling the server something.
+	toldMsg struct {
+		from *api.Client
+		text string
+		code api.Code
+		err  error
+	}
+	// leftMsg comes when the server knows that this device left, or can't.
+	leftMsg struct{ from *api.Client }
+)
+
+func (a *App) serverRow() string {
+	switch {
+	case a.o.Pair == nil:
+		return "Not available here"
+	case a.o.Server != nil:
+		return "idelia server at " + a.o.Server.Address() + " …"
+	}
+	return "Connect to an idelia server …"
+}
+
+// openServer shows what there is to do with the server, or asks for one.
+func (a *App) openServer() tea.Cmd {
+	c := a.o.Server
+	switch {
+	case a.o.Pair == nil:
+		return nil
+	case c == nil:
+		return a.askServer("")
+	}
+	return tea.Batch(a.say("Asking the idelia server…", false), func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), serverTime)
+		defer cancel()
+		m := serverMsg{from: c}
+		if m.setup, m.err = c.Setup(ctx); m.err == nil {
+			m.devices, m.err = c.Devices(ctx)
+		}
+		return m
+	})
+}
+
+func (a *App) askServer(address string) tea.Cmd {
+	cmd := a.askName("idelia server", address, func(address string) tea.Cmd {
+		base, err := subsonic.CleanAddress(address)
+		if err != nil {
+			return tea.Batch(a.askServer(address), a.say(capital(err.Error()), true))
+		}
+		return a.askCode(base)
+	})
+	a.prompt.label = "Address: "
+	a.prompt.note = func(typed string) (string, bool) {
+		if subsonic.Exposed(typed) {
+			return "This address has no https, so others on the way could read what is sent.", true
+		}
+		return "It shares your wishlist, stations and new music between your devices.", true
+	}
+	return cmd
+}
+
+func (a *App) askCode(address string) tea.Cmd {
+	cmd := a.askName("idelia server at "+address, "", func(code string) tea.Cmd {
+		c, pair := a.o.Config, a.o.Pair
+		return tea.Batch(a.say("Pairing…", false), func() tea.Msg {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*serverTime)
+			defer cancel()
+			s, err := pair(ctx, address, code)
+			if err != nil {
+				return pairedMsg{err: err}
+			}
+			return pairedMsg{server: s, note: introduce(ctx, s, c)}
+		})
+	})
+	a.prompt.label = "Code: "
+	a.prompt.note = func(string) (string, bool) {
+		return "“idelia pair” on the server shows one, or the settings of a paired device. If the server has none yet, it also gets your music server's login and your ListenBrainz name.", true
+	}
+	return cmd
+}
+
+// introduce tells a new server where the music is. It returns what didn't work.
+func introduce(ctx context.Context, s config.Server, c config.Config) string {
+	x, err := api.At(s.URL, s.Key)
+	if err != nil {
+		return err.Error()
+	}
+	has, err := x.Setup(ctx)
+	if err != nil {
+		return err.Error()
+	}
+	if has.ListenBrainz == "" && c.ListenBrainz != "" {
+		if err := x.SetUser(ctx, c.ListenBrainz); err != nil {
+			return err.Error()
+		}
+	}
+	if len(has.Libraries) > 0 {
+		return ""
+	}
+	for _, l := range c.Libraries {
+		if l.Type != config.TypeSubsonic {
+			continue
+		}
+		if err := x.SetLibrary(ctx, api.Of(l)); err != nil {
+			return err.Error()
+		}
+	}
+	return ""
+}
+
+func (a *App) paired(m pairedMsg) tea.Cmd {
+	if m.err != nil {
+		return a.say("Not paired: "+m.err.Error(), true)
+	}
+	c := a.o.Config
+	c.Server = m.server
+	cmd, ok := a.shareAs(c)
+	switch {
+	case !ok:
+		return cmd
+	case m.note != "":
+		return tea.Batch(cmd, a.say("Paired, but "+m.note+". Its row in the settings has more", true))
+	}
+	return tea.Batch(cmd, a.say("Paired. What your devices have comes together now", false))
+}
+
+// shareAs changes over to working alone, or with another server.
+func (a *App) shareAs(c config.Config) (tea.Cmd, bool) {
+	s, err := a.o.Share(c)
+	if err == nil {
+		err = s.Save(c)
+	}
+	if err != nil {
+		return a.say("The settings can't be saved: "+err.Error(), true), false
+	}
+	a.o.Sharing, a.o.Config = s, c
+	a.syncing, a.disc.before = syncing{seq: a.syncing.seq + 1}, nil
+	a.showNew()
+	a.showHome()
+	return tea.Batch(a.syncNow(false), a.discover(false)), true
+}
+
+// gotServer shows the menu of the server.
+func (a *App) gotServer(m serverMsg) tea.Cmd {
+	if m.from != a.o.Server || a.settings == nil || a.covered() {
+		return nil // the user has gone on
+	}
+	items := []menuItem{}
+	if m.err != nil {
+		if errors.Is(m.err, api.ErrKey) {
+			items = append(items, menuItem{label: "Pair this device again", part: m.from.Address(), run: func() tea.Cmd { return a.askCode(m.from.Address()) }})
+		} else {
+			items = append(items, menuItem{label: "Try again", part: m.err.Error(), run: a.openServer})
+		}
+	} else {
+		items = append(items, menuItem{label: "Pair another device", part: "shows a code for it", run: func() tea.Cmd {
+			return a.tell("", func(ctx context.Context) (api.Code, error) { return m.from.NewCode(ctx) })
+		}})
+		items = append(items, a.serverSetup(m)...)
+		for _, d := range m.devices {
+			part := "seen " + d.Seen.Local().Format("2 January 15:04")
+			if d.You {
+				part = "this one"
+			}
+			items = append(items, menuItem{label: "Device " + music.Printable(d.Name), part: part, run: func() tea.Cmd { return a.askRemove(m, d) }})
+		}
+	}
+	items = append(items, menuItem{label: "Stop using the server", part: "this device keeps what it has", run: func() tea.Cmd { return a.askLeave(m) }})
+	a.choose("idelia server", items, nil)
+	return nil
+}
+
+// serverSetup returns the rows for what the server works with.
+func (a *App) serverSetup(m serverMsg) (items []menuItem) {
+	mine := func(name string) (config.Library, bool) {
+		i := slices.IndexFunc(a.o.Config.Libraries, func(l config.Library) bool { return l.Type == config.TypeSubsonic && l.Name == name })
+		if i < 0 {
+			return config.Library{}, false
+		}
+		return a.o.Config.Libraries[i], true
+	}
+	has := map[string]bool{}
+	for _, l := range m.setup.Libraries {
+		has[l.Name] = true
+		items = append(items, menuItem{label: "Uses " + music.Printable(l.Name), part: music.Printable(l.URL), run: func() tea.Cmd {
+			own, ok := mine(l.Name)
+			if !ok {
+				return a.say("Another device told it about "+l.Name+"; change it there", false)
+			}
+			return a.askAddress(own, l.URL)
+		}})
+	}
+	for _, l := range a.o.Config.Libraries {
+		if l.Type == config.TypeSubsonic && !has[l.Name] {
+			items = append(items, menuItem{label: "Let it use " + l.Name, part: "sends the login for " + l.URL, run: func() tea.Cmd { return a.askAddress(l, l.URL) }})
+		}
+	}
+	name := m.setup.ListenBrainz
+	if name == "" {
+		name = "none yet, so it can't suggest anything"
+	}
+	return append(items, menuItem{label: "ListenBrainz user name", part: music.Printable(name), run: a.askUser})
+}
+
+// askAddress asks where the server finds a library.
+func (a *App) askAddress(l config.Library, address string) tea.Cmd {
+	cmd := a.askName(l.Name+" · for the idelia server", address, func(address string) tea.Cmd {
+		x := api.Of(l)
+		x.URL = address
+		c := a.o.Server
+		return a.tell("The idelia server uses "+l.Name, func(ctx context.Context) (api.Code, error) { return api.Code{}, c.SetLibrary(ctx, x) })
+	})
+	a.prompt.label = "Address: "
+	a.prompt.note = func(string) (string, bool) {
+		return "As the server sees it: in a container, localhost is the container itself. This also sends the login that idelia keeps here.", true
+	}
+	return cmd
+}
+
+func (a *App) askRemove(m serverMsg, d api.Device) tea.Cmd {
+	if d.You {
+		return a.askLeave(m)
+	}
+	name := music.Printable(d.Name)
+	a.choose("Device "+name, []menuItem{
+		{label: "Keep it", run: func() tea.Cmd { return a.gotServer(m) }},
+		{label: "Take its access away", part: "it keeps its own copy", run: func() tea.Cmd {
+			return a.tell(name+" has no access any more", func(ctx context.Context) (api.Code, error) { return api.Code{}, m.from.Remove(ctx, d.ID) })
+		}},
+	}, nil)
+	return nil
+}
+
+func (a *App) askLeave(m serverMsg) tea.Cmd {
+	a.choose("Stop using the idelia server?", []menuItem{
+		{label: "Keep using it", run: func() tea.Cmd { return a.gotServer(m) }},
+		{label: "Stop", part: "wishlist and stations stay on this device", run: func() tea.Cmd {
+			c := a.o.Config
+			c.Server = config.Server{}
+			cmd, ok := a.shareAs(c)
+			if !ok {
+				return cmd
+			}
+			return tea.Batch(cmd, a.say("This device works alone now", false), func() tea.Msg {
+				ctx, cancel := context.WithTimeout(context.Background(), serverTime)
+				defer cancel()
+				_ = m.from.Remove(ctx, "self") // if it can't be reached, the key is gone from here at least
+				return leftMsg{m.from}
+			})
+		}},
+	}, nil)
+	return nil
+}
+
+// tell does something on the server, and says so.
+func (a *App) tell(text string, do func(context.Context) (api.Code, error)) tea.Cmd {
+	c := a.o.Server
+	return tea.Batch(a.say("Asking the idelia server…", false), func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), serverTime)
+		defer cancel()
+		code, err := do(ctx)
+		return toldMsg{c, text, code, err}
+	})
+}
+
+func (a *App) told(m toldMsg) tea.Cmd {
+	switch {
+	case m.from != a.o.Server:
+		return nil
+	case m.err != nil:
+		return a.say("That didn't work: "+m.err.Error(), true)
+	case m.code.Code != "":
+		if !a.covered() {
+			a.choose("Code for another device", []menuItem{{label: m.code.Code, part: "works once, until " + m.code.Until.Local().Format("15:04"), run: func() tea.Cmd { return nil }}}, nil)
+		}
+		return nil
+	}
+	return tea.Batch(a.say(m.text, false), a.syncLater())
+}
+
+func capital(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}

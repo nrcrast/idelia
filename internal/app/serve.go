@@ -1,0 +1,205 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/listenbrainz"
+	"github.com/nrcrast/idelia/internal/server"
+	"github.com/nrcrast/idelia/internal/server/api"
+	"github.com/nrcrast/idelia/internal/share"
+	"github.com/nrcrast/idelia/internal/subsonic"
+)
+
+const loginLimit = 20 * time.Second
+
+const serveHelp = `idelia serve keeps what your devices share: wishes, what you said about
+suggestions, stations, and the week's list. It runs until it is stopped, on a
+computer that is always on; docs/server.md tells how to set it up.
+
+  --listen ADDRESS  where it answers (localhost:4534; :4534 for all networks)
+  --data FOLDER     where it keeps everything ($IDELIA_DATA, or
+                    ~/.local/state/idelia/server)
+
+idelia pair shows a code that gives one device access. Type it in idelia:
+settings, idelia server.
+`
+
+// ServeOptions configures Serve and Pair.
+type ServeOptions struct {
+	Version      string
+	ListenBrainz *listenbrainz.Client // default: the public service
+	Now          func() time.Time     // default: time.Now
+	Every        time.Duration        // how often lists may be due; default an hour
+	Out          io.Writer
+}
+
+// dataFolder reads the arguments of serve and pair.
+func dataFolder(name string, args []string, out io.Writer) (dir, listen string, err error) {
+	fs := flag.NewFlagSet(name, flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.StringVar(&dir, "data", os.Getenv("IDELIA_DATA"), "")
+	if name == "serve" {
+		fs.StringVar(&listen, "listen", "localhost:4534", "")
+	}
+	switch err := fs.Parse(args); {
+	case errors.Is(err, flag.ErrHelp):
+		_, _ = io.WriteString(out, serveHelp)
+		return "", "", flag.ErrHelp
+	case err != nil:
+		return "", "", fmt.Errorf("%w; see idelia serve --help", err)
+	case fs.NArg() > 0:
+		return "", "", fmt.Errorf("%q isn't a setting; see idelia serve --help", fs.Arg(0))
+	}
+	if dir == "" {
+		dir, err = statePath("server")
+	}
+	return dir, listen, err
+}
+
+// Serve runs "idelia serve" with its arguments, until ctx ends.
+func Serve(ctx context.Context, o ServeOptions, args []string) error {
+	dir, listen, err := dataFolder("serve", args, o.Out)
+	if errors.Is(err, flag.ErrHelp) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	s, err := NewServer(o, dir)
+	if err != nil {
+		return err
+	}
+	l, err := net.Listen("tcp", listen)
+	if err != nil {
+		return err
+	}
+	return s.Run(ctx, l)
+}
+
+// NewServer returns the server that has its data in a folder.
+func NewServer(o ServeOptions, dir string) (*server.Server, error) {
+	if o.ListenBrainz == nil {
+		o.ListenBrainz = listenbrainz.New(o.Version)
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	k := keeper{config: filepath.Join(dir, "config.yaml"), dir: dir, cache: filepath.Join(dir, "cache"), listenBrainz: o.ListenBrainz, now: o.Now}
+	return server.New(server.Options{Dir: dir, Keeper: k, Log: o.Out, Now: o.Now, Every: o.Every})
+}
+
+// Pair runs "idelia pair" with its arguments.
+func Pair(o ServeOptions, args []string) error {
+	dir, _, err := dataFolder("pair", args, o.Out)
+	if errors.Is(err, flag.ErrHelp) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	c, err := server.NewCode(dir, time.Now())
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(o.Out, "%s\n\nType this code in idelia: settings (s), idelia server. It works once, for %d minutes.\n",
+		c.Code, int(time.Until(c.Until).Round(time.Minute).Minutes()))
+	return err
+}
+
+func (k keeper) Sync(ctx context.Context, q share.Request) (share.Reply, server.Job, error) {
+	a, f, due, err := k.take(ctx, q)
+	return f.answer(a, q), due, err
+}
+
+func (k keeper) Setup() (api.Setup, error) {
+	s := api.Setup{Libraries: []api.Library{}}
+	c, err := config.Load(k.config)
+	if err != nil {
+		return s, errors.New("the server's config can't be read")
+	}
+	s.ListenBrainz = c.ListenBrainz
+	for _, l := range c.Libraries {
+		if l.Type != config.TypeSubsonic {
+			continue
+		}
+		x := api.Of(l)
+		x.Salt, x.Token = "", ""
+		s.Libraries = append(s.Libraries, x)
+	}
+	return s, nil
+}
+
+// change changes the server's config.
+func (k keeper) change(ctx context.Context, do func(*config.Config) error) error {
+	return k.locked(ctx, "config.lock", func() error {
+		c, err := config.Load(k.config)
+		if err != nil {
+			return errors.New("the server's config can't be read")
+		}
+		if err := do(&c); err != nil {
+			return err
+		}
+		return config.Save(k.config, c)
+	})
+}
+
+func (k keeper) SetUser(ctx context.Context, name string) error {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return errors.New("enter your ListenBrainz user name")
+	}
+	return k.change(ctx, func(c *config.Config) error { c.ListenBrainz = name; return nil })
+}
+
+func (k keeper) SetLibrary(ctx context.Context, l api.Library) error {
+	address, err := subsonic.CleanAddress(l.URL)
+	if err != nil {
+		return err
+	}
+	if l.URL = address; l.Name == "" || l.User == "" {
+		return errors.New("a library needs a name and a user")
+	}
+	is := func(x config.Library) bool { return x.Name == l.Name }
+	if l.Token == "" {
+		// A login is only for the address that it came with. Otherwise a device
+		// could have it sent anywhere.
+		c, err := config.Load(k.config)
+		if err != nil {
+			return errors.New("the server's config can't be read")
+		}
+		i := slices.IndexFunc(c.Libraries, is)
+		if i < 0 || c.Libraries[i].URL != l.URL || c.Libraries[i].User != l.User {
+			return errors.New("this needs the login again")
+		}
+		l.Salt, l.Token = c.Libraries[i].Salt, c.Libraries[i].Token
+	}
+	sv, err := subsonic.New(l.Name, l.URL, subsonic.Credentials{User: l.User, Salt: l.Salt, Token: l.Token})
+	if err != nil {
+		return err
+	}
+	try, cancel := context.WithTimeout(ctx, loginLimit)
+	defer cancel()
+	if _, err := sv.Ping(try); err != nil {
+		if try.Err() != nil {
+			err = errors.New("it doesn't answer")
+		}
+		return fmt.Errorf("the idelia server can't use %s: %w", l.URL, err)
+	}
+	return k.change(ctx, func(c *config.Config) error {
+		if i := slices.IndexFunc(c.Libraries, is); i >= 0 {
+			c.Libraries[i] = l.Config()
+		} else {
+			c.Libraries = append(c.Libraries, l.Config())
+		}
+		return nil
+	})
+}

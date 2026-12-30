@@ -20,7 +20,7 @@ func TestShare(t *testing.T) {
 		{[]int{25, 6, 1}, []bool{true, false, false}, 5, []int{25, 2, 1}},
 		{nil, nil, 10, []int{}},
 	} {
-		if got := share(c.counts, c.whole, c.lines); !slices.Equal(got, c.want) {
+		if got := portion(c.counts, c.whole, c.lines); !slices.Equal(got, c.want) {
 			t.Errorf("%v in %d: %v, want %v", c.counts, c.lines, got, c.want)
 		}
 	}
@@ -28,7 +28,7 @@ func TestShare(t *testing.T) {
 	for lines := 20; lines < 80; lines++ {
 		counts := []int{25, 6, 1, 20}
 		used := -1
-		for i, n := range share(counts, no, lines) {
+		for i, n := range portion(counts, no, lines) {
 			used += 2 + n
 			if n < counts[i] {
 				used++

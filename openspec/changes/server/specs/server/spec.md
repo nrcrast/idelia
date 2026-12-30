@@ -57,12 +57,11 @@ changes also over a new start, and send them later.
 
 ### Requirement: Joining
 A device that uses a server for the first time SHALL add what it has to what the server has. The same SHALL
-happen when it finds another server than the one its copy is from, such as after a move from a hub or when the
-server has lost its data.
+happen when it finds another server than the one its copy is from, such as when the server has lost its data.
 
-#### Scenario: From the hub
-- **WHEN** a computer that used a hub is paired with a new, empty server
-- **THEN** the server has the computer's wishes, stations and settings
+#### Scenario: The data is lost
+- **WHEN** a device is paired again with a server that has lost everything
+- **THEN** the server has the device's wishes, stations and settings
 
 #### Scenario: Taken off meanwhile
 - **WHEN** a device joins with a wish that was taken off on the server's side

@@ -12,33 +12,14 @@ import (
 	"github.com/nrcrast/idelia/internal/suggest"
 )
 
-// TestMain lets this program be the hub's, as it is started over SSH.
-func TestMain(m *testing.M) {
-	if dir := os.Getenv("IDELIA_TEST_HUB"); dir != "" {
-		os.Exit(hubProcess(dir))
-	}
-	os.Exit(m.Run())
-}
-
 // computer is one that uses h.
-func (h *aHub) computer(t *testing.T, change ...func(*config.Config)) app.Options {
+func (h *aServer) computer(t *testing.T, change ...func(*config.Config)) app.Options {
 	t.Helper()
-	exe, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir := filepath.Dir(h.o.StateDir)
-	if err := os.WriteFile(filepath.Join(dir, "lb"), []byte(h.lb), 0o600); err != nil {
-		t.Fatal(err)
-	}
 	o := withApart(t, h.srv, func(c *config.Config) {
-		c.Hub = []string{"/bin/sh", "-c", `[ -e "$1/off" ] && { echo "no route" >&2; exit 255; }; IDELIA_TEST_HUB="$1" exec "$2" "$3" "$4"`, "sh", dir, exe, h.o.ConfigPath, h.o.CacheDir}
+		c.Server = h.access(t)
 		c.Suggestions.HandOver = []string{"false"} // isn't used
 	})
-	c, err := config.Load(o.ConfigPath)
-	if err != nil {
-		t.Fatal(err)
-	}
+	c := mustLoad(t, o.ConfigPath)
 	for _, f := range change {
 		f(&c)
 	}
@@ -49,32 +30,12 @@ func (h *aHub) computer(t *testing.T, change ...func(*config.Config)) app.Option
 	return o
 }
 
-func (h *aHub) off(t *testing.T, off bool) {
-	t.Helper()
-	p := filepath.Join(filepath.Dir(h.o.StateDir), "off")
-	os.Remove(p)
-	if off {
-		if err := os.WriteFile(p, nil, 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-}
-
-func (h *aHub) until(t *testing.T, what string, ok func(suggest.Message) bool) {
-	t.Helper()
-	for end := time.Now().Add(10 * time.Second); !ok(h.handed()); time.Sleep(20 * time.Millisecond) {
-		if time.Now().After(end) {
-			t.Fatalf("%s: %+v", what, h.handed())
-		}
-	}
-}
-
 func beside(o app.Options, name string) string { return filepath.Join(filepath.Dir(o.QueuePath), name) }
 
 func TestTwoComputers(t *testing.T) {
 	t.Parallel()
 	needMPV(t)
-	h := newHub(t)
+	h := newServer(t)
 	one := h.computer(t, func(c *config.Config) { c.Suggestions.Taste = 2 })
 	two := h.computer(t)
 	for o, r := range map[string]string{
@@ -86,7 +47,7 @@ func TestTwoComputers(t *testing.T) {
 		}
 	}
 
-	// One joins: its wish goes to the hub, and the list comes from there.
+	// One joins: its wish goes to the server, and the list comes from there.
 	s := startHome(t, 150, 40, one)
 	s.press("7")
 	s.sees("This week", "Newcomer 0", "Hit 0", "Wishlist", "Old One")
@@ -95,7 +56,7 @@ func TestTwoComputers(t *testing.T) {
 	s.sees("is on your wishlist")
 	h.until(t, "a new wish", func(m suggest.Message) bool { return len(m.Wishes) == 2 })
 	s.press("t")
-	s.sees("Hub", "isn't used")
+	s.sees("idelia server", "isn't used")
 	s.press("esc")
 
 	// Two joins: both have all, and one's settings.
@@ -107,7 +68,7 @@ func TestTwoComputers(t *testing.T) {
 	s2.quit()
 
 	// Without a connection it works on, also over a new start.
-	h.off(t, true)
+	h.away.Store(true)
 	s2 = startHome(t, 150, 40, two)
 	// The message about it may give way to another one; this stays. It is
 	// drawn when the menu opens.
@@ -132,9 +93,9 @@ func TestTwoComputers(t *testing.T) {
 	s2.sees("New artists", "Old Two")
 	s2.loses("This week         Newcomer 0")
 	if len(h.handed().Hidden) != 0 {
-		t.Error("the hub has it already")
+		t.Error("the server has it already")
 	}
-	h.off(t, false)
+	h.away.Store(false)
 	h.until(t, "the change made alone", func(m suggest.Message) bool { return len(m.Hidden) == 1 })
 	s.loses("This week         Newcomer 0") // on the other one as well
 
@@ -146,14 +107,17 @@ func TestTwoComputers(t *testing.T) {
 	s2.sees("Taken back")
 }
 
-func TestHubIsAskedAgain(t *testing.T) {
+func TestServerIsAskedAgain(t *testing.T) {
 	t.Parallel()
 	needMPV(t)
-	h := newHub(t)
+	h := emptyServer(t)
+	h.setUp(t)
+	h.z.down.Store(true)
+	h.run(t)
 	o := h.computer(t)
 	s := startHome(t, 150, 40, o)
 	s.press("7")
-	s.sees("no lists from the hub yet", "Press r")
+	s.sees("no lists from the idelia server yet", "Press r")
 	s.quit()
 	// A list from before joining is shown until there is one.
 	own := `[{"Monday":"` + suggest.Monday(time.Now()).Format(time.DateOnly) + `","Tracks":[{"Title":"Mine","Artist":"Before"}]}]`
@@ -163,21 +127,14 @@ func TestHubIsAskedAgain(t *testing.T) {
 	s = startHome(t, 150, 40, o)
 	s.press("7")
 	s.sees("This week", "Before", "Mine")
-	if h.z.asked.Load() != 0 {
-		t.Error("ListenBrainz was asked")
-	}
+	h.z.down.Store(false)
 	s.press("r")
 	s.sees("This week", "Newcomer 0")
-	n := h.z.asked.Load()
-	// The hub makes them anew with other settings; this computer never does.
+	// It makes them anew with other settings; this computer never does.
 	s.press("t", "right", "esc")
-	s.sees("The hub makes the lists anew")
-	h.until(t, "a list", func(m suggest.Message) bool { return len(m.Tracks) > 0 })
-	kept(t, filepath.Join(h.o.StateDir, "hub.json"), `"Taste":4`)
+	s.sees("The idelia server makes the lists anew")
+	kept(t, filepath.Join(h.dir, "shared.json"), `"Taste":4`)
 	if b, _ := os.ReadFile(beside(o, "weeks.json")); string(b) != own {
 		t.Errorf("made a list itself: %s", b)
-	}
-	if h.z.asked.Load() < n || strings.Contains(s.now(), "asking ListenBrainz") {
-		t.Error(s.now())
 	}
 }

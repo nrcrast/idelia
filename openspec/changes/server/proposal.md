@@ -14,7 +14,8 @@ always on in a container solves all three, and is what the web player and progra
 - In idelia: Settings has a row for the server, to pair, to tell it about Navidrome and ListenBrainz, to pair
   more devices, and to stop using it. No file is edited and nothing has to be started again.
 - A container image for amd64 and arm64, with an example for Docker Compose.
-- `idelia hub` stays for now. It goes in a later change, once the server has proved itself.
+- **BREAKING**: `idelia hub`, the `hub:` setting and sharing over SSH are gone, without a way to move over. The
+  hub was never in use on the NAS, and the user wants no compatibility here.
 
 Not in this change: the web player, music through the server, and telling other programs what is wanted.
 
@@ -26,13 +27,13 @@ Not in this change: the web player, music through the server, and telling other 
 
 ### Modified Capabilities
 
-None. `hub` isn't archived, and works as before.
+None. The change `hub` wasn't archived; its proposal is taken out, too.
 
 ## Impact
 
 - New `internal/server` (HTTP, pairing, devices, the schedule) and `internal/server/api` (messages, and the
   client that idelia uses).
-- `internal/app`: the hub's work can be started by the server, too; a computer reaches either.
+- `internal/app`: the hub's work becomes the server's. `internal/hub` is `internal/share` now.
 - `internal/config`: `server: {url, key}`. `internal/ui`: settings and texts.
-- `Dockerfile`, `compose.yaml`, a workflow for the image, `docs/server.md`.
+- `Dockerfile`, `compose.yaml`, a workflow for the image, `docs/server.md` in place of `docs/hub.md`.
 - Something listens on the network now, so `docs/server.md` says how to reach it safely.
