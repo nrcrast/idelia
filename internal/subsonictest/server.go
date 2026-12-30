@@ -426,6 +426,7 @@ func answer(w http.ResponseWriter, status string, more map[string]any) {
 	for k, v := range more {
 		r[k] = v
 	}
+	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{"subsonic-response": r})
 }
 

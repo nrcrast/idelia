@@ -155,6 +155,11 @@ func (c *Client) SetUser(ctx context.Context, name string) error {
 	return c.do(ctx, http.MethodPut, "setup/listenbrainz", name, nil)
 }
 
+// Similar returns the names of artists similar to one, by its MusicBrainz ID.
+func (c *Client) Similar(ctx context.Context, mbid string) (names []string, err error) {
+	return names, c.do(ctx, http.MethodGet, "similar/"+url.PathEscape(mbid), nil, &names)
+}
+
 var errNone = errors.New("there is no idelia server at this address")
 
 func (c *Client) do(ctx context.Context, method, path string, in, out any) error {

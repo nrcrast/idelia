@@ -16,9 +16,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/server"
 	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/share"
+	"github.com/nrcrast/idelia/internal/subsonic"
 )
 
 // keeper is one that notes what it is asked to do.
@@ -27,6 +29,7 @@ type keeper struct {
 	jobs []server.Job
 	hold chan struct{} // Do waits for it, if set
 	due  server.Job
+	lib  config.Library
 }
 
 func (k *keeper) Sync(context.Context, share.Request) (share.Reply, server.Job, error) {
@@ -48,7 +51,16 @@ func (k *keeper) Do(ctx context.Context, j server.Job) (string, error) {
 func (k *keeper) count() int                                    { k.mu.Lock(); defer k.mu.Unlock(); return len(k.jobs) }
 func (k *keeper) Setup() (api.Setup, error)                     { return api.Setup{}, nil }
 func (k *keeper) SetLibrary(context.Context, api.Library) error { return nil }
-func (k *keeper) SetUser(context.Context, string) error         { return errors.New("no such user") }
+func (k *keeper) Library(name string) (config.Library, error) {
+	if name != "Beets" {
+		return config.Library{}, errors.New("no such library")
+	}
+	return k.lib, nil
+}
+func (k *keeper) Similar(_ context.Context, id string) ([]string, error) {
+	return []string{"like " + id}, nil
+}
+func (k *keeper) SetUser(context.Context, string) error { return errors.New("no such user") }
 
 type home struct {
 	t   *testing.T
@@ -111,6 +123,24 @@ func (h *home) pair(name string) *api.Client {
 		h.t.Fatal(err)
 	}
 	return c
+}
+
+func TestAddressKeepsItsPath(t *testing.T) {
+	t.Parallel()
+	for _, typed := range []string{"http://x/a%2523", "http://x/a%253F", "http://x/a%23", "http://x/a%3Fb"} {
+		clean, err := subsonic.CleanAddress(typed) // as when it is set up
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := subsonic.New("x", clean, subsonic.Credentials{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := c.Request(context.Background(), "GET", "ping", nil)
+		if err != nil || !strings.HasSuffix(r.URL.Path, "/rest/ping.view") {
+			t.Errorf("%s: %v %v", typed, err, r.URL)
+		}
+	}
 }
 
 func TestCodes(t *testing.T) {
@@ -185,7 +215,7 @@ func TestAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := map[string]string{"POST /api/sync": "{}", "POST /api/code": "", "GET /api/devices": "", "DELETE /api/devices/self": "", "DELETE /api/devices/" + ds[0].ID: "",
-		"GET /api/setup": "", "PUT /api/setup/library": "{}", "PUT /api/setup/listenbrainz": `"x"`}
+		"GET /api/setup": "", "GET /api/similar/x": "", "PUT /api/setup/library": "{}", "PUT /api/setup/listenbrainz": `"x"`}
 	ask := func(call, body string, head map[string]string) (int, string) {
 		t.Helper()
 		method, path, _ := strings.Cut(call, " ")
@@ -229,6 +259,9 @@ func TestAccess(t *testing.T) {
 	}
 	if err := two.Remove(ctx, "self"); !errors.Is(err, api.ErrKey) {
 		t.Error(err)
+	}
+	if names, err := one.Similar(ctx, "a/b"); err != nil || len(names) != 1 || names[0] != "like a/b" {
+		t.Error(names, err)
 	}
 	if err := one.SetUser(ctx, "x"); err == nil || err.Error() != "no such user" {
 		t.Error(err)

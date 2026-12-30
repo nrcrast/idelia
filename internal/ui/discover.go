@@ -603,6 +603,8 @@ func (a *App) newView(w, h int) string {
 	iw, ih := panel.Inner(w, h)
 	counter := ""
 	switch {
+	case a.o.Shared != nil && a.syncing.denied: // it is said once, too, but that is soon gone
+		counter = "no access to the idelia server; pair again in the settings"
 	case a.o.Shared != nil && a.syncing.busy:
 		counter = "asking the idelia server…"
 	case a.o.Shared != nil && a.syncing.making:

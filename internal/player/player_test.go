@@ -18,6 +18,9 @@ import (
 )
 
 func needMPV(t testing.TB) {
+	if inPage(t) != nil {
+		return
+	}
 	if _, err := exec.LookPath("mpv"); err != nil {
 		if os.Getenv("CI") != "" {
 			t.Fatal("mpv is not installed")
@@ -32,7 +35,7 @@ func silent(t *testing.T) (*Player, string) {
 	t.Helper()
 	needMPV(t)
 	dir := t.TempDir()
-	p := New(Options{Args: []string{"--ao=null"}, Source: func(t music.Track) (string, error) {
+	p := New(Options{Deck: inPage(t), Args: []string{"--ao=null"}, Source: func(t music.Track) (string, error) {
 		if t.ID == "nosource" {
 			return "", errors.New("no such track")
 		}
@@ -200,7 +203,7 @@ func TestGapless(t *testing.T) {
 		_, _ = w.Write(body)
 	})
 	s := serve(t, web)
-	p := New(Options{Args: []string{"--ao=null"}, Source: func(t music.Track) (string, error) { return s + "/" + t.ID, nil }}, Saved{Volume: 100})
+	p := New(Options{Deck: inPage(t), Args: []string{"--ao=null"}, Source: func(t music.Track) (string, error) { return s + "/" + t.ID, nil }}, Saved{Volume: 100})
 	t.Cleanup(p.Close)
 	if err := p.Play([]music.Track{{ID: "a"}, {ID: "b"}}, 0); err != nil {
 		t.Fatal(err)
@@ -226,7 +229,7 @@ func TestArgumentsAreNotSecret(t *testing.T) {
 	}
 	wait(t, p, "track", on("secret-token"))
 	p.mu.Lock()
-	args := strings.Join(p.mpv.cmd.Args, " ")
+	args := strings.Join(p.mpv.(*process).cmd.Args, " ")
 	p.mu.Unlock()
 	if strings.Contains(args, "secret") || strings.Contains(args, dir) {
 		t.Errorf("arguments: %s", args)
@@ -256,7 +259,7 @@ func TestMPVDies(t *testing.T) {
 	}
 	wait(t, p, "a", on("a"))
 	p.mu.Lock()
-	_ = p.mpv.cmd.Process.Kill()
+	_ = p.mpv.(*process).cmd.Process.Kill()
 	p.mu.Unlock()
 	wait(t, p, "notice", func(s State) bool { return !s.Playing && strings.Contains(s.Notice, "unexpectedly") })
 	if err := p.Play(ts, 0); err != nil {
@@ -272,7 +275,7 @@ func TestCloseEndsMPV(t *testing.T) {
 		t.Fatal(err)
 	}
 	wait(t, p, "a", on("a"))
-	m := p.mpv
+	m := p.mpv.(*process)
 	p.Close()
 	select {
 	case <-m.done:
@@ -289,7 +292,7 @@ func TestKilled(t *testing.T) {
 		p := New(Options{Args: []string{"--ao=null"}, Source: func(music.Track) (string, error) { return dir + "/a.wav", nil }}, Saved{Volume: 100})
 		_ = p.Play([]music.Track{{ID: "a"}}, 0)
 		wait(t, p, "a", on("a"))
-		fmt.Println("PID", p.mpv.cmd.Process.Pid)
+		fmt.Println("PID", p.mpv.(*process).cmd.Process.Pid)
 		time.Sleep(time.Minute)
 	}
 	needMPV(t)
@@ -671,7 +674,7 @@ func TestShortFile(t *testing.T) {
 		_, _ = w.Write(body)
 	})
 	s := serve(t, web)
-	p := New(Options{Args: []string{"--ao=null"}, Source: func(t music.Track) (string, error) { return s + "/" + t.ID, nil }}, Saved{Volume: 100})
+	p := New(Options{Deck: inPage(t), Args: []string{"--ao=null"}, Source: func(t music.Track) (string, error) { return s + "/" + t.ID, nil }}, Saved{Volume: 100})
 	t.Cleanup(p.Close)
 	if err := p.Play([]music.Track{{ID: "short", Length: 30 * time.Second}, {ID: "b"}}, 0); err != nil {
 		t.Fatal(err)

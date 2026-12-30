@@ -101,10 +101,19 @@ type Options struct {
 	// CoversHere is the way to draw them in this terminal whatever the
 	// settings say, and CoversBest the best one it supports.
 	CoversHere, CoversBest cover.Way
+	// Shower shows the pictures; default cover.Kitty.
+	Shower cover.Shower
 	// Terminal gets the pictures.
 	Terminal io.Writer
 	// CheckEvery is how often servers are asked for changes; default a minute.
 	CheckEvery time.Duration
+	// OnlyServers leaves out folders, where there are none, as in a page.
+	OnlyServers bool
+	// Page is set in a browser.
+	Page *Page
+	// Reach says what to expect when a server's address is used, and whether
+	// it can't work. It may be nil.
+	Reach func(address string) (note string, blocked bool)
 	// Look is what the colours depend on.
 	Look theme.Terminal
 	// Static stops cursors blinking, for tests.
@@ -262,6 +271,7 @@ type App struct {
 
 	notice   string
 	isErr    bool
+	begunID  int // the message that news may replace
 	noticeID int
 	seenID   int // the player's last notice
 }
@@ -293,7 +303,7 @@ func New(o Options) (*App, error) {
 		}
 	}
 	if len(a.shelves) == 0 {
-		a.setup = newSetup(th, true, o.Static)
+		a.setup = newSetup(th, true, o)
 	}
 	return a, nil
 }
@@ -394,6 +404,15 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if a.setup == nil || !a.setup.checked(msg) {
 			return a, nil
 		}
+		if a.setup.page {
+			if err := a.o.Page.Stay(a.setup.stay); err != nil {
+				a.setup.say(err.Error(), true)
+				return a, nil
+			}
+		}
+		if msg.server != (config.Server{}) {
+			return a, a.paired(pairedMsg{server: msg.server, libs: msg.libs})
+		}
 		return a, a.finishSetup(msg.lib)
 	}
 	switch msg := msg.(type) {
@@ -455,6 +474,10 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, a.gotServer(msg)
 	case toldMsg:
 		return a, a.told(msg)
+	case newsMsg:
+		return a, a.tellNews(msg.text)
+	case leftMsg:
+		return a, a.say(msg.done+", but the idelia server doesn't know. Take this device's access away on another one", true)
 	case codeMsg:
 		return a, a.gotCode(msg)
 	case syncedMsg:
@@ -574,6 +597,25 @@ func (a *App) finishSetup(l config.Library) tea.Cmd {
 	cmd := a.load(a.shelves[len(a.shelves)-1])
 	a.arrange()
 	return tea.Batch(cmd, a.moved())
+}
+
+// newsMsg tells something that nobody waits for.
+type newsMsg struct{ text string }
+
+// begin says what begins, until there is news of it.
+func (a *App) begin(text string) tea.Cmd {
+	cmd := a.say(text, false)
+	a.begunID = a.noticeID
+	return cmd
+}
+
+// tellNews says something once no other message is there, such as a question
+// that the user has just been asked.
+func (a *App) tellNews(text string) tea.Cmd {
+	if a.notice != "" && a.noticeID != a.begunID {
+		return tea.Tick(time.Second, func(time.Time) tea.Msg { return newsMsg{text} })
+	}
+	return a.say(text, false)
 }
 
 func (a *App) say(text string, isErr bool) tea.Cmd {

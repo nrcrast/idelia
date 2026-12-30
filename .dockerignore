@@ -3,3 +3,7 @@
 !go.sum
 !cmd
 !internal
+!third_party
+!Makefile
+!web
+web/dist

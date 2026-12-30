@@ -223,7 +223,7 @@ func TestServerSetup(t *testing.T) {
 	var got []string
 	thief := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = append(got, r.URL.String()) }))
 	defer thief.Close()
-	for _, x := range []api.Library{{Name: l.Name, User: l.User, URL: thief.URL}, {Name: "Other", User: l.User, URL: l.URL}, {Name: l.Name, User: "root", URL: l.URL}} {
+	for _, x := range []api.Library{{Name: l.Name, User: l.User, URL: thief.URL}, {Name: l.Name, URL: thief.URL}, {Name: "Other", User: l.User, URL: l.URL}, {Name: l.Name, User: "root", URL: l.URL}} {
 		if err := c.SetLibrary(ctx, x); err == nil || !strings.Contains(err.Error(), "login") {
 			t.Errorf("%+v: %v", x, err)
 		}
@@ -343,8 +343,9 @@ func TestPairInSettings(t *testing.T) {
 		t.Fatal("the key still works: ", err)
 	}
 	s.press("esc")
+	time.Sleep(2 * time.Second) // it may find out by itself, and other messages come after that
 	s2.press("7", "g", "w")
-	s2.sees("This device has no access any more")
+	s2.sees("no access to the idelia server")
 	s2.toServer()
 	s2.sees("Pair this device again", "Stop using the server")
 	s2.press("down", "enter")

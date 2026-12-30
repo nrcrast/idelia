@@ -218,7 +218,7 @@ func (a *App) gotMix(m mixMsg) tea.Cmd {
 			}
 			return a.say("The "+what+" can't go on: "+m.err.Error(), true)
 		case m.station.news != "":
-			return a.say(m.station.news, false)
+			return a.tellNews(m.station.news)
 		}
 		return nil
 	case !m.first:

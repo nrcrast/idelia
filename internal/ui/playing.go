@@ -279,6 +279,13 @@ func (a *App) coverWay() cover.Way {
 	return cmp.Or(a.o.CoversHere, a.covers(), a.o.CoversBest, cover.Off)
 }
 
+func (a *App) shower() cover.Shower {
+	if a.o.Shower == nil {
+		return cover.Kitty{}
+	}
+	return a.o.Shower
+}
+
 func (a *App) coverNote() string {
 	switch {
 	case a.o.CoversHere != cover.Auto:
@@ -367,9 +374,9 @@ func (a *App) tendCover() tea.Cmd {
 		// Few programs pick such numbers, and it is no small one that
 		// terminals would take for one of 256 colours.
 		c.id = uint32(rand.IntN(0xff0000)) + 0x10000
-		id, img := c.id, c.img
+		id, img, show := c.id, c.img, a.shower()
 		c.out.put(func() string {
-			s, err := cover.Send(img, id)
+			s, err := show.Send(img, id)
 			if err != nil {
 				return ""
 			}
@@ -377,8 +384,8 @@ func (a *App) tendCover() tea.Cmd {
 		})
 	}
 	c.asked = size
-	id := c.id
-	c.out.put(func() string { return cover.Size(id, size.X, size.Y) })
+	id, show := c.id, a.shower()
+	c.out.put(func() string { return show.Size(id, size.X, size.Y) })
 	return tea.Sequence(a.writeOut(), func() tea.Msg { return coverSentMsg{id, size} })
 }
 
@@ -414,9 +421,9 @@ func (a *App) forgetCover() tea.Cmd {
 	if c.id == 0 {
 		return nil
 	}
-	id := c.id
+	id, show := c.id, a.shower()
 	c.id, c.asked = 0, image.Point{}
-	c.out.put(func() string { return cover.Forget(id) })
+	c.out.put(func() string { return show.Forget(id) })
 	return a.writeOut()
 }
 
@@ -448,7 +455,7 @@ func (a *App) coverText(w, h int) string {
 		switch a.coverWay() {
 		case cover.Pictures:
 			if c.id != 0 && c.ready == (coverSentMsg{c.id, size}) {
-				return cover.Text(c.id, w, h)
+				return a.shower().Text(c.id, w, h)
 			}
 		case cover.Coarse:
 			if c.text == "" || c.coarse != size {

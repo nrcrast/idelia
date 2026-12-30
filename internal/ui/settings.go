@@ -265,7 +265,7 @@ func (a *App) settingsKey(k string) tea.Cmd {
 	return nil
 }
 
-func (a *App) addLibrary() { a.setup = newSetup(a.theme, false, a.o.Static) }
+func (a *App) addLibrary() { a.setup = newSetup(a.theme, false, a.o) }
 
 func (a *App) changePreference(by int) tea.Cmd {
 	i := slices.IndexFunc(preferences, func(p struct {
@@ -285,6 +285,9 @@ func (a *App) changePreference(by int) tea.Cmd {
 }
 
 func (a *App) removeLibrary(sh *shelf) tea.Cmd {
+	if a.through(sh.cfg) {
+		return a.say(sh.name()+" comes from the idelia server, which all your devices use", false)
+	}
 	c := a.o.Config
 	c.Libraries = slices.DeleteFunc(slices.Clone(c.Libraries), func(l config.Library) bool { return l.Name == sh.name() })
 	if c.View == sh.name() || len(c.Libraries) == 1 {
@@ -305,7 +308,7 @@ func (a *App) removeLibrary(sh *shelf) tea.Cmd {
 	a.arrange()
 	if len(a.shelves) == 0 {
 		a.settings = nil
-		a.setup = newSetup(a.theme, true, a.o.Static)
+		a.setup = newSetup(a.theme, true, a.o)
 	}
 	return a.moved()
 }

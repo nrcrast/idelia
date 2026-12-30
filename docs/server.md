@@ -15,7 +15,9 @@ on, such as a NAS. It keeps these things for all your devices and makes the list
 | stations | theme, order, which copy to prefer |
 | settings of new music, and its lists | libraries and logins |
 
-It doesn't play music or replace Navidrome. Your computers still play straight from there.
+It also has [idelia for the browser](#in-the-browser), with your music and everything above.
+
+It doesn't replace Navidrome. idelia in a terminal still plays straight from there.
 
 ## Setting up
 
@@ -62,6 +64,18 @@ as well. It needs a host name or port of its own.
 
 **Only at home, without HTTPS:** change the port in `compose.yaml` to `"4534:4534"`. Do that only in a network
 where you trust everyone, and never open the port to the internet.
+
+## In the browser
+
+Open the server's address in a desktop browser and type a code, as for any other device. The music comes
+through the idelia server, so the browser never gets your Navidrome login, only a key of its own.
+
+Without "Stay signed in" below the code, the key is gone once the tab is closed. Theme, volume and queue
+stay in the browser either way. "Sign out", in the server's row in the settings, also ends the key.
+
+[idelia.cra.st](https://idelia.cra.st) can use your server, too: choose "idelia server" on its first screen. That
+page has HTTPS, so your server needs it as well. Otherwise only Chrome and Edge can reach it, after asking you.
+No other website can use your server.
 
 ## In use
 

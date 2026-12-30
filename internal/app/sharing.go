@@ -6,10 +6,9 @@ import (
 	"path/filepath"
 
 	"github.com/nrcrast/idelia/internal/config"
-	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/member"
 	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/share"
-	"github.com/nrcrast/idelia/internal/suggest"
 	"github.com/nrcrast/idelia/internal/ui"
 )
 
@@ -38,22 +37,20 @@ func (o Options) sharing(c config.Config) (ui.Sharing, error) {
 		return s, err
 	}
 	s.Server = x
-	keepReactions, keepStations, alone := s.SaveReactions, s.SaveStations, s.Save
+	keepReactions, keepStations := s.SaveReactions, s.SaveStations
 	before, _ := loadWeeks(weeks)
-	with := join(x.Sync, copied, share.Shared{Reactions: s.Reactions, Stations: s.Stations, Suggestions: &c.Suggestions}, before,
-		func(x share.Shared) { _, _ = keepReactions(x.Reactions), keepStations(x.Stations) })
-	s.Reactions, s.Stations = with.shared().Reactions, with.shared().Stations
-	s.Discover, s.Shared = with.lists, &ui.Shared{Sync: with.sync, Get: with.shared}
-	s.SaveReactions = func(r suggest.Reactions) error { return with.change(func(x *share.Shared) { x.Reactions = r }) }
-	s.SaveStations = func(ss []music.Station) error { return with.change(func(x *share.Shared) { x.Stations = ss }) }
-	s.Save = func(c config.Config) error {
-		if err := alone(c); err != nil {
-			return err
-		}
-		return with.change(func(x *share.Shared) { x.Suggestions = &c.Suggestions })
-	}
+	name, _ := os.Hostname()
+	member.Join(member.Options{Send: x.Sync, Store: inFile(copied), Name: name, Weeks: before,
+		Has:  share.Shared{Reactions: s.Reactions, Stations: s.Stations, Suggestions: &c.Suggestions},
+		Keep: func(x share.Shared) { _, _ = keepReactions(x.Reactions), keepStations(x.Stations) }}).Share(&s)
 	return s, nil
 }
+
+// inFile keeps a member's copy in a file.
+type inFile string
+
+func (f inFile) Load() ([]byte, error) { return os.ReadFile(string(f)) }
+func (f inFile) Save(b []byte) error   { return writeFile(string(f), b) }
 
 // pair gives this computer access to a server.
 func pair(ctx context.Context, address, code string) (config.Server, error) {

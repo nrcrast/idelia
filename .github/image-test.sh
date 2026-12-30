@@ -25,3 +25,8 @@ docker restart idelia-test >/dev/null
 up
 sync '{"version":1,"changes":[]}' | jq -e '.shared.Reactions.Wishes[0].Artist == "Ann"'
 [ "$(curl -s -o /dev/null -w '%{http_code}' $at/devices)" = 401 ]
+# The web player is there, and nobody gets music without a key.
+page=http://127.0.0.1:4534
+curl -fsS $page/ | grep -q '<title>idelia'
+[ "$(curl -fsS -o /dev/null -w '%{content_type}' -H 'Accept-Encoding: gzip' $page/idelia.wasm)" = application/wasm ]
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$page/rest/stream.view?id=1&u=x")" = 401 ]

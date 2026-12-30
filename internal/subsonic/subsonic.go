@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -136,7 +137,7 @@ func CleanAddress(s string) (string, error) {
 	if u.User != nil {
 		return "", errors.New("leave the user name and password out of the address")
 	}
-	p := strings.TrimRight(u.Path, "/")
+	p := strings.TrimRight(u.EscapedPath(), "/") // decoded, it could hide what is added to it
 	p = strings.TrimSuffix(p, "/app")
 	return u.Scheme + "://" + u.Host + p, nil
 }
@@ -362,8 +363,9 @@ type missing struct{ error }
 
 func (m missing) Unwrap() error { return m.error }
 
-// coverSide is how large covers are asked for, in pixels.
-const coverSide = "640"
+// coverSide is how large covers are asked for, in pixels. A page shows them as
+// they are, on screens with small pixels too.
+var coverSide = map[bool]string{false: "640", true: "1200"}[runtime.GOOS == "js"]
 
 // Cover returns the picture of a track's album.
 func (c *Client) Cover(ctx context.Context, t music.Track) ([]byte, error) {
@@ -495,6 +497,12 @@ type (
 		Suffix   string `json:"suffix"`
 		BitRate  int    `json:"bitRate"`
 		Cover    string `json:"coverArt"`
+		Gain     struct {
+			Track     *float64 `json:"trackGain"`
+			TrackPeak float64  `json:"trackPeak"`
+			Album     *float64 `json:"albumGain"`
+			AlbumPeak float64  `json:"albumPeak"`
+		} `json:"replayGain"` // OpenSubsonic
 	}
 )
 
@@ -521,9 +529,19 @@ func (c *Client) tracks(js []songJSON) []music.Track {
 	for i, s := range js {
 		out[i] = music.Track{ID: s.ID, Title: music.Printable(s.Title), Artist: music.Printable(s.Artist),
 			Album: music.Printable(s.Album), AlbumID: s.AlbumID, Disc: s.Disc, Number: s.Track, Length: time.Duration(s.Duration) * time.Second,
-			Library: c.name, Format: strings.ToUpper(music.Printable(s.Suffix)), Lossless: lossless(s.Suffix, s.BitRate), Cover: s.Cover}
+			Library: c.name, Format: strings.ToUpper(music.Printable(s.Suffix)), Lossless: lossless(s.Suffix, s.BitRate), Cover: s.Cover,
+			TrackGain: gain(s.Gain.Track, s.Gain.TrackPeak), AlbumGain: gain(s.Gain.Album, s.Gain.AlbumPeak)}
 	}
 	return out
+}
+
+// gain returns a ReplayGain value, or nil if the file has none. Navidrome says
+// 0 dB with a peak of 1 then.
+func gain(db *float64, peak float64) *music.Gain {
+	if db == nil || *db == 0 && peak == 1 {
+		return nil
+	}
+	return &music.Gain{DB: *db, Peak: peak}
 }
 
 // lossless reports whether a file keeps the whole sound. The API doesn't say
@@ -541,9 +559,9 @@ func lossless(suffix string, kbps int) bool {
 // get calls an API method. Its errors never hold the address, which has the
 // credentials in it.
 func (c *Client) get(ctx context.Context, method string, q url.Values) (response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.address(method, q), nil)
+	req, err := c.Request(ctx, http.MethodGet, method, q)
 	if err != nil {
-		return response{}, errors.New("the server's address can't be used")
+		return response{}, err
 	}
 	return c.do(ctx, req)
 }
@@ -551,12 +569,28 @@ func (c *Client) get(ctx context.Context, method string, q url.Values) (response
 // post is get for changes and for parameters that are too long for an
 // address.
 func (c *Client) post(ctx context.Context, method string, q url.Values) (response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/rest/"+method+".view", strings.NewReader(c.signed(q)))
+	req, err := c.Request(ctx, http.MethodPost, method, q)
 	if err != nil {
-		return response{}, errors.New("the server's address can't be used")
+		return response{}, err
 	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	return c.do(ctx, req)
+}
+
+// Request returns the HTTP request for a call. With POST, the parameters and
+// the credentials are in the body.
+func (c *Client) Request(ctx context.Context, verb, call string, q url.Values) (req *http.Request, err error) {
+	if verb == http.MethodPost {
+		req, err = http.NewRequestWithContext(ctx, verb, c.base+"/rest/"+call+".view", strings.NewReader(c.signed(q)))
+	} else {
+		req, err = http.NewRequestWithContext(ctx, verb, c.address(call, q), nil)
+	}
+	if err != nil {
+		return nil, errors.New("the server's address can't be used")
+	}
+	if verb == http.MethodPost {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	return req, nil
 }
 
 func (c *Client) do(ctx context.Context, req *http.Request) (response, error) {

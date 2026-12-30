@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<!-- Nothing may load from elsewhere, except from the user's server, which can have any address. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'self' http: https:; media-src http: https: blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>idelia</title>
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/xterm.css">
+<link rel="stylesheet" href="page.css">
+<div id="terminal"></div>
+<p id="note" role="status">Loading idelia…</p>
+<script src="wasm_exec.js"></script>
+<script type="module" src="page.js"></script>
+</html>
