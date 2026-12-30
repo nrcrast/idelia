@@ -1,6 +1,7 @@
 package server
 
 import (
+	"crypto/md5"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -159,11 +160,24 @@ func (d *devices) pair(code, name string) (key string, err error) {
 
 // who returns the device with a key.
 func (d *devices) who(key string) (device, error) {
+	return d.find(func(has string) bool { return subtle.ConstantTimeCompare([]byte(has), []byte(key)) == 1 })
+}
+
+// signed returns the device whose key makes a token with a salt, as the
+// Subsonic API has it.
+func (d *devices) signed(salt, token string) (device, error) {
+	return d.find(func(has string) bool {
+		sum := md5.Sum([]byte(has + salt))
+		return subtle.ConstantTimeCompare([]byte(hex.EncodeToString(sum[:])), []byte(token)) == 1
+	})
+}
+
+func (d *devices) find(is func(key string) bool) (device, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	at := -1
 	for i, x := range d.kept.Devices {
-		if x.Key != "" && subtle.ConstantTimeCompare([]byte(x.Key), []byte(key)) == 1 {
+		if x.Key != "" && is(x.Key) {
 			at = i
 		}
 	}

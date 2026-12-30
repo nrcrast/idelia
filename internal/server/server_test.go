@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/server"
 	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/share"
@@ -27,6 +28,7 @@ type keeper struct {
 	jobs []server.Job
 	hold chan struct{} // Do waits for it, if set
 	due  server.Job
+	lib  config.Library
 }
 
 func (k *keeper) Sync(context.Context, share.Request) (share.Reply, server.Job, error) {
@@ -48,7 +50,13 @@ func (k *keeper) Do(ctx context.Context, j server.Job) (string, error) {
 func (k *keeper) count() int                                    { k.mu.Lock(); defer k.mu.Unlock(); return len(k.jobs) }
 func (k *keeper) Setup() (api.Setup, error)                     { return api.Setup{}, nil }
 func (k *keeper) SetLibrary(context.Context, api.Library) error { return nil }
-func (k *keeper) SetUser(context.Context, string) error         { return errors.New("no such user") }
+func (k *keeper) Library(name string) (config.Library, error) {
+	if name != "Beets" {
+		return config.Library{}, errors.New("no such library")
+	}
+	return k.lib, nil
+}
+func (k *keeper) SetUser(context.Context, string) error { return errors.New("no such user") }
 
 type home struct {
 	t   *testing.T

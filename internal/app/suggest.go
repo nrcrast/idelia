@@ -16,6 +16,7 @@ import (
 
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/listenbrainz"
+	"github.com/nrcrast/idelia/internal/member"
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/suggest"
 )
@@ -324,7 +325,7 @@ func (o SuggestOptions) shared(last, links bool) error {
 			return err
 		}
 	}
-	var c sharedCopy
+	var c member.Copy
 	b, err := os.ReadFile(filepath.Join(filepath.Dir(path), "shared.json"))
 	if err != nil || json.Unmarshal(b, &c) != nil || c.Lists == nil {
 		return errors.New("there is no list from the idelia server yet; start idelia once")

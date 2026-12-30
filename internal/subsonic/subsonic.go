@@ -559,9 +559,9 @@ func lossless(suffix string, kbps int) bool {
 // get calls an API method. Its errors never hold the address, which has the
 // credentials in it.
 func (c *Client) get(ctx context.Context, method string, q url.Values) (response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.address(method, q), nil)
+	req, err := c.Request(ctx, http.MethodGet, method, q)
 	if err != nil {
-		return response{}, errors.New("the server's address can't be used")
+		return response{}, err
 	}
 	return c.do(ctx, req)
 }
@@ -569,12 +569,28 @@ func (c *Client) get(ctx context.Context, method string, q url.Values) (response
 // post is get for changes and for parameters that are too long for an
 // address.
 func (c *Client) post(ctx context.Context, method string, q url.Values) (response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/rest/"+method+".view", strings.NewReader(c.signed(q)))
+	req, err := c.Request(ctx, http.MethodPost, method, q)
 	if err != nil {
-		return response{}, errors.New("the server's address can't be used")
+		return response{}, err
 	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	return c.do(ctx, req)
+}
+
+// Request returns the HTTP request for a call. With POST, the parameters and
+// the credentials are in the body.
+func (c *Client) Request(ctx context.Context, verb, call string, q url.Values) (req *http.Request, err error) {
+	if verb == http.MethodPost {
+		req, err = http.NewRequestWithContext(ctx, verb, c.base+"/rest/"+call+".view", strings.NewReader(c.signed(q)))
+	} else {
+		req, err = http.NewRequestWithContext(ctx, verb, c.address(call, q), nil)
+	}
+	if err != nil {
+		return nil, errors.New("the server's address can't be used")
+	}
+	if verb == http.MethodPost {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	return req, nil
 }
 
 func (c *Client) do(ctx context.Context, req *http.Request) (response, error) {

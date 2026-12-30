@@ -6,10 +6,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"os"
-	"path"
-	"path/filepath"
-	"strings"
+
+	"github.com/nrcrast/idelia/internal/server"
 )
 
 func main() {
@@ -18,32 +16,11 @@ func main() {
 	cert := flag.String("cert", "", "certificate, for https")
 	key := flag.String("key", "", "its key")
 	flag.Parse()
-	h := handler(*dir)
+	h := server.Page(*dir)
 	if *cert != "" {
 		fmt.Printf("https://%s\n", *addr)
 		log.Fatal(http.ListenAndServeTLS(*addr, *cert, *key, h))
 	}
 	fmt.Printf("http://%s\n", *addr)
 	log.Fatal(http.ListenAndServe(*addr, h))
-}
-
-func handler(dir string) http.Handler {
-	files := http.FileServer(http.Dir(dir))
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
-		h.Set("Content-Security-Policy", "frame-ancestors 'none'") // a page can't say this itself; it has the rest
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Cache-Control", "no-cache")
-		p := path.Clean("/" + r.URL.Path)
-		small := filepath.Join(dir, filepath.FromSlash(p)) + ".gz"
-		if _, err := os.Stat(small); err == nil && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
-			if strings.HasSuffix(p, ".wasm") {
-				h.Set("Content-Type", "application/wasm")
-			}
-			h.Set("Content-Encoding", "gzip")
-			http.ServeFile(w, r, small)
-			return
-		}
-		files.ServeHTTP(w, r)
-	})
 }

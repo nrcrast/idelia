@@ -16,8 +16,9 @@ the device's access is withdrawn.
 
 **Other sites:** idelia.cra.st may call, and nobody else. A key is needed all the same.
 
-**The page's files are built into the program** in the image. Without them, as in a plain `go build`, the server
-says that it has no web player.
+**The page's files are in a folder** that the image brings along and `--web` names. They are generated, so having
+them in the program would complicate every plain `go build`. Without them, the server says that it has no web
+player.
 
 **Syncing in a package of its own.** `member` moves out of `internal/app`, with a small interface for where its
 copy is kept: a file, or the browser's storage.

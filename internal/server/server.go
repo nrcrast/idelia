@@ -10,11 +10,11 @@ import (
 	"log"
 	"net"
 	"net/http"
-	"net/url"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/share"
@@ -47,6 +47,8 @@ type Keeper interface {
 	Setup() (api.Setup, error)
 	SetLibrary(context.Context, api.Library) error
 	SetUser(context.Context, string) error
+	// Library returns a library with its login, by its name.
+	Library(name string) (config.Library, error)
 }
 
 // Options configures New.
@@ -56,6 +58,8 @@ type Options struct {
 	Log    io.Writer
 	Every  time.Duration    // how often lists may be due; default an hour
 	Now    func() time.Time // default time.Now
+	Web    string           // the folder with the web player; empty for none
+	Limit  time.Duration    // for an answer that isn't a file; default two minutes
 }
 
 // Server is one.
@@ -78,6 +82,9 @@ func New(o Options) (*Server, error) {
 	if o.Every == 0 {
 		o.Every = time.Hour
 	}
+	if o.Limit == 0 {
+		o.Limit = 2 * time.Minute
+	}
 	if o.Log == nil {
 		o.Log = io.Discard
 	}
@@ -90,8 +97,8 @@ func New(o Options) (*Server, error) {
 
 // Run answers on l and makes lists when they are due, until ctx ends.
 func (s *Server) Run(ctx context.Context, l net.Listener) error {
-	h := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute,
-		WriteTimeout: 2 * time.Minute, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 16 << 10, ErrorLog: log.New(io.Discard, "", 0)}
+	h := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: s.o.Limit / 2,
+		WriteTimeout: s.o.Limit, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 16 << 10, ErrorLog: log.New(io.Discard, "", 0)}
 	s.log.Printf("idelia server on %s", l.Addr())
 	if len(s.devs.list("")) == 0 {
 		s.log.Print("no device is paired yet; idelia pair shows a code for one")
@@ -179,10 +186,6 @@ func (s *Server) making() bool {
 // Handler answers requests.
 func (s *Server) Handler() http.Handler {
 	m := http.NewServeMux()
-	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		_, _ = io.WriteString(w, "This is an idelia server. In idelia, open the settings with s and connect to this address.\n")
-	})
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { answer(w, struct{}{}, nil) })
 	m.HandleFunc("POST /api/pair", s.pair)
 	known := func(pattern string, f func(http.ResponseWriter, *http.Request, device)) {
@@ -229,30 +232,30 @@ func (s *Server) Handler() http.Handler {
 			s.changed(w, s.o.Keeper.SetUser(r.Context(), name))
 		}
 	})
-	m.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+	m.HandleFunc("GET /rest/{call}", s.music)
+	m.HandleFunc("POST /rest/{call}", s.music)
+	m.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		fail(w, http.StatusNotFound, errors.New("the server doesn't know this; it may be older than idelia here"))
 	})
+	page := http.HandlerFunc(noPage)
+	if s.o.Web != "" {
+		page = Page(s.o.Web).ServeHTTP
+	}
+	m.Handle("/", page)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Cache-Control", "no-store")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
-		if !own(r) {
+		ok, done := allowed(w, r)
+		if !ok {
 			fail(w, http.StatusForbidden, errors.New("this site may not use the server"))
+		}
+		if !ok || done {
 			return
 		}
 		m.ServeHTTP(w, r)
 	})
-}
-
-// own reports whether a request isn't sent by a browser for another site.
-func own(r *http.Request) bool {
-	from := r.Header.Get("Origin")
-	if from == "" {
-		return true
-	}
-	u, err := url.Parse(from)
-	return err == nil && u.Host != "" && strings.EqualFold(u.Host, r.Host)
 }
 
 func (s *Server) changed(w http.ResponseWriter, err error) {
