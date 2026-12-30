@@ -403,6 +403,12 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if a.setup == nil || !a.setup.checked(msg) {
 			return a, nil
 		}
+		if a.setup.page {
+			if err := a.o.Page.Stay(a.setup.stay); err != nil {
+				a.setup.say(err.Error(), true)
+				return a, nil
+			}
+		}
 		if msg.server != (config.Server{}) {
 			return a, a.paired(pairedMsg{server: msg.server, libs: msg.libs})
 		}
@@ -585,7 +591,7 @@ func (a *App) finishSetup(l config.Library) tea.Cmd {
 	a.setup, a.settings = nil, nil
 	cmd := a.load(a.shelves[len(a.shelves)-1])
 	a.arrange()
-	return tea.Batch(cmd, a.moved(), a.askStay())
+	return tea.Batch(cmd, a.moved())
 }
 
 func (a *App) say(text string, isErr bool) tea.Cmd {

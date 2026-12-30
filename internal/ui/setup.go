@@ -29,6 +29,7 @@ const (
 	fieldPassword
 	fieldFolder
 	fieldCode
+	fieldStay
 	fieldAdd
 	fieldCancel
 	fieldCount
@@ -47,6 +48,7 @@ type setup struct {
 	// an idelia server. If it has one already, via, that one gets the login.
 	page   bool
 	device bool
+	stay   bool // signed in, after the tab is closed
 	pair   func(ctx context.Context, address, code string) (config.Server, error)
 	via    *api.Client
 	free   func(string) string // a name that no library has
@@ -85,6 +87,7 @@ func newSetup(th theme.Theme, first bool, o Options) *setup {
 		s.via, s.reach = o.Server, nil // the browser doesn't go there
 	}
 	s.page, s.pair = first && o.Page != nil && o.Server == nil && o.Pair != nil, o.Pair
+	s.stay = s.page && o.Page.Stays()
 	hints := map[field]string{fieldAddress: "https://music.example.com or nas:4533", fieldFolder: "~/Music", fieldCode: "ABCD-EFGH"}
 	for f := fieldAddress; f <= fieldCode; f++ {
 		in := newField(1024, 44, o.Static)
@@ -113,10 +116,13 @@ func (s *setup) fields() []field {
 		return []field{fieldKind, fieldFolder, fieldAdd, fieldCancel}
 	}
 	if s.device {
-		return []field{fieldKind, fieldAddress, fieldCode, fieldAdd, fieldCancel}
+		return []field{fieldKind, fieldAddress, fieldCode, fieldStay, fieldAdd, fieldCancel}
 	}
 	if s.servers && !s.page {
 		return []field{fieldAddress, fieldUser, fieldPassword, fieldAdd, fieldCancel}
+	}
+	if s.page {
+		return []field{fieldKind, fieldAddress, fieldUser, fieldPassword, fieldStay, fieldAdd, fieldCancel}
 	}
 	return []field{fieldKind, fieldAddress, fieldUser, fieldPassword, fieldAdd, fieldCancel}
 }
@@ -308,6 +314,9 @@ func (s *setup) key(msg tea.KeyPressMsg) (setupDone, tea.Cmd) {
 			}
 			s.say("", false)
 			return setupStays, nil
+		case fieldStay:
+			s.stay = !s.stay
+			return setupStays, nil
 		case fieldAdd:
 			s.setFocus(fieldCancel)
 			return setupStays, nil
@@ -401,6 +410,17 @@ func (s *setup) view(width, height int) string {
 		if s.via != nil {
 			note = "Navidrome or another Subsonic server, at the address where the idelia server finds it. Only that gets the login."
 		}
+	}
+	if s.page {
+		text := "○ Stay signed in"
+		if s.stay {
+			text = "● Stay signed in"
+		}
+		style, hint := fg(th.Fg), "   or only until this tab is closed"
+		if s.focus == fieldStay {
+			style, hint = picked, "   Space to change"
+		}
+		add(label.Render("") + style.Render(text) + fg(th.Muted).Render(hint))
 	}
 	status := fg(th.Muted).Width(w).Render(note)
 	switch {

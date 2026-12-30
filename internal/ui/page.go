@@ -63,19 +63,7 @@ func (a *App) relibrary() tea.Cmd {
 		a.setup = newSetup(a.theme, true, a.o)
 		return nil
 	}
-	return tea.Batch(a.reload(), a.askStay())
-}
-
-// askStay asks whether the browser keeps the login, if there is one.
-func (a *App) askStay() tea.Cmd {
-	if a.o.Page == nil || a.o.Page.Stays() || len(a.shelves) == 0 {
-		return nil
-	}
-	a.choose("Stay signed in with this browser?", []menuItem{
-		{label: "Until this tab is closed", part: "right for a computer that others use, too", run: func() tea.Cmd { return nil }},
-		{label: "Stay signed in", run: func() tea.Cmd { return a.stay(true) }},
-	}, nil)
-	return nil
+	return a.reload()
 }
 
 func (a *App) stay(on bool) tea.Cmd {

@@ -88,8 +88,7 @@ func TestPageWithServer(t *testing.T) {
 	}
 	s.paste(h.code(t))
 	s.press("enter")
-	s.sees("Stay signed in with this browser?")
-	s.press("enter")
+	s.sees("1 Home")
 	key := func() string {
 		c, _ := page.Kept{Tab: tab, Browser: browser}.Config()
 		return c.Server.Key
@@ -174,8 +173,8 @@ func TestPageSetsUpServer(t *testing.T) {
 	s.press("tab")
 	s.paste(subsonictest.Password)
 	s.press("enter")
-	s.sees("Stay signed in with this browser?")
-	s.press("esc", "2")
+	s.sees("1 Home")
+	s.press("2")
 	s.sees("Alpha")
 	login := mustLoad(t, h.dir+"/config.yaml").Libraries[0]
 	if login.URL != h.srv.URL || login.Token == "" || tab.has(login.Token) || browser.has(login.Token) || tab.has(h.srv.URL) {
@@ -183,34 +182,34 @@ func TestPageSetsUpServer(t *testing.T) {
 	}
 }
 
-// Without an idelia server, a page works with the music server alone.
+// Without an idelia server, a page works with the music server alone. The login
+// stays in the browser only if that was chosen.
 func TestPageAlone(t *testing.T) {
 	t.Parallel()
 	needMPV(t)
 	h := emptyServer(t)
-	browser, tab := &memory{}, &memory{}
-	k := page.Kept{Tab: tab, Browser: browser}
-	s := openPage(t, k, "")
-	s.sees("Music server", "idelia server", "User name")
-	s.paste(h.srv.URL)
-	s.press("tab")
-	s.paste(subsonictest.User)
-	s.press("tab")
-	s.paste(subsonictest.Password)
-	s.press("enter")
-	s.sees("Stay signed in with this browser?")
-	token := func() string {
+	for _, stay := range []bool{false, true} {
+		browser, tab := &memory{}, &memory{}
+		k := page.Kept{Tab: tab, Browser: browser}
+		s := openPage(t, k, "")
+		s.sees("Music server", "idelia server", "User name", "○ Stay signed in")
+		s.paste(h.srv.URL)
+		s.press("tab")
+		s.paste(subsonictest.User)
+		s.press("tab")
+		s.paste(subsonictest.Password)
+		if stay {
+			s.press("tab", "space")
+			s.sees("● Stay signed in")
+		}
+		s.press("enter")
+		s.sees("1 Home")
+		s.press("2")
+		s.sees("Alpha")
 		c, _ := k.Config()
-		return c.Libraries[0].Token
-	}()
-	if browser.has(token) {
-		t.Error("the login is kept without asking")
+		if kept := browser.has(c.Libraries[0].Token); kept != stay {
+			t.Errorf("stay signed in %v: the login is kept: %v", stay, kept)
+		}
+		s.quit()
 	}
-	s.press("down", "enter")
-	s.sees("stays signed in")
-	if !browser.has(token) {
-		t.Error("the login isn't kept")
-	}
-	s.press("2")
-	s.sees("Alpha")
 }

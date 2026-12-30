@@ -70,7 +70,7 @@ where you trust everyone, and never open the port to the internet.
 Open the server's address in a desktop browser and type a code, as for any other device. The music comes
 through the idelia server, so the browser never gets your Navidrome login, only a key of its own.
 
-idelia asks whether to stay signed in. If not, the key is gone once the tab is closed. Theme, volume and queue
+Without "Stay signed in" below the code, the key is gone once the tab is closed. Theme, volume and queue
 stay in the browser either way. "Sign out", in the server's row in the settings, also ends the key.
 
 [idelia.cra.st](https://idelia.cra.st) can use your server, too: choose "idelia server" on its first screen. That
