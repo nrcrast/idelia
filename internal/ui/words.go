@@ -23,6 +23,7 @@ const (
 // words is the state of the lyrics, which take the queue's place.
 type words struct {
 	on    bool
+	early bool   // asked for while what the user started was still on its way
 	of    string // the track they belong to
 	got   *lyrics.Lyrics
 	ready bool // they are here, or there are none
@@ -50,7 +51,7 @@ func trackOf(t music.Track) string { return t.Library + "\x00" + t.ID }
 func (a *App) lyricsShown() bool { return a.words.on && a.playArea().on }
 
 func (a *App) toggleLyrics() {
-	a.words = words{on: !a.words.on, tick: a.words.tick}
+	a.words = words{on: !a.words.on, early: a.wish != a.begun, tick: a.words.tick}
 }
 
 // tendLyrics asks for the lyrics of what plays, and sees to it that the screen
@@ -63,11 +64,11 @@ func (a *App) tendLyrics() tea.Cmd {
 	}
 	s := a.player.State()
 	if of := trackOf(s.Track); of != l.of {
-		if l.of != "" && l.ready && l.got == nil { // there were none; back to the queue
+		if l.of != "" && l.ready && l.got == nil && !l.early { // there were none; back to the queue
 			a.toggleLyrics()
 			return nil
 		}
-		*l = words{on: true, of: of, tick: l.tick + 1}
+		*l = words{on: true, early: l.early && l.of == "", of: of, tick: l.tick + 1}
 		get, t := a.o.Lyrics, s.Track
 		return func() tea.Msg {
 			ctx, cancel := context.WithTimeout(context.Background(), lyricsTime)

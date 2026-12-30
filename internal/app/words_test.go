@@ -161,3 +161,22 @@ func TestClicks(t *testing.T) {
 		s.sees("─ Home ")
 	}
 }
+
+// Lyrics can be asked for before the tracks of the album that was started are
+// there. They are for its track then, not for the one that still plays.
+func TestLyricsOfWhatIsAboutToPlay(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	srv := subsonictest.New(t, time.Minute,
+		subsonictest.Album{ID: "a", Title: "Without", Artist: "Ann", Tracks: []string{"One"}},
+		subsonictest.Album{ID: "b", Title: "With", Artist: "Bee", Tracks: []string{"Two"}, Untimed: true, Lyrics: []subsonictest.Line{{Text: "Words of two"}}})
+	s := start(t, 120, 24, withServer(t, srv))
+	s.sees("2 albums", "One")
+	s.press("enter")
+	s.sees("Playing · 1 of 1")
+	release := srv.Hold("b")
+	s.press("down", "enter", "6", "tab")
+	s.sees("There are no lyrics for this track") // of the old one
+	release()
+	s.sees("Words of two")
+}
