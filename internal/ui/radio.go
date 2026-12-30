@@ -140,7 +140,7 @@ func (a *App) gotRadio(m radioMsg) tea.Cmd {
 	} else if err := a.player.PlayMix(a.withTwins([]music.Track{m.track}), player.Mix{Libraries: m.from, Station: music.Station{Like: m.like}}); err != nil {
 		return a.say(err.Error(), true)
 	}
-	return tea.Batch(a.say("Looking for music like "+m.like+"…", false), a.moreMix(a.player.State()))
+	return tea.Batch(a.begin("Looking for music like "+m.like+"…"), a.moreMix(a.player.State()))
 }
 
 // drawStation chooses the next n tracks of a station.

@@ -70,7 +70,7 @@ func (a *App) playStation(s music.Station) tea.Cmd {
 	if s.Like == "" {
 		a.newWish()
 		n := max(a.batch(), a.ahead()+1)
-		return tea.Batch(a.say("Starting "+s.Name()+"…", false), a.drawStation(a.viewNames(), s, n, true, nil))
+		return tea.Batch(a.begin("Starting "+s.Name()+"…"), a.drawStation(a.viewNames(), s, n, true, nil))
 	}
 	as := a.albumsBy(music.ArtistID(s.Like))
 	if len(as) == 0 {

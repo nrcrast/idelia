@@ -271,6 +271,7 @@ type App struct {
 
 	notice   string
 	isErr    bool
+	begunID  int // the message that news may replace
 	noticeID int
 	seenID   int // the player's last notice
 }
@@ -473,6 +474,8 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, a.gotServer(msg)
 	case toldMsg:
 		return a, a.told(msg)
+	case newsMsg:
+		return a, a.tellNews(msg.text)
 	case leftMsg:
 		return a, a.say(msg.done+", but the idelia server doesn't know. Take this device's access away on another one", true)
 	case codeMsg:
@@ -594,6 +597,25 @@ func (a *App) finishSetup(l config.Library) tea.Cmd {
 	cmd := a.load(a.shelves[len(a.shelves)-1])
 	a.arrange()
 	return tea.Batch(cmd, a.moved())
+}
+
+// newsMsg tells something that nobody waits for.
+type newsMsg struct{ text string }
+
+// begin says what begins, until there is news of it.
+func (a *App) begin(text string) tea.Cmd {
+	cmd := a.say(text, false)
+	a.begunID = a.noticeID
+	return cmd
+}
+
+// tellNews says something once no other message is there, such as a question
+// that the user has just been asked.
+func (a *App) tellNews(text string) tea.Cmd {
+	if a.notice != "" && a.noticeID != a.begunID {
+		return tea.Tick(time.Second, func(time.Time) tea.Msg { return newsMsg{text} })
+	}
+	return a.say(text, false)
 }
 
 func (a *App) say(text string, isErr bool) tea.Cmd {
