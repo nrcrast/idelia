@@ -28,4 +28,6 @@ type Reply struct {
 	Lists   *suggest.Lists `json:"lists,omitempty"`  // if the device has others
 	Making  bool           `json:"making,omitempty"` // new lists; ask again soon
 	Trouble string         `json:"trouble,omitempty"`
+	// Fetched is how far programs are with what is wanted.
+	Fetched []suggest.Fetched `json:"fetched,omitempty"`
 }

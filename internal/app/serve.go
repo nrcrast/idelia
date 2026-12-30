@@ -35,7 +35,8 @@ computer that is always on; docs/server.md tells how to set it up.
                     no web player
 
 idelia pair shows a code that gives one device access. Type it in idelia:
-settings, idelia server.
+settings, idelia server. idelia pair --fetcher shows one for a program that
+fetches music; it only learns what you want. See docs/fetchers.md.
 `
 
 // ServeOptions configures Serve and Pair.
@@ -49,7 +50,7 @@ type ServeOptions struct {
 }
 
 // dataFolder reads the arguments of serve and pair.
-func dataFolder(name string, args []string, out io.Writer) (dir, listen, web string, err error) {
+func dataFolder(name string, args []string, out io.Writer) (dir, listen, web string, fetcher bool, err error) {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&dir, "data", os.Getenv("IDELIA_DATA"), "")
@@ -57,24 +58,27 @@ func dataFolder(name string, args []string, out io.Writer) (dir, listen, web str
 		fs.StringVar(&listen, "listen", "localhost:4534", "")
 		fs.StringVar(&web, "web", os.Getenv("IDELIA_WEB"), "")
 	}
+	if name == "pair" {
+		fs.BoolVar(&fetcher, "fetcher", false, "")
+	}
 	switch err := fs.Parse(args); {
 	case errors.Is(err, flag.ErrHelp):
 		_, _ = io.WriteString(out, serveHelp)
-		return "", "", "", flag.ErrHelp
+		return "", "", "", false, flag.ErrHelp
 	case err != nil:
-		return "", "", "", fmt.Errorf("%w; see idelia serve --help", err)
+		return "", "", "", false, fmt.Errorf("%w; see idelia serve --help", err)
 	case fs.NArg() > 0:
-		return "", "", "", fmt.Errorf("%q isn't a setting; see idelia serve --help", fs.Arg(0))
+		return "", "", "", false, fmt.Errorf("%q isn't a setting; see idelia serve --help", fs.Arg(0))
 	}
 	if dir == "" {
 		dir, err = statePath("server")
 	}
-	return dir, listen, web, err
+	return dir, listen, web, fetcher, err
 }
 
 // Serve runs "idelia serve" with its arguments, until ctx ends.
 func Serve(ctx context.Context, o ServeOptions, args []string) error {
-	dir, listen, web, err := dataFolder("serve", args, o.Out)
+	dir, listen, web, _, err := dataFolder("serve", args, o.Out)
 	if errors.Is(err, flag.ErrHelp) {
 		return nil
 	} else if err != nil {
@@ -111,18 +115,22 @@ func NewServer(o ServeOptions, dir string) (*server.Server, error) {
 
 // Pair runs "idelia pair" with its arguments.
 func Pair(o ServeOptions, args []string) error {
-	dir, _, _, err := dataFolder("pair", args, o.Out)
+	dir, _, _, fetcher, err := dataFolder("pair", args, o.Out)
 	if errors.Is(err, flag.ErrHelp) {
 		return nil
 	} else if err != nil {
 		return err
 	}
-	c, err := server.NewCode(dir, time.Now())
+	c, err := server.NewCode(dir, time.Now(), fetcher)
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(o.Out, "%s\n\nType this code in idelia: settings (s), idelia server. It works once, for %d minutes.\n",
-		c.Code, int(time.Until(c.Until).Round(time.Minute).Minutes()))
+	where := "Type this code in idelia: settings (s), idelia server."
+	if fetcher {
+		where = "Give this code to the program that fetches music, with the server's address."
+	}
+	_, err = fmt.Fprintf(o.Out, "%s\n\n%s It works once, for %d minutes.\n",
+		c.Code, where, int(time.Until(c.Until).Round(time.Minute).Minutes()))
 	return err
 }
 

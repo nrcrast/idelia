@@ -16,6 +16,7 @@ import (
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/share"
 	"github.com/nrcrast/idelia/internal/subsonic"
+	"github.com/nrcrast/idelia/internal/suggest"
 )
 
 const (
@@ -50,6 +51,19 @@ type Device struct {
 	Since time.Time `json:"since"`
 	Seen  time.Time `json:"seen,omitzero"` // to the hour
 	You   bool      `json:"you,omitempty"` // the one that asks
+	// Fetcher tells that it is a program that fetches music.
+	Fetcher bool `json:"fetcher,omitempty"`
+}
+
+// Wanted is what a fetcher gets. docs/fetchers.md describes it.
+type Wanted struct {
+	Tag string `json:"tag"` // another one means another content
+	suggest.Message
+}
+
+// Report is what a fetcher sends: how far everything is.
+type Report struct {
+	Items []suggest.Fetched `json:"items"`
 }
 
 // Setup is what the server works with.

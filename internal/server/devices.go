@@ -39,6 +39,7 @@ var (
 type device struct {
 	ID, Name, Key string
 	User          string // whose it is; there is only one so far
+	Fetcher       bool   `json:",omitempty"` // a program that only learns what is wanted
 	Since, Seen   time.Time
 }
 
@@ -58,8 +59,9 @@ type devices struct {
 
 // pending is the file with a code. "idelia pair" writes it as well.
 type pending struct {
-	Hash  string
-	Until time.Time
+	Hash    string
+	Until   time.Time
+	Fetcher bool `json:",omitempty"`
 }
 
 func loadDevices(dir string, now func() time.Time) (*devices, error) {
@@ -98,9 +100,9 @@ func hash(s string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// NewCode returns a code for one device, for the server whose data is in dir.
-// The code before it is void.
-func NewCode(dir string, now time.Time) (api.Code, error) {
+// NewCode returns a code for one device, or for a program that fetches music,
+// for the server whose data is in dir. The code before it is void.
+func NewCode(dir string, now time.Time, fetcher bool) (api.Code, error) {
 	if _, err := os.Stat(filepath.Join(dir, "devices.json")); err != nil {
 		return api.Code{}, fmt.Errorf("no idelia server has its data in %s", dir)
 	}
@@ -112,7 +114,7 @@ func NewCode(dir string, now time.Time) (api.Code, error) {
 		}
 	}
 	x := api.Code{Code: string(c[:4]) + "-" + string(c[4:]), Until: now.Add(codeLife)}
-	b, err := json.Marshal(pending{hash(string(c)), x.Until})
+	b, err := json.Marshal(pending{hash(string(c)), x.Until, fetcher})
 	if err != nil {
 		return x, err
 	}
@@ -120,13 +122,13 @@ func NewCode(dir string, now time.Time) (api.Code, error) {
 }
 
 // pair gives a device a key if the code is right.
-func (d *devices) pair(code, name string) (key string, err error) {
+func (d *devices) pair(code, name string) (x device, err error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	var p pending
 	b, err := os.ReadFile(codePath(d.dir))
 	if err != nil || json.Unmarshal(b, &p) != nil || p.Hash == "" || !d.now().Before(p.Until) {
-		return "", errCode
+		return x, errCode
 	}
 	if d.tried != p.Hash {
 		d.tried, d.wrong = p.Hash, 0
@@ -141,21 +143,21 @@ func (d *devices) pair(code, name string) (key string, err error) {
 		if d.wrong++; d.wrong >= codeTries {
 			_ = os.Remove(codePath(d.dir))
 		}
-		return "", errCode
+		return x, errCode
 	}
 	if len(d.kept.Devices) >= mostDevices {
-		return "", errors.New("there are too many devices; take one away first")
+		return x, errors.New("there are too many devices; take one away first")
 	}
 	if err := os.Remove(codePath(d.dir)); err != nil { // before the key exists, so that it can't work twice
-		return "", err
+		return x, err
 	}
-	x := device{ID: rand.Text()[:10], Name: name, Key: rand.Text(), User: "me", Since: d.now(), Seen: d.now()}
+	x = device{ID: rand.Text()[:10], Name: name, Key: rand.Text(), User: "me", Fetcher: p.Fetcher, Since: d.now(), Seen: d.now()}
 	d.kept.Devices = append(d.kept.Devices, x)
 	if err := d.keep(); err != nil {
 		d.kept.Devices = d.kept.Devices[:len(d.kept.Devices)-1]
-		return "", err
+		return device{}, err
 	}
-	return x.Key, nil
+	return x, nil
 }
 
 // who returns the device with a key.
@@ -197,9 +199,23 @@ func (d *devices) list(asks string) []api.Device {
 	defer d.mu.Unlock()
 	out := []api.Device{}
 	for _, x := range d.kept.Devices {
-		out = append(out, api.Device{ID: x.ID, Name: x.Name, Since: x.Since, Seen: x.Seen, You: x.ID == asks})
+		out = append(out, api.Device{ID: x.ID, Name: x.Name, Since: x.Since, Seen: x.Seen, You: x.ID == asks, Fetcher: x.Fetcher})
 	}
 	return out
+}
+
+// has reports whether a device still has access.
+func (d *devices) has(id string) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return slices.ContainsFunc(d.kept.Devices, func(x device) bool { return x.ID == id })
+}
+
+// fetch reports whether there is a program that fetches music.
+func (d *devices) fetch() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return slices.ContainsFunc(d.kept.Devices, func(x device) bool { return x.Fetcher })
 }
 
 // remove takes a device's access away, and returns its name.

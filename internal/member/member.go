@@ -22,12 +22,13 @@ import (
 // Copy is what a device keeps of the server.
 type Copy struct {
 	Shared  share.Shared
-	Waiting []share.Change `json:",omitempty"` // the server doesn't have them yet
-	Weeks   []suggest.Week `json:",omitempty"` // the same, from before it joined
-	Made    time.Time      // the lists
-	Lists   *suggest.Lists `json:",omitempty"`
-	Server  string         `json:",omitempty"` // the ID of the one this is from
-	New     bool           `json:",omitempty"` // it hasn't been synced yet
+	Waiting []share.Change    `json:",omitempty"` // the server doesn't have them yet
+	Weeks   []suggest.Week    `json:",omitempty"` // the same, from before it joined
+	Made    time.Time         // the lists
+	Lists   *suggest.Lists    `json:",omitempty"`
+	Server  string            `json:",omitempty"` // the ID of the one this is from
+	New     bool              `json:",omitempty"` // it hasn't been synced yet
+	Fetched []suggest.Fetched `json:",omitempty"`
 }
 
 // Store keeps the copy. Load returns fs.ErrNotExist if there is none.
@@ -146,6 +147,13 @@ func (m *Member) Lists(context.Context, ui.Question) (suggest.Lists, error) {
 	return *m.c.Lists, nil
 }
 
+// Fetched returns how far programs are with what is wanted.
+func (m *Member) Fetched() []suggest.Fetched {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.c.Fetched
+}
+
 // Sync sends the changes and gets what all computers share.
 func (m *Member) Sync(ctx context.Context, again bool) (ui.Synced, error) {
 	s, other, err := m.exchange(ctx, again)
@@ -191,7 +199,7 @@ func (m *Member) exchange(ctx context.Context, again bool) (s ui.Synced, other b
 		return s, true, m.keep()
 	}
 	m.c.Waiting = slices.DeleteFunc(m.c.Waiting, func(c share.Change) bool { return slices.Contains(a.Done, c.ID) })
-	m.c.Weeks = nil
+	m.c.Weeks, m.c.Fetched = nil, a.Fetched
 	mine := m.c.Shared.Suggestions
 	m.c.Shared = a.Shared.With(m.c.Waiting) // some may have come meanwhile
 	if m.c.Shared.Suggestions == nil {
@@ -211,7 +219,7 @@ func (m *Member) exchange(ctx context.Context, again bool) (s ui.Synced, other b
 func (m *Member) Share(s *ui.Sharing) {
 	alone := s.Save
 	s.Reactions, s.Stations = m.Shared().Reactions, m.Shared().Stations
-	s.Discover, s.Shared, s.HandOver = m.Lists, &ui.Shared{Sync: m.Sync, Get: m.Shared}, nil // the server makes the lists
+	s.Discover, s.Shared, s.HandOver = m.Lists, &ui.Shared{Sync: m.Sync, Get: m.Shared, Fetched: m.Fetched}, nil // the server makes the lists
 	s.SaveReactions = func(r suggest.Reactions) error { return m.Change(func(x *share.Shared) { x.Reactions = r }) }
 	s.SaveStations = func(ss []music.Station) error { return m.Change(func(x *share.Shared) { x.Stations = ss }) }
 	s.Save = func(c config.Config) error {

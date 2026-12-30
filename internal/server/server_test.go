@@ -21,6 +21,7 @@ import (
 	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/share"
 	"github.com/nrcrast/idelia/internal/subsonic"
+	"github.com/nrcrast/idelia/internal/suggest"
 )
 
 // keeper is one that notes what it is asked to do.
@@ -30,6 +31,21 @@ type keeper struct {
 	hold chan struct{} // Do waits for it, if set
 	due  server.Job
 	lib  config.Library
+
+	wanted  api.Wanted
+	fetched map[string][]suggest.Fetched
+}
+
+func (k *keeper) Wanted() (api.Wanted, error) { k.mu.Lock(); defer k.mu.Unlock(); return k.wanted, nil }
+func (k *keeper) want(tag string)             { k.mu.Lock(); defer k.mu.Unlock(); k.wanted.Tag = tag }
+func (k *keeper) Fetched(_ context.Context, id string, fs []suggest.Fetched) error {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.fetched == nil {
+		k.fetched = map[string][]suggest.Fetched{}
+	}
+	k.fetched[id] = fs
+	return nil
 }
 
 func (k *keeper) Sync(context.Context, share.Request) (share.Reply, server.Job, error) {
@@ -100,7 +116,7 @@ func (h *home) start() {
 
 func (h *home) code() string {
 	h.t.Helper()
-	c, err := server.NewCode(h.dir, h.clock())
+	c, err := server.NewCode(h.dir, h.clock(), false)
 	if err != nil {
 		h.t.Fatal(err)
 	}
@@ -197,7 +213,7 @@ func TestCodes(t *testing.T) {
 	if n > 1 {
 		t.Errorf("%d devices with one code", n)
 	}
-	if _, err := server.NewCode(t.TempDir(), time.Now()); err == nil {
+	if _, err := server.NewCode(t.TempDir(), time.Now(), false); err == nil {
 		t.Error("a code without a server")
 	}
 }
@@ -347,7 +363,7 @@ func TestWork(t *testing.T) {
 	h.k.mu.Lock()
 	b, _ := json.Marshal(h.k.jobs)
 	h.k.mu.Unlock()
-	if string(b) != `[{"Lists":true,"Again":false,"Hand":true},{"Lists":true,"Again":true,"Hand":false}]` {
+	if string(b) != `[{"Lists":true,"Again":false,"Hand":true,"Fetch":false},{"Lists":true,"Again":true,"Hand":false,"Fetch":false}]` {
 		t.Errorf("%s", b)
 	}
 	h.k.due = server.Job{Lists: true}
