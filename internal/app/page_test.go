@@ -103,7 +103,8 @@ func TestPageWithServer(t *testing.T) {
 	s.press("2")
 	s.sees("Alpha")
 	s.press("enter")
-	s.sees("Playing · 1 of 8", "0:01")
+	s.sees("Playing · 1 of 8")
+	s.runs(1)
 
 	// A wish from another device shows up here.
 	if _, err := other.Sync(context.Background(), share.Request{Version: share.Version, Changes: []share.Change{wants("a", "Somebody", "Elsewhere")}}); err != nil {

@@ -5,6 +5,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -115,6 +117,22 @@ func (s *screen) sees(texts ...string) {
 	}
 }
 
+var clock = regexp.MustCompile(`\b0:(\d\d) ━`)
+
+// runs waits until a track is at a second or after it: on a slow machine that
+// second may be over before anyone looks.
+func (s *screen) runs(second int) {
+	s.t.Helper()
+	s.until(fmt.Sprintf("never got to second %d", second), func(f string) bool {
+		m := clock.FindStringSubmatch(f)
+		if m == nil {
+			return false
+		}
+		at, _ := strconv.Atoi(m[1])
+		return at >= second
+	})
+}
+
 func (s *screen) loses(text string) {
 	s.t.Helper()
 	s.until(fmt.Sprintf("%q stays", text), func(f string) bool { return !strings.Contains(f, text) })
@@ -187,7 +205,8 @@ func TestFromFirstStartToMusic(t *testing.T) {
 	// The album plays from its first track.
 	s.sees("Dusk") // its tracks, once the cursor rests
 	s.press("enter")
-	s.sees("Playing", "1 of 3 · Navidrome MP3", "▸    1  Dawn", "0:01", "pause")
+	s.sees("Playing", "1 of 3 · Navidrome MP3", "▸    1  Dawn", "pause")
+	s.runs(1)
 	s.press("space")
 	s.sees("Paused")
 	s.press("n")

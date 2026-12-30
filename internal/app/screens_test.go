@@ -337,7 +337,8 @@ func TestServerGoneInTheMiddle(t *testing.T) {
 	s.sees(`Stopped at "Rain Song": Home can't be reached`, "go on with Rain Song at 0:0")
 	srv.SetDown(false)
 	s.press("space")
-	s.sees("Playing · 1 of 3", "0:04")
+	s.sees("Playing · 1 of 3")
+	s.runs(4)
 }
 
 func TestNamesOnlyWhereTheyTellSomething(t *testing.T) {
