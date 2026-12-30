@@ -79,7 +79,8 @@ No other website can use your server.
 
 ## In use
 
-- idelia syncs at the start, a few seconds after a change, and every 15 minutes.
+- idelia syncs at the start, a few seconds after a change, and every 15 minutes, or every minute
+  while the screen for new music is open.
 - Without a connection it goes on with its copy, and sends your changes later.
 - If two devices changed the same thing, the later change wins.
 - `r` on the screen for new music has the server make new lists.
@@ -88,6 +89,12 @@ No other website can use your server.
 **A lost device:** open the server's row in the settings, choose the device, and take its access away.
 
 **Stopping:** choose "Stop using the server" there. The device keeps what it has.
+
+## Programs that fetch music
+
+The server can tell a program of yours what is on your wishlist and in the week's list. The New screen then shows
+beside each one whether it is being searched for, downloading, fetched or not found, and `i` says why.
+[Programs that fetch music](fetchers.md) describes how such a program works.
 
 ## Updating and backups
 
