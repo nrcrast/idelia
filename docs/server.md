@@ -27,7 +27,7 @@ It doesn't play music or replace Navidrome. Your computers still play straight f
 3. **Get a code** on the server:
 
    ```
-   docker exec idelia idelia pair
+   docker exec idelia-server idelia pair
    ```
 
    It works once, for 10 minutes.
@@ -69,7 +69,7 @@ where you trust everyone, and never open the port to the internet.
 - Without a connection it goes on with its copy, and sends your changes later.
 - If two devices changed the same thing, the later change wins.
 - `r` on the screen for new music has the server make new lists.
-- What the server has trouble with is shown in idelia. `docker logs idelia` has more.
+- What the server has trouble with is shown in idelia. `docker logs idelia-server` has more.
 
 **A lost device:** open the server's row in the settings, choose the device, and take its access away.
 

@@ -1,8 +1,8 @@
 # The idelia server. docs/server.md explains the settings.
 services:
-  idelia:
+  idelia-server:
     image: ghcr.io/nrcrast/idelia:latest
-    container_name: idelia
+    container_name: idelia-server
     restart: unless-stopped
     environment:
       TZ: Etc/UTC # yours, such as Europe/Paris: a week begins on Monday there
