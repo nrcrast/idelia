@@ -134,7 +134,8 @@ func (a *App) synced(m syncedMsg) tea.Cmd {
 	if m.got.Lists {
 		cmds = append(cmds, a.discover(false))
 	}
-	if m.got.Note != s.note {
+	// While lists are being made, it is about those before.
+	if m.got.Note != s.note && !s.making {
 		if s.note = m.got.Note; s.note != "" {
 			cmds = append(cmds, a.say(s.note, true))
 		}
