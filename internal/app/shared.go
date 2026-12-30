@@ -12,58 +12,62 @@ import (
 	"time"
 
 	"github.com/nrcrast/idelia/internal/config"
-	"github.com/nrcrast/idelia/internal/hub"
 	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/share"
 	"github.com/nrcrast/idelia/internal/suggest"
 	"github.com/nrcrast/idelia/internal/ui"
 )
 
-const syncLimit = 4 * time.Minute // the hub may have to make lists
-
-// hubCopy is what a computer keeps of the hub.
-type hubCopy struct {
-	Shared  hub.Shared
-	Waiting []hub.Change   `json:",omitempty"` // the hub doesn't have them yet
+// sharedCopy is what a computer keeps of the server.
+type sharedCopy struct {
+	Shared  share.Shared
+	Waiting []share.Change `json:",omitempty"` // the server doesn't have them yet
 	Weeks   []week         `json:",omitempty"` // the same, from before it joined
 	Made    time.Time      // the lists
 	Lists   *suggest.Lists `json:",omitempty"`
+	Server  string         `json:",omitempty"` // the ID of the one this is from
+	New     bool           `json:",omitempty"` // it hasn't been synced yet
 }
 
-// member is a computer that uses a hub.
+// member is a computer that uses a server.
 type member struct {
-	command []string
-	path    string
-	mirror  func(hub.Shared) // keeps the files that are used without a hub
-	weeks   []week           // the lists from before it joined
+	send   func(context.Context, share.Request) (share.Reply, error)
+	path   string
+	mirror func(share.Shared) // keeps the files that are used alone
+	weeks  []week             // the lists from before it joined
 
 	mu     sync.Mutex
-	c      hubCopy
+	c      sharedCopy
 	broken error // why the copy can't be read
 }
 
 // join returns a member with its copy. The first time, that is what the
 // computer has.
-func join(command []string, path string, has hub.Shared, weeks []week, mirror func(hub.Shared)) *member {
-	m := &member{command: command, path: path, mirror: mirror, weeks: weeks}
+func join(send func(context.Context, share.Request) (share.Reply, error), path string, has share.Shared, weeks []week, mirror func(share.Shared)) *member {
+	m := &member{send: send, path: path, mirror: mirror, weeks: weeks}
 	b, err := os.ReadFile(path)
 	if err == nil {
 		err = json.Unmarshal(b, &m.c)
 	}
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		first := has
-		if first.Suggestions != nil {
-			s := *first.Suggestions
-			if s.HandOver = nil; reflect.DeepEqual(s, config.Suggestions{}) {
-				first.Suggestions = nil // never changed, so it isn't a wish for the defaults
-			}
-		}
-		m.c = hubCopy{Shared: has, Waiting: first.Changes(hub.Shared{}, time.Time{}), Weeks: weeks}
+		m.c = sharedCopy{Shared: has, Waiting: joining(has), Weeks: weeks, New: true}
 	case err != nil:
 		m.broken = errors.New(path + " can't be read")
-		m.c = hubCopy{Shared: has}
+		m.c = sharedCopy{Shared: has}
 	}
 	return m
+}
+
+// joining returns the changes that add what a computer has.
+func joining(has share.Shared) []share.Change {
+	if has.Suggestions != nil {
+		s := *has.Suggestions
+		if s.HandOver = nil; reflect.DeepEqual(s, config.Suggestions{}) {
+			has.Suggestions = nil // never changed, so it isn't a wish for the defaults
+		}
+	}
+	return has.Changes(share.Shared{}, time.Time{})
 }
 
 func (m *member) keep() error {
@@ -81,14 +85,14 @@ func (m *member) keep() error {
 	return nil
 }
 
-func (m *member) shared() hub.Shared {
+func (m *member) shared() share.Shared {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.c.Shared
 }
 
-// change keeps what the user did, for the hub as well.
-func (m *member) change(do func(*hub.Shared)) error {
+// change keeps what the user did, for the server as well.
+func (m *member) change(do func(*share.Shared)) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	x := m.c.Shared
@@ -103,44 +107,58 @@ func (m *member) lists(context.Context, ui.Question) (suggest.Lists, error) {
 	defer m.mu.Unlock()
 	if m.c.Lists == nil {
 		if this, _, _, _ := split(m.weeks, time.Now()); this != nil {
-			return suggest.Lists{Monday: monday(time.Now()), Week: this.Tracks, Note: "The hub has no lists yet; this one is from before"}, nil
+			return suggest.Lists{Monday: monday(time.Now()), Week: this.Tracks, Note: "The idelia server has no lists yet; this one is from before"}, nil
 		}
-		return suggest.Lists{}, errors.New("there are no lists from the hub yet")
+		return suggest.Lists{}, errors.New("there are no lists from the idelia server yet")
 	}
 	return *m.c.Lists, nil
 }
 
 // sync sends the changes and gets what all computers share.
-func (m *member) sync(ctx context.Context, again bool) (s ui.Synced, err error) {
+func (m *member) sync(ctx context.Context, again bool) (ui.Synced, error) {
+	s, other, err := m.exchange(ctx, again)
+	if err == nil && other {
+		s, _, err = m.exchange(ctx, false)
+	}
+	return s, err
+}
+
+// exchange is one request with its answer. other tells that the answer is from
+// another server than the copy: then it isn't used, and the next request has
+// all that is here.
+func (m *member) exchange(ctx context.Context, again bool) (s ui.Synced, other bool, err error) {
 	m.mu.Lock()
 	if m.broken != nil {
 		defer m.mu.Unlock()
-		return s, m.broken
+		return s, false, m.broken
 	}
-	q := request{Version: hub.Version, Changes: slices.Clone(m.c.Waiting), Weeks: m.c.Weeks, Have: m.c.Made, Again: again}
+	q := share.Request{Version: share.Version, Changes: slices.Clone(m.c.Waiting), Weeks: m.c.Weeks, Have: m.c.Made, Again: again}
 	m.mu.Unlock()
 	q.Computer, _ = os.Hostname()
 	if q.Changes == nil {
-		q.Changes = []hub.Change{}
+		q.Changes = []share.Change{}
 	}
-	in, err := json.Marshal(q)
-	if err != nil {
-		return s, err
-	}
-	out, err := runWith(ctx, syncLimit, m.command, append(in, '\n'))
-	if err != nil {
-		return s, err
-	}
-	var a reply
-	if json.Unmarshal(out, &a) != nil || a.Version < 1 {
-		return s, errors.New("its answer can't be read")
-	}
-	if a.Version > hub.Version {
-		return s, errors.New("the hub's idelia is newer; update this one")
+	a, err := m.send(ctx, q)
+	switch {
+	case err != nil:
+		return s, false, err
+	case a.Version < 1:
+		return s, false, errors.New("its answer can't be read")
+	case a.Version > share.Version:
+		return s, false, errors.New("the idelia server is newer; update idelia here")
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.c.Waiting = slices.DeleteFunc(m.c.Waiting, func(c hub.Change) bool { return slices.Contains(a.Done, c.ID) })
+	other = a.Server != m.c.Server && !m.c.New
+	m.c.Server, m.c.New = a.Server, false
+	if other {
+		m.c.Waiting = append(joining(m.c.Shared), m.c.Waiting...)
+		if m.c.Lists != nil { // so that its songs don't come again
+			m.c.Weeks = append(m.c.Weeks, week{Monday: m.c.Lists.Monday.Format(time.DateOnly), Tracks: m.c.Lists.Week})
+		}
+		return s, true, m.keep()
+	}
+	m.c.Waiting = slices.DeleteFunc(m.c.Waiting, func(c share.Change) bool { return slices.Contains(a.Done, c.ID) })
 	m.c.Weeks = nil
 	mine := m.c.Shared.Suggestions
 	m.c.Shared = a.Shared.With(m.c.Waiting) // some may have come meanwhile
@@ -150,9 +168,9 @@ func (m *member) sync(ctx context.Context, again bool) (s ui.Synced, err error) 
 	if a.Lists != nil {
 		m.c.Lists, m.c.Made, s.Lists = a.Lists, a.Made, true
 	}
-	s.Note = music.Printable(a.Trouble)
+	s.Note, s.Making = music.Printable(a.Trouble), a.Making
 	if len(a.Unknown) > 0 {
-		s.Note = "The hub's idelia is older and doesn't understand everything; update it"
+		s.Note = "The idelia server is older and doesn't understand everything; update it"
 	}
-	return s, m.keep()
+	return s, false, m.keep()
 }

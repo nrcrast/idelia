@@ -1,6 +1,6 @@
-// Package hub combines what the user's computers share: wishes, reactions,
+// Package share combines what the user's devices share: wishes, reactions,
 // stations and settings. It knows neither the network nor the disk.
-package hub
+package share
 
 import (
 	"cmp"
@@ -172,7 +172,7 @@ func (x *Shared) add(c Change) {
 	}
 }
 
-// With returns what is shared after changes that the hub doesn't have yet,
+// With returns what is shared after changes that the server doesn't have yet,
 // from the oldest to the latest.
 func (x Shared) With(cs []Change) Shared {
 	s := State{}

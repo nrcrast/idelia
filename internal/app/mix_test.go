@@ -131,7 +131,7 @@ func TestMixed(t *testing.T) {
 	s.sees("1 of 1 · Records WAV")
 
 	// Remove the server. It takes two presses, and the folder stays.
-	s.press("s", "down", "down", "down", "down", "down", "down", "down", "down", "down", "x")
+	s.press("s", "down", "down", "down", "down", "down", "down", "down", "down", "down", "down", "x")
 	s.sees("Press x again")
 	s.press("x")
 	s.loses("Navidrome")
@@ -152,7 +152,7 @@ func TestSettingsFitSmallScreens(t *testing.T) {
 	s := start(t, 50, 14, app.Options{ConfigPath: filepath.Join(t.TempDir(), "c.yaml")})
 	signIn(s, srv.URL)
 	s.sees("First Light")
-	s.press("s", "down", "down", "down", "down", "down", "down", "down", "down", "down", "down")
+	s.press("s", "down", "down", "down", "down", "down", "down", "down", "down", "down", "down", "down")
 	s.sees("+ Add a library")
 	s.press("enter")
 	s.until("no setup", func(f string) bool { return !strings.Contains(f, "+ Add") })

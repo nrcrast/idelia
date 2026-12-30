@@ -1,6 +1,7 @@
 // Command idelia plays music from a Navidrome or other Subsonic server in the
 // terminal. "idelia suggest" prints music the user may like, and "idelia
-// covers" shows how covers look in this terminal.
+// covers" shows how covers look in this terminal. "idelia serve" is the server
+// that several devices share things through, and "idelia pair" lets one in.
 package main
 
 import (
@@ -9,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"syscall"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -53,11 +55,15 @@ func run(path string, args []string) error {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 		defer stop()
 		switch args[0] {
-		case "hub":
-			return app.Hub(ctx, app.HubOptions{ConfigPath: path, Version: version, In: os.Stdin, Out: os.Stdout}, args[1:])
+		case "serve":
+			ctx, stop := signal.NotifyContext(ctx, syscall.SIGTERM) // from Docker
+			defer stop()
+			return app.Serve(ctx, app.ServeOptions{Version: version, Out: os.Stdout}, args[1:])
+		case "pair":
+			return app.Pair(app.ServeOptions{Out: os.Stdout}, args[1:])
 		case "suggest":
 		default:
-			return fmt.Errorf("there is no command %q; there are suggest, hub and covers", args[0])
+			return fmt.Errorf("there is no command %q; there are suggest, serve, pair and covers", args[0])
 		}
 		return app.Suggest(ctx, app.SuggestOptions{ConfigPath: path, Version: version, Out: os.Stdout, Notes: os.Stderr}, args[1:])
 	}

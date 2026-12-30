@@ -9,6 +9,8 @@ import (
 	"slices"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/nrcrast/idelia/internal/file"
 )
 
 // The kinds of libraries.
@@ -52,6 +54,12 @@ type Library struct {
 	Apart bool `yaml:"apart,omitempty"`
 }
 
+// Server is where the idelia server is, and what gives this device access.
+type Server struct {
+	URL string `yaml:"url,omitempty"`
+	Key string `yaml:"key,omitempty"`
+}
+
 // Config is the config file.
 type Config struct {
 	Theme string `yaml:"theme,omitempty"`
@@ -84,9 +92,8 @@ type Config struct {
 	Libraries []Library `yaml:"libraries"`
 	// Suggestions tune the lists of new music.
 	Suggestions Suggestions `yaml:"suggestions,omitempty"`
-	// Hub is a command with its arguments that reaches "idelia hub sync" on
-	// the computer that keeps what several computers share.
-	Hub []string `yaml:"hub,omitempty,flow"`
+	// Server is the idelia server that this device shares things through.
+	Server Server `yaml:"server,omitempty"`
 	// QobuzStore is the part of Qobuz's addresses for a country. Default
 	// "us-en".
 	QobuzStore string `yaml:"qobuz_store,omitempty"`
@@ -150,18 +157,5 @@ func Save(path string, c Config) error {
 	if err != nil {
 		return err
 	}
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(dir, ".config-*.yaml") // 0600
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name()) // no-op after the rename
-	_, err = tmp.Write(b)
-	if err := errors.Join(err, tmp.Close()); err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), path)
+	return file.Write(path, b)
 }

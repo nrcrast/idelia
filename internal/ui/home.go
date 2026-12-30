@@ -105,7 +105,7 @@ func (a *App) showHome() {
 	}
 	h, _, _ := a.layout()
 	var gs []treelist.Group
-	for i, n := range share(counts, whole, h-2) {
+	for i, n := range portion(counts, whole, h-2) {
 		p := parts[i]
 		gs = append(gs, p.rows[:n]...)
 		if left := len(p.rows) - n; left > 0 {
@@ -142,7 +142,7 @@ func (a *App) showMore(part string) {
 // share says how many rows of each part are shown in a number of lines: at
 // least two, and as even as they allow. Each part also needs a line for its
 // heading, an empty one, and one that tells of the rest.
-func share(counts []int, whole []bool, lines int) []int {
+func portion(counts []int, whole []bool, lines int) []int {
 	out := make([]int, len(counts))
 	used := -1 // the first has no empty line
 	need := func(i, n int) int {

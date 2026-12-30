@@ -206,7 +206,7 @@ says so and tries again later.
 
 ### Several computers
 
-With a [hub](hub.md), the wishlist, stations, and lists are the same on all your
+With an [idelia server](server.md), the wishlist, stations, and lists are the same on all your
 computers, and new lists come without idelia being opened.
 
 ## Playlists

@@ -1,0 +1,17 @@
+# The idelia server. docs/server.md explains the settings.
+services:
+  idelia:
+    image: ghcr.io/nrcrast/idelia:latest
+    container_name: idelia
+    restart: unless-stopped
+    environment:
+      TZ: Etc/UTC # yours, such as Europe/Paris: a week begins on Monday there
+    ports:
+      - "127.0.0.1:4534:4534" # only this machine; tailscale serve or a proxy does the rest
+    volumes:
+      - idelia:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  idelia:

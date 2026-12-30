@@ -80,7 +80,11 @@ type Player interface {
 // Options configures the interface.
 type Options struct {
 	Config config.Config
-	Save   func(config.Config) error
+	Sharing
+	// Share returns what to use for another config, and Pair gets access to a
+	// server; both nil if that isn't possible here.
+	Share  func(config.Config) (Sharing, error)
+	Pair   func(ctx context.Context, address, code string) (config.Server, error)
 	Open   func(config.Library) (music.Library, error)
 	Player Player
 	// Keep saves the queue.
@@ -88,20 +92,8 @@ type Options struct {
 	// Similar returns the names of artists similar to one, by its MusicBrainz
 	// ID, from a service outside. It may be nil.
 	Similar func(ctx context.Context, mbid string) ([]string, error)
-	// Stations are those on Home, and SaveStations keeps them.
-	Stations     []music.Station
-	SaveStations func([]music.Station) error
-	// Discover makes the lists of new music; nil if that isn't possible.
-	Discover func(context.Context, Question) (suggest.Lists, error)
-	// Reactions are what the user said about them.
-	Reactions     suggest.Reactions
-	SaveReactions func(suggest.Reactions) error
-	// Hub is what is shared with other computers; nil for nothing.
-	Hub *Hub
 	// OpenLink shows a page in the browser.
 	OpenLink func(string) error
-	// HandOver gives a message to a command, unless it had the same before.
-	HandOver func(ctx context.Context, command []string, m suggest.Message) error
 	// Cover reads the picture of a track's album.
 	Cover func(context.Context, music.Track) (image.Image, error)
 	// Lyrics reads the words of a track; nil if there are none.
@@ -457,6 +449,14 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, nil
 		}
 		return a, a.syncNow(false)
+	case pairedMsg:
+		return a, a.paired(msg)
+	case serverMsg:
+		return a, a.gotServer(msg)
+	case toldMsg:
+		return a, a.told(msg)
+	case codeMsg:
+		return a, a.gotCode(msg)
 	case syncedMsg:
 		return a, a.synced(msg)
 	case handMsg:
@@ -1490,7 +1490,7 @@ func (a *App) withWindow(under string, h, albums int) string {
 	case a.prompt != nil:
 		draw, w, need = a.promptView, 70, 5
 		if a.prompt.note != nil {
-			need = 7
+			need = 6 + len(a.promptNote(min(w, a.w-a.column().wide-2)))
 		}
 	case a.picker != nil:
 		draw, w, need = a.pickerView, 64, a.picker.list.Len()+2
