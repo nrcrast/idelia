@@ -223,6 +223,7 @@ type App struct {
 	edit        int           // the player's last
 	keptAt      time.Duration // in keepEvery
 	wish        int           // changes with each thing the user wants to hear
+	begun       int           // the last wish that plays
 
 	cover covers
 	peek  struct { // the albums of the artist under the cursor
@@ -898,6 +899,7 @@ func (a *App) play(ts []music.Track, i int) tea.Cmd {
 		return a.say("There are no tracks in it", true)
 	}
 	a.newWish()
+	a.begun = a.wish
 	if err := a.player.Play(a.withTwins(ts), i); err != nil {
 		return a.say(err.Error(), true)
 	}
@@ -964,7 +966,7 @@ func (a *App) enter() tea.Cmd {
 		return a.play(a.pl.tracks[a.pl.open], x.at)
 	}
 	if a.tab == tabQueue {
-		a.newWish()
+		a.begun = a.newWish()
 		if err := a.player.Jump(a.queueList.Cursor()); err != nil {
 			return a.say(err.Error(), true)
 		}
@@ -1250,7 +1252,7 @@ func (a *App) key(msg tea.KeyPressMsg) tea.Cmd {
 
 func (a *App) togglePause() tea.Cmd {
 	if !a.player.State().Playing {
-		a.newWish()
+		a.begun = a.newWish()
 	}
 	if err := a.player.TogglePause(); err != nil {
 		return a.say(err.Error(), true)

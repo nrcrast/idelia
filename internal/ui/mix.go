@@ -203,6 +203,7 @@ func (a *App) gotMix(m mixMsg) tea.Cmd {
 			a.player.Extend(ts)
 		case len(ts) > 0:
 			a.mixAt = -1
+			a.begun = a.wish
 			if err := a.player.PlayMix(ts, player.Mix{Libraries: m.from, Station: m.of}); err != nil {
 				return a.say(err.Error(), true)
 			}
@@ -229,6 +230,7 @@ func (a *App) gotMix(m mixMsg) tea.Cmd {
 		return a.say("There is no music to shuffle", true)
 	}
 	a.mixAt = -1
+	a.begun = a.wish
 	if err := a.player.PlayMix(ts, player.Mix{Libraries: m.from}); err != nil {
 		return a.say(err.Error(), true)
 	}

@@ -125,6 +125,7 @@ func (a *App) gotRadio(m radioMsg) tea.Cmd {
 	if m.wish != a.wish {
 		return nil
 	}
+	a.begun = a.wish
 	if m.err != nil {
 		return a.say("Can't start a radio: "+m.err.Error(), true)
 	}
