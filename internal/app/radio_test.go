@@ -86,7 +86,8 @@ func TestRadio(t *testing.T) {
 	s.press("6")
 	s.sees("31 tracks", "more will follow")
 	s.press("G", "enter")
-	s.sees("Playing", "0:01")
+	s.sees("Playing")
+	s.runs(1)
 	release()
 	s.sees("46 tracks", "radio like Seed")
 	// More ahead come at once, and the settings are kept.

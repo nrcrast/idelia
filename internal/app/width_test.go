@@ -121,7 +121,8 @@ func TestColumnWithWhatPlays(t *testing.T) {
 	s := start(t, 180, 45, o)
 	s.sees("Artist 00 album 0", "Nothing playing", "Press Enter")
 	s.press("enter")
-	s.sees("Playing · 1 of 8", "▀", "track 1 of 8", " Next ", "song 0 1", "0:01")
+	s.sees("Playing · 1 of 8", "▀", "track 1 of 8", " Next ", "song 0 1")
+	s.runs(1)
 	// Messages have a place, too, and the time stays.
 	s.press("down", "a")
 	s.sees("8 tracks added to Up next", "Playing · 1 of 16", "8:00", "1:00")

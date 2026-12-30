@@ -71,7 +71,8 @@ func TestHome(t *testing.T) {
 	s.press("enter")
 	s.sees("Playing · 1 of 4", "One  Aaa")
 	s.press("n")
-	s.sees("Two  Aaa", "0:01") // while it loads, seeking does nothing
+	s.sees("Two  Aaa")
+	s.runs(1) // while it loads, seeking does nothing
 	s.press("]", "]")
 	s.sees("0:2")
 	s.press("space")
