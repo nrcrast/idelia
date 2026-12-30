@@ -12,7 +12,7 @@ import (
 	"github.com/nrcrast/idelia/internal/share"
 )
 
-const syncTime = 5 * time.Minute // the command's own limit is shorter
+const syncTime = 5 * time.Minute // for up to two requests of a minute
 
 // Shared is what several devices share.
 type Shared struct {
@@ -36,6 +36,7 @@ type syncing struct {
 	busy, again bool
 	anew        bool // the next one makes the lists anew
 	failed      bool
+	denied      bool // because this device has no access any more
 	making      bool // the lists, there
 	note        string
 	next        time.Time
@@ -93,17 +94,18 @@ func (a *App) synced(m syncedMsg) tea.Cmd {
 		return nil // it isn't used any more
 	}
 	s := &a.syncing
-	was := s.failed
-	s.busy, s.failed, s.next = false, m.err != nil, time.Now().Add(15*a.every())
+	was, wasDenied := s.failed, s.denied
+	s.busy, s.failed, s.denied, s.next = false, m.err != nil, errors.Is(m.err, api.ErrKey), time.Now().Add(15*a.every())
 	var cmds []tea.Cmd
 	if s.again {
 		s.again = false
 		cmds = append(cmds, a.syncNow(false))
 	}
 	if m.err != nil {
+		s.making = false // or nobody knows
 		switch {
-		case was:
-		case errors.Is(m.err, api.ErrKey):
+		case s.denied && wasDenied, !s.denied && was:
+		case s.denied:
 			cmds = append(cmds, a.say(capital(m.err.Error()), true))
 		default:
 			cmds = append(cmds, a.say("The idelia server can't be reached; idelia tries again later: "+m.err.Error(), true))

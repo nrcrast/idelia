@@ -455,8 +455,8 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, a.gotServer(msg)
 	case toldMsg:
 		return a, a.told(msg)
-	case leftMsg:
-		return a, nil
+	case codeMsg:
+		return a, a.gotCode(msg)
 	case syncedMsg:
 		return a, a.synced(msg)
 	case handMsg:

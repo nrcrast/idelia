@@ -11,8 +11,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -302,7 +300,7 @@ func (s *Server) sync(w http.ResponseWriter, r *http.Request, _ device) {
 // read takes a request's content, or answers why not.
 func read(w http.ResponseWriter, r *http.Request, most int64, into any) bool {
 	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, most))
-	if err == nil && json.Unmarshal(b, into) != nil {
+	if err == nil && api.Decode(b, into) != nil {
 		err = errors.New("this isn't a message from idelia")
 	}
 	if err != nil {
@@ -327,23 +325,4 @@ func fail(w http.ResponseWriter, code int, err error) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(api.Failure{Error: err.Error()})
-}
-
-// WriteFile writes a file in one step, readable by its owner only.
-func WriteFile(path string, b []byte) error {
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(dir, ".new-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name()) // no-op after the rename
-	_, err = tmp.Write(b)
-	// Some systems, such as Synology's, give new files the folder's rights.
-	if err = errors.Join(err, tmp.Chmod(0o600), tmp.Close()); err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), path)
 }

@@ -333,13 +333,16 @@ func TestPairInSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	x, _ := api.At(c.Server.URL, c.Server.Key)
-	ds, err := x.Devices(context.Background())
-	if err != nil || len(ds) != 2 {
-		t.Fatalf("%v %+v", err, ds)
+	s.toServer()
+	s.sees("Stop using the server")
+	s.press("G", "up", "enter")
+	s.sees("Take its access away")
+	s.press("down", "enter")
+	s.sees("has no access any more")
+	if _, err := x.Devices(context.Background()); err != api.ErrKey {
+		t.Fatal("the key still works: ", err)
 	}
-	if err := x.Remove(context.Background(), "self"); err != nil {
-		t.Fatal(err)
-	}
+	s.press("esc")
 	s2.press("7", "g", "w")
 	s2.sees("This device has no access any more")
 	s2.toServer()
@@ -356,15 +359,28 @@ func TestPairInSettings(t *testing.T) {
 		t.Error("the copy is still there")
 	}
 
-	// The first leaves, and its key ends.
+	// Another address of the music, from whatever device, isn't where the login
+	// goes without being typed.
 	was, _ := config.Load(one.ConfigPath)
+	x, _ = api.At(was.Server.URL, was.Server.Key)
+	l := api.Of(was.Libraries[0])
+	l.URL = strings.Replace(l.URL, "127.0.0.1", "localhost", 1)
+	if err := x.SetLibrary(context.Background(), l); err != nil {
+		t.Fatal(err)
+	}
+	s.toServer()
+	s.sees(l.URL)
+	s.press("down", "enter")
+	s.sees("As the server sees it", "Address: "+was.Libraries[0].URL)
+	s.press("esc", "esc")
+
+	// The first leaves, and its key ends.
 	s.toServer()
 	s.sees("Stop using the server")
 	s.press("G", "enter")
 	s.sees("Stop using the idelia server?")
 	s.press("down", "enter")
 	s.sees("Connect to an idelia server")
-	x, _ = api.At(was.Server.URL, was.Server.Key)
 	for end := time.Now().Add(5 * time.Second); ; time.Sleep(20 * time.Millisecond) {
 		if _, err := x.Devices(context.Background()); err == api.ErrKey {
 			break

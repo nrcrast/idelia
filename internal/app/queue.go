@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/nrcrast/idelia/internal/file"
 	"github.com/nrcrast/idelia/internal/player"
-	"github.com/nrcrast/idelia/internal/server"
 )
 
 // queuePath returns $XDG_STATE_HOME/idelia/queue.json, or
@@ -48,4 +48,4 @@ func saveQueue(path string, s player.Saved) error {
 }
 
 // writeFile writes a file in one step, readable by its owner only.
-func writeFile(path string, b []byte) error { return server.WriteFile(path, b) }
+func writeFile(path string, b []byte) error { return file.Write(path, b) }

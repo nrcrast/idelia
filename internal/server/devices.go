@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nrcrast/idelia/internal/file"
 	"github.com/nrcrast/idelia/internal/server/api"
 )
 
@@ -86,7 +87,7 @@ func (d *devices) keep() error {
 	if err != nil {
 		return err
 	}
-	return WriteFile(d.path(), b)
+	return file.Write(d.path(), b)
 }
 
 func codePath(dir string) string { return filepath.Join(dir, "code.json") }
@@ -114,7 +115,7 @@ func NewCode(dir string, now time.Time) (api.Code, error) {
 	if err != nil {
 		return x, err
 	}
-	return x, WriteFile(codePath(dir), b)
+	return x, file.Write(codePath(dir), b)
 }
 
 // pair gives a device a key if the code is right.

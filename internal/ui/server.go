@@ -55,11 +55,14 @@ type (
 	toldMsg struct {
 		from *api.Client
 		text string
+		err  error
+	}
+	// codeMsg is a code for another device.
+	codeMsg struct {
+		from *api.Client
 		code api.Code
 		err  error
 	}
-	// leftMsg comes when the server knows that this device left, or can't.
-	leftMsg struct{ from *api.Client }
 )
 
 func (a *App) serverRow() string {
@@ -205,7 +208,7 @@ func (a *App) gotServer(m serverMsg) tea.Cmd {
 		}
 	} else {
 		items = append(items, menuItem{label: "Pair another device", part: "shows a code for it", run: func() tea.Cmd {
-			return a.tell("", func(ctx context.Context) (api.Code, error) { return m.from.NewCode(ctx) })
+			return a.askNewCode(m.from)
 		}})
 		items = append(items, a.serverSetup(m)...)
 		for _, d := range m.devices {
@@ -238,12 +241,12 @@ func (a *App) serverSetup(m serverMsg) (items []menuItem) {
 			if !ok {
 				return a.say("Another device told it about "+l.Name+"; change it there", false)
 			}
-			return a.askAddress(own, l.URL)
+			return a.askAddress(own)
 		}})
 	}
 	for _, l := range a.o.Config.Libraries {
 		if l.Type == config.TypeSubsonic && !has[l.Name] {
-			items = append(items, menuItem{label: "Let it use " + l.Name, part: "sends the login for " + l.URL, run: func() tea.Cmd { return a.askAddress(l, l.URL) }})
+			items = append(items, menuItem{label: "Let it use " + l.Name, part: "sends the login for " + l.URL, run: func() tea.Cmd { return a.askAddress(l) }})
 		}
 	}
 	name := m.setup.ListenBrainz
@@ -253,13 +256,15 @@ func (a *App) serverSetup(m serverMsg) (items []menuItem) {
 	return append(items, menuItem{label: "ListenBrainz user name", part: music.Printable(name), run: a.askUser})
 }
 
-// askAddress asks where the server finds a library.
-func (a *App) askAddress(l config.Library, address string) tea.Cmd {
-	cmd := a.askName(l.Name+" · for the idelia server", address, func(address string) tea.Cmd {
+// askAddress asks where the server finds a library. It suggests the address
+// that this device uses. The server's may be from another device, and a login
+// mustn't go there without the user having typed it.
+func (a *App) askAddress(l config.Library) tea.Cmd {
+	cmd := a.askName(l.Name+" · for the idelia server", l.URL, func(address string) tea.Cmd {
 		x := api.Of(l)
 		x.URL = address
 		c := a.o.Server
-		return a.tell("The idelia server uses "+l.Name, func(ctx context.Context) (api.Code, error) { return api.Code{}, c.SetLibrary(ctx, x) })
+		return a.tell("The idelia server uses "+l.Name, func(ctx context.Context) error { return c.SetLibrary(ctx, x) })
 	})
 	a.prompt.label = "Address: "
 	a.prompt.note = func(string) (string, bool) {
@@ -276,7 +281,7 @@ func (a *App) askRemove(m serverMsg, d api.Device) tea.Cmd {
 	a.choose("Device "+name, []menuItem{
 		{label: "Keep it", run: func() tea.Cmd { return a.gotServer(m) }},
 		{label: "Take its access away", part: "it keeps its own copy", run: func() tea.Cmd {
-			return a.tell(name+" has no access any more", func(ctx context.Context) (api.Code, error) { return api.Code{}, m.from.Remove(ctx, d.ID) })
+			return a.tell(name+" has no access any more", func(ctx context.Context) error { return m.from.Remove(ctx, d.ID) })
 		}},
 	}, nil)
 	return nil
@@ -296,7 +301,7 @@ func (a *App) askLeave(m serverMsg) tea.Cmd {
 				ctx, cancel := context.WithTimeout(context.Background(), serverTime)
 				defer cancel()
 				_ = m.from.Remove(ctx, "self") // if it can't be reached, the key is gone from here at least
-				return leftMsg{m.from}
+				return nil
 			})
 		}},
 	}, nil)
@@ -304,14 +309,33 @@ func (a *App) askLeave(m serverMsg) tea.Cmd {
 }
 
 // tell does something on the server, and says so.
-func (a *App) tell(text string, do func(context.Context) (api.Code, error)) tea.Cmd {
+func (a *App) tell(text string, do func(context.Context) error) tea.Cmd {
 	c := a.o.Server
 	return tea.Batch(a.say("Asking the idelia server…", false), func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), serverTime)
 		defer cancel()
-		code, err := do(ctx)
-		return toldMsg{c, text, code, err}
+		return toldMsg{c, text, do(ctx)}
 	})
+}
+
+func (a *App) askNewCode(c *api.Client) tea.Cmd {
+	return tea.Batch(a.say("Asking the idelia server…", false), func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), serverTime)
+		defer cancel()
+		code, err := c.NewCode(ctx)
+		return codeMsg{c, code, err}
+	})
+}
+
+func (a *App) gotCode(m codeMsg) tea.Cmd {
+	switch {
+	case m.from != a.o.Server || a.covered():
+	case m.err != nil:
+		return a.say("That didn't work: "+m.err.Error(), true)
+	default:
+		a.choose("Code for another device", []menuItem{{label: m.code.Code, part: "works once, until " + m.code.Until.Local().Format("15:04"), run: func() tea.Cmd { return nil }}}, nil)
+	}
+	return nil
 }
 
 func (a *App) told(m toldMsg) tea.Cmd {
@@ -320,11 +344,6 @@ func (a *App) told(m toldMsg) tea.Cmd {
 		return nil
 	case m.err != nil:
 		return a.say("That didn't work: "+m.err.Error(), true)
-	case m.code.Code != "":
-		if !a.covered() {
-			a.choose("Code for another device", []menuItem{{label: m.code.Code, part: "works once, until " + m.code.Until.Local().Format("15:04"), run: func() tea.Cmd { return nil }}}, nil)
-		}
-		return nil
 	}
 	return tea.Batch(a.say(m.text, false), a.syncLater())
 }

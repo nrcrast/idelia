@@ -200,7 +200,7 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any) error
 	case a.StatusCode == http.StatusNoContent && out == nil:
 		return nil
 	case a.StatusCode/100 == 2 && out != nil:
-		if json.Unmarshal(b, out) != nil {
+		if Decode(b, out) != nil {
 			return errNone
 		}
 		return nil

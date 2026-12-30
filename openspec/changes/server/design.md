@@ -34,6 +34,10 @@ has Navidrome's login, so hashing would protect little.
 **A login belongs to its address.** A device can change a library's address only by sending the login again.
 Otherwise any paired browser could have the server send Navidrome's login to an address of its choice.
 
+**Devices don't trust each other's data.** Texts lose control characters when they arrive, on both sides. A link
+from another device opens only if it is a Qobuz page. Asked where the server finds Navidrome, idelia suggests
+its own address, not the one that the server has.
+
 **The address as the server sees it.** Inside a container, `localhost` is the container. idelia first tries its
 own address there, and asks for another only if that fails.
 

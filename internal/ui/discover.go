@@ -12,7 +12,6 @@ import (
 
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/music"
-	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/suggest"
 	"github.com/nrcrast/idelia/internal/ui/panel"
 	"github.com/nrcrast/idelia/internal/ui/treelist"
@@ -420,8 +419,11 @@ func (a *App) link(w suggest.Wish) string {
 		what += " " + w.Album
 	case w.Title != "":
 		what += " " + w.Title
-	case w.Qobuz != "":
-		return w.Qobuz
+	default:
+		// It may come from another device, which mustn't choose what opens here.
+		if u, err := url.Parse(w.Qobuz); err == nil && u.Scheme == "https" && u.Host == "www.qobuz.com" && u.User == nil {
+			return u.String()
+		}
 	}
 	store := a.o.Config.QobuzStore
 	if store == "" {
@@ -488,7 +490,7 @@ func (a *App) askUser() tea.Cmd {
 			return cmd
 		}
 		if sv := a.o.Server; sv != nil {
-			return a.tell("The idelia server asks for "+name+" now", func(ctx context.Context) (api.Code, error) { return api.Code{}, sv.SetUser(ctx, name) })
+			return a.tell("The idelia server asks for "+name+" now", func(ctx context.Context) error { return sv.SetUser(ctx, name) })
 		}
 		a.disc.lists = suggest.Lists{}
 		a.showNew()
@@ -571,9 +573,12 @@ func (a *App) tune(row int, was config.Suggestions) {
 	if a.o.Shared != nil {
 		part := "these settings are for all your computers"
 		if len(s.HandOver) > 0 {
-			part = "hands over; the command in this computer's config isn't used"
+			part = "makes the lists; the command in this computer's config isn't used"
 		}
-		if a.syncing.failed {
+		switch {
+		case a.syncing.denied:
+			part = "this device has to be paired again, in the settings"
+		case a.syncing.failed:
 			part = "not reached; it is tried again"
 		}
 		items[len(items)-1] = menuItem{label: "idelia server", part: part}

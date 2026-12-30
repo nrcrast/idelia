@@ -19,5 +19,5 @@
 ## 4. Result
 
 - [x] 4.1 `docs/server.md` with Synology, `tailscale serve`, updating and backups; the other pages point there. Verify: links work.
-- [ ] 4.2 A security review, with its findings dealt with.
+- [x] 4.2 A security review, with its findings dealt with.
 - [ ] 4.3 The user runs it on the NAS and pairs two computers.

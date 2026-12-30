@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"net/url"
 	"os"
 	"os/exec"
 	"runtime"
@@ -94,8 +95,14 @@ func loadReactions(path string) (suggest.Reactions, func(suggest.Reactions) erro
 	}
 }
 
-// openLink shows a page in the user's browser.
+var errNoPage = errors.New("this isn't the address of a page")
+
+// openLink shows a page in the user's browser. Anything else could start other
+// programs.
 func openLink(link string) error {
+	if u, err := url.Parse(link); err != nil || u.Scheme != "https" && u.Scheme != "http" || u.Host == "" {
+		return errNoPage
+	}
 	name := "xdg-open"
 	if runtime.GOOS == "darwin" {
 		name = "open"
