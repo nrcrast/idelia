@@ -285,6 +285,9 @@ func (a *App) changePreference(by int) tea.Cmd {
 }
 
 func (a *App) removeLibrary(sh *shelf) tea.Cmd {
+	if a.through(sh.cfg) {
+		return a.say(sh.name()+" comes from the idelia server, which all your devices use", false)
+	}
 	c := a.o.Config
 	c.Libraries = slices.DeleteFunc(slices.Clone(c.Libraries), func(l config.Library) bool { return l.Name == sh.name() })
 	if c.View == sh.name() || len(c.Libraries) == 1 {

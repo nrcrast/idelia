@@ -11,7 +11,7 @@
 - [x] 2.1 Syncing in a package that compiles for browsers, with a place to keep its copy. Verify: the tests with two computers pass unchanged.
 - [ ] 2.2 Pairing in the page, the server's libraries, New screen, wishlist and stations. Verify: a test that pairs through the screens; by hand, a wish from the browser reaches the terminal.
 - [ ] 2.3 What the browser keeps, "Stay signed in" and signing out. Verify: tests of what is kept where; by hand, with the tab closed and opened again.
-- [ ] 2.4 Similar artists for radio through the server. Verify: a test.
+- [x] 2.4 Similar artists for radio through the server. Verify: a test.
 
 ## 3. Publishing
 

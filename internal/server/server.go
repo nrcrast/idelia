@@ -47,6 +47,8 @@ type Keeper interface {
 	Setup() (api.Setup, error)
 	SetLibrary(context.Context, api.Library) error
 	SetUser(context.Context, string) error
+	// Similar returns the names of artists similar to one, by its MusicBrainz ID.
+	Similar(ctx context.Context, mbid string) ([]string, error)
 	// Library returns a library with its login, by its name.
 	Library(name string) (config.Library, error)
 }
@@ -219,6 +221,13 @@ func (s *Server) Handler() http.Handler {
 	known("GET /api/setup", func(w http.ResponseWriter, _ *http.Request, _ device) {
 		x, err := s.o.Keeper.Setup()
 		answer(w, x, err)
+	})
+	known("GET /api/similar/{artist}", func(w http.ResponseWriter, r *http.Request, _ device) {
+		names, err := s.o.Keeper.Similar(r.Context(), r.PathValue("artist"))
+		if names == nil {
+			names = []string{}
+		}
+		answer(w, names, err)
 	})
 	known("PUT /api/setup/library", func(w http.ResponseWriter, r *http.Request, _ device) {
 		var l api.Library

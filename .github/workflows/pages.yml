@@ -1,6 +1,4 @@
-# Publishes idelia.cra.st: idelia in the browser, which is a trial and comes
-# from the branch web-trial, and the docs of main in /docs. A push to that
-# branch alone doesn't publish; start this by hand for that.
+# Publishes idelia.cra.st: idelia in the browser, and the docs in /docs.
 name: pages
 
 on:
@@ -20,24 +18,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: main
-      - uses: actions/checkout@v7
-        with:
-          ref: web-trial
-          path: trial
       - uses: actions/setup-go@v7
         with:
-          go-version-file: trial/go.mod
-          cache-dependency-path: trial/go.sum
-      - run: make -C trial page
+          go-version-file: go.mod
+      - run: make page
       - run: |
           echo 'baseurl: /docs' >> docs/_config.yml
       - uses: actions/jekyll-build-pages@v1
         with:
           source: ./docs
           destination: ./_docs
-      - run: .github/site.sh trial/web/dist _docs _site
+      - run: .github/site.sh web/dist _docs _site
       - uses: actions/upload-pages-artifact@v5
   deploy:
     needs: build

@@ -19,6 +19,7 @@ import (
 	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/share"
 	"github.com/nrcrast/idelia/internal/subsonic"
+	"github.com/nrcrast/idelia/internal/suggest"
 )
 
 const loginLimit = 20 * time.Second
@@ -146,6 +147,10 @@ func (k keeper) Setup() (api.Setup, error) {
 		s.Libraries = append(s.Libraries, x)
 	}
 	return s, nil
+}
+
+func (k keeper) Similar(ctx context.Context, mbid string) ([]string, error) {
+	return suggest.Similar(ctx, k.listenBrainz, mbid)
 }
 
 // Library returns a library with its login.

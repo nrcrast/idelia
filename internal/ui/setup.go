@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"image/color"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/local"
+	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/subsonic"
 	"github.com/nrcrast/idelia/internal/ui/theme"
 )
@@ -26,6 +28,7 @@ const (
 	fieldUser
 	fieldPassword
 	fieldFolder
+	fieldCode
 	fieldAdd
 	fieldCancel
 	fieldCount
@@ -40,12 +43,19 @@ type setup struct {
 	reach   func(string) (string, bool)
 	first   bool // the first start; there is nothing to go back to
 	folder  bool // a folder, not a server
-	inputs  [fieldCount]textinput.Model
-	focus   field
-	cancel  context.CancelFunc // ends checking; nil when not
-	seq     int                // tells its answer from an earlier one's
-	msg     string
-	isErr   bool
+	// In a page, there is another choice than a music server: device pairs with
+	// an idelia server. If it has one already, via, that one gets the login.
+	page   bool
+	device bool
+	pair   func(ctx context.Context, address, code string) (config.Server, error)
+	via    *api.Client
+	free   func(string) string // a name that no library has
+	inputs [fieldCount]textinput.Model
+	focus  field
+	cancel context.CancelFunc // ends checking; nil when not
+	seq    int                // tells its answer from an earlier one's
+	msg    string
+	isErr  bool
 }
 
 // checkedMsg is the result of checking what was typed.
@@ -53,6 +63,9 @@ type checkedMsg struct {
 	seq int
 	lib config.Library
 	err error
+	// Or, after pairing:
+	server config.Server
+	libs   []config.Library
 }
 
 // setupDone says how a key press ended the setup, if it did.
@@ -64,19 +77,34 @@ const (
 )
 
 func newSetup(th theme.Theme, first bool, o Options) *setup {
-	s := &setup{theme: th, first: first, servers: o.OnlyServers, reach: o.Reach}
+	s := &setup{theme: th, first: first, servers: o.OnlyServers, reach: o.Reach, free: o.Config.FreeName}
 	if s.servers {
 		s.focus = fieldAddress
 	}
-	hints := map[field]string{fieldAddress: "https://music.example.com or nas:4533", fieldFolder: "~/Music"}
-	for f := fieldAddress; f <= fieldFolder; f++ {
+	if o.Page != nil && o.Server != nil {
+		s.via, s.reach = o.Server, nil // the browser doesn't go there
+	}
+	s.page, s.pair = first && o.Page != nil && o.Server == nil && o.Pair != nil, o.Pair
+	hints := map[field]string{fieldAddress: "https://music.example.com or nas:4533", fieldFolder: "~/Music", fieldCode: "ABCD-EFGH"}
+	for f := fieldAddress; f <= fieldCode; f++ {
 		in := newField(1024, 44, o.Static)
 		in.Placeholder = hints[f]
 		s.inputs[f] = in
 	}
 	s.inputs[fieldPassword].EchoMode = textinput.EchoPassword
+	if at := cmp.Or(o.Config.Server.URL, address(o.Page)); s.page && at != "" {
+		s.device, s.focus = true, fieldCode
+		s.inputs[fieldAddress].SetValue(at)
+	}
 	s.setFocus(s.focus)
 	return s
+}
+
+func address(p *Page) string {
+	if p == nil {
+		return ""
+	}
+	return p.Server
 }
 
 // fields returns the fields shown, in order.
@@ -84,13 +112,16 @@ func (s *setup) fields() []field {
 	if s.folder {
 		return []field{fieldKind, fieldFolder, fieldAdd, fieldCancel}
 	}
-	if s.servers {
+	if s.device {
+		return []field{fieldKind, fieldAddress, fieldCode, fieldAdd, fieldCancel}
+	}
+	if s.servers && !s.page {
 		return []field{fieldAddress, fieldUser, fieldPassword, fieldAdd, fieldCancel}
 	}
 	return []field{fieldKind, fieldAddress, fieldUser, fieldPassword, fieldAdd, fieldCancel}
 }
 
-func (s *setup) isInput(f field) bool { return f >= fieldAddress && f <= fieldFolder }
+func (s *setup) isInput(f field) bool { return f >= fieldAddress && f <= fieldCode }
 
 func (s *setup) setFocus(f field) {
 	if s.isInput(s.focus) {
@@ -124,6 +155,9 @@ func (s *setup) wrong(f field, text string) tea.Cmd {
 // check tries what was typed.
 func (s *setup) check() tea.Cmd {
 	var try func(context.Context) (config.Library, error)
+	if s.device {
+		return s.checkCode()
+	}
 	if s.folder {
 		typed := s.inputs[fieldFolder].Value()
 		if strings.TrimSpace(typed) == "" {
@@ -152,7 +186,16 @@ func (s *setup) check() tea.Cmd {
 			return s.wrong(fieldPassword, "enter your password")
 		}
 		s.say("Signing in…", false)
+		via, free := s.via, s.free
 		try = func(ctx context.Context) (config.Library, error) {
+			if via != nil {
+				cred := subsonic.NewCredentials(user, password)
+				l := api.Library{Name: free("Navidrome"), URL: address, User: user, Salt: cred.Salt, Token: cred.Token}
+				if err := via.SetLibrary(ctx, l); err != nil {
+					return config.Library{}, err
+				}
+				return Through(config.Server{URL: via.Address(), Key: via.Key()}, []api.Library{l})[0], nil
+			}
 			cred := subsonic.NewCredentials(user, password)
 			lib := config.Library{Name: "Server", Type: config.TypeSubsonic, URL: address, User: user, Salt: cred.Salt, Token: cred.Token}
 			c, err := subsonic.New(lib.Name, address, cred)
@@ -166,14 +209,48 @@ func (s *setup) check() tea.Cmd {
 			return lib, err
 		}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	return s.trying(func(ctx context.Context) (m checkedMsg) { m.lib, m.err = try(ctx); return m })
+}
+
+func (s *setup) trying(try func(context.Context) checkedMsg) tea.Cmd {
+	limit := 20 * time.Second
+	if s.via != nil {
+		limit = serverTime // the server tries for so long
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	s.cancel = cancel
 	s.seq++
 	seq := s.seq
 	return func() tea.Msg {
-		lib, err := try(ctx)
-		return checkedMsg{seq, lib, err}
+		m := try(ctx)
+		m.seq = seq
+		return m
 	}
+}
+
+// checkCode pairs with an idelia server.
+func (s *setup) checkCode() tea.Cmd {
+	at, err := subsonic.CleanAddress(s.inputs[fieldAddress].Value())
+	if err != nil {
+		return s.wrong(fieldAddress, err.Error())
+	}
+	if s.reach != nil {
+		if note, blocked := s.reach(at); blocked {
+			return s.wrong(fieldAddress, note)
+		}
+	}
+	code := strings.TrimSpace(s.inputs[fieldCode].Value())
+	if code == "" {
+		return s.wrong(fieldCode, "enter the code")
+	}
+	s.say("Pairing…", false)
+	pair := s.pair
+	return s.trying(func(ctx context.Context) (m checkedMsg) {
+		if m.server, m.err = pair(ctx, at, code); m.err == nil {
+			m.libs, m.err = libraries(ctx, m.server)
+		}
+		return m
+	})
 }
 
 // checked deals with the answer, and reports whether it worked.
@@ -224,7 +301,11 @@ func (s *setup) key(msg tea.KeyPressMsg) (setupDone, tea.Cmd) {
 	case "left", "right", "space":
 		switch s.focus {
 		case fieldKind:
-			s.folder = !s.folder
+			if s.page {
+				s.device = !s.device
+			} else {
+				s.folder = !s.folder
+			}
 			s.say("", false)
 			return setupStays, nil
 		case fieldAdd:
@@ -300,11 +381,16 @@ func (s *setup) view(width, height int) string {
 	if s.focus == fieldKind {
 		hint = fg(th.Muted).Render("   ← → to change")
 	}
-	if !s.servers {
+	if s.page {
+		add(label.Render("Kind") + kind("Music server", !s.device) + "  " + kind("idelia server", s.device) + hint)
+	} else if !s.servers {
 		add(label.Render("Kind") + kind("Server", !s.folder) + "  " + kind("Folder", s.folder) + hint)
 	}
 	note := ""
-	if s.folder {
+	if s.device {
+		add(label.Render("Address")+s.inputs[fieldAddress].View(), label.Render("Code")+s.inputs[fieldCode].View(), "")
+		note = "A paired device shows a code in its settings, and so does “idelia pair” on the server."
+	} else if s.folder {
 		add(label.Render("Folder")+s.inputs[fieldFolder].View(), "", "")
 		note = "idelia only reads the files."
 	} else {
@@ -312,6 +398,9 @@ func (s *setup) view(width, height int) string {
 			label.Render("User name")+s.inputs[fieldUser].View(),
 			label.Render("Password")+s.inputs[fieldPassword].View())
 		note = "Navidrome or another Subsonic server. The password itself isn't saved."
+		if s.via != nil {
+			note = "Navidrome or another Subsonic server, at the address where the idelia server finds it. Only that gets the login."
+		}
 	}
 	status := fg(th.Muted).Width(w).Render(note)
 	switch {

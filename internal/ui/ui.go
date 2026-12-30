@@ -109,6 +109,8 @@ type Options struct {
 	CheckEvery time.Duration
 	// OnlyServers leaves out folders, where there are none, as in a page.
 	OnlyServers bool
+	// Page is set in a browser.
+	Page *Page
 	// Reach says what to expect when a server's address is used, and whether
 	// it can't work. It may be nil.
 	Reach func(address string) (note string, blocked bool)
@@ -401,6 +403,9 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if a.setup == nil || !a.setup.checked(msg) {
 			return a, nil
 		}
+		if msg.server != (config.Server{}) {
+			return a, a.paired(pairedMsg{server: msg.server, libs: msg.libs})
+		}
 		return a, a.finishSetup(msg.lib)
 	}
 	switch msg := msg.(type) {
@@ -580,7 +585,7 @@ func (a *App) finishSetup(l config.Library) tea.Cmd {
 	a.setup, a.settings = nil, nil
 	cmd := a.load(a.shelves[len(a.shelves)-1])
 	a.arrange()
-	return tea.Batch(cmd, a.moved())
+	return tea.Batch(cmd, a.moved(), a.askStay())
 }
 
 func (a *App) say(text string, isErr bool) tea.Cmd {

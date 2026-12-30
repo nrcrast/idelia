@@ -10,20 +10,18 @@ import (
 	"image"
 	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"syscall/js"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
-	"gopkg.in/yaml.v3"
 
-	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/cover"
-	"github.com/nrcrast/idelia/internal/lyrics"
 	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/page"
 	"github.com/nrcrast/idelia/internal/player"
-	"github.com/nrcrast/idelia/internal/subsonic"
 	"github.com/nrcrast/idelia/internal/ui"
 	"github.com/nrcrast/idelia/internal/ui/theme"
 )
@@ -40,54 +38,55 @@ func run() error {
 	http.DefaultTransport = transport{}
 
 	term := window.Get("idelia")
-	var c config.Config
-	if err := yaml.Unmarshal([]byte(kept("config")), &c); err != nil {
+	a := &page.App{Kept: page.Kept{Tab: storage("sessionStorage"), Browser: storage("localStorage")},
+		Name: page.Browser(window.Get("navigator").Get("userAgent").String())}
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	defer cancel()
+	o, err := a.Options(ctx, home(ctx))
+	if err != nil {
 		return err
 	}
 	saved := player.Saved{Volume: player.MaxVolume}
-	if s := kept("queue"); s != "" {
-		_ = json.Unmarshal([]byte(s), &saved) // a damaged queue is no reason not to start
+	if b := a.Kept.Queue(); len(b) > 0 {
+		_ = json.Unmarshal(b, &saved) // a damaged queue is no reason not to start
 	}
-	from := &servers{all: map[string]*subsonic.Client{}}
 	way := window.Get("URLSearchParams").New(window.Get("location").Get("search")).Call("get", "way")
 	d := newDeck(way.IsNull() || way.String() != "elements")
-	p := player.New(player.Options{Deck: d, Source: from.source, Check: from.check, Report: from.report}, saved)
+	from := &a.Servers
+	p := player.New(player.Options{Deck: d, Source: from.Source, Check: from.Check, Report: from.Report}, saved)
 	defer p.Close()
 
-	a, err := ui.New(ui.Options{
-		Config: c, OnlyServers: true, Player: p,
-		Save: func(c config.Config) error {
-			b, err := yaml.Marshal(c)
-			if err != nil {
-				return err
-			}
-			return keep("config", b)
-		},
-		Keep: func() error {
-			b, err := json.Marshal(p.Saved())
-			if err != nil {
-				return err
-			}
-			return keep("queue", b)
-		},
-		Open:       from.open,
-		Reach:      reach,
-		Cover:      from.cover,
-		Lyrics:     from.lyrics,
-		Look:       theme.Terminal{Dark: true, Colours: colorprofile.TrueColor},
-		CoversBest: cover.Pictures,
-		Shower:     pictures{term},
-		Terminal:   io.Discard,
-		OpenLink: func(link string) error {
-			window.Call("open", link, "_blank", "noopener,noreferrer") // that never says whether it worked
-			return nil
-		},
-	})
+	o.Player, o.Reach = p, reach
+	o.Keep = func() error {
+		b, err := json.Marshal(p.Saved())
+		if err != nil {
+			return err
+		}
+		return a.Kept.SaveQueue(b)
+	}
+	o.Cover = func(ctx context.Context, t music.Track) (image.Image, error) {
+		b, err := from.Cover(ctx, t)
+		if err != nil {
+			return nil, err
+		}
+		img, err := cover.Decode(b)
+		if err != nil {
+			return nil, err
+		}
+		return picture{img, b}, nil
+	}
+	o.Look = theme.Terminal{Dark: true, Colours: colorprofile.TrueColor}
+	o.CoversBest, o.Shower, o.Terminal = cover.Pictures, pictures{term}, io.Discard
+	o.OpenLink = func(link string) error {
+		window.Call("open", link, "_blank", "noopener,noreferrer") // that never says whether it worked
+		return nil
+	}
+	screens, err := ui.New(o)
 	if err != nil {
 		return err
 	}
 	in := newInput()
-	program := tea.NewProgram(a, tea.WithInput(in), tea.WithOutput(screen{term}), tea.WithoutSignals(),
+	program := tea.NewProgram(screens, tea.WithInput(in), tea.WithOutput(screen{term}), tea.WithoutSignals(),
 		tea.WithEnvironment([]string{"TERM=xterm-256color"}), tea.WithColorProfile(colorprofile.TrueColor),
 		tea.WithWindowSize(term.Get("cols").Int(), term.Get("rows").Int()))
 	sizes := make(chan tea.WindowSizeMsg, 1)
@@ -109,22 +108,46 @@ func run() error {
 	return err
 }
 
-// The tab keeps the login, the settings and the queue until it is closed.
+// home returns the address of the idelia server that the page is from, or
+// nothing if it is from elsewhere.
+func home(ctx context.Context) string {
+	at := window.Get("location").Get("origin").String()
+	r, err := http.NewRequestWithContext(ctx, http.MethodGet, at+"/api/health", nil)
+	if err != nil {
+		return ""
+	}
+	a, err := http.DefaultTransport.RoundTrip(r)
+	if err != nil {
+		return ""
+	}
+	b, _ := io.ReadAll(a.Body)
+	if a.StatusCode != http.StatusOK || strings.TrimSpace(string(b)) != "{}" {
+		return ""
+	}
+	return at
+}
 
-func kept(name string) string {
-	if v := window.Get("sessionStorage").Call("getItem", "idelia."+name); v.Type() == js.TypeString {
+// storage is one of the browser's two.
+type storage string
+
+func (s storage) Get(name string) string {
+	if v := window.Get(string(s)).Call("getItem", "idelia."+name); v.Type() == js.TypeString {
 		return v.String()
 	}
 	return ""
 }
 
-func keep(name string, b []byte) (err error) {
+func (s storage) Set(name, text string) (err error) {
 	defer func() {
 		if recover() != nil {
 			err = errors.New("the browser has no room to keep it")
 		}
 	}()
-	window.Get("sessionStorage").Call("setItem", "idelia."+name, string(b))
+	if text == "" {
+		window.Get(string(s)).Call("removeItem", "idelia."+name)
+	} else {
+		window.Get(string(s)).Call("setItem", "idelia."+name, text)
+	}
 	return nil
 }
 
@@ -194,87 +217,4 @@ func (in *input) Read(b []byte) (int, error) {
 		}
 		<-in.more
 	}
-}
-
-// servers finds the server of a track. One stays known after its removal, for
-// what is still in the queue.
-type servers struct {
-	mu  sync.Mutex
-	all map[string]*subsonic.Client
-}
-
-func (s *servers) open(l config.Library) (music.Library, error) {
-	c, err := subsonic.New(l.Name, l.URL, subsonic.Credentials{User: l.User, Salt: l.Salt, Token: l.Token})
-	if err != nil {
-		return nil, err
-	}
-	c = c.In(l.Folder)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.all[l.Name] = c
-	return c, nil
-}
-
-func (s *servers) of(t music.Track) (*subsonic.Client, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if c := s.all[t.Library]; c != nil {
-		return c, nil
-	}
-	return nil, errors.New("its library is gone")
-}
-
-func (s *servers) source(t music.Track) (string, error) {
-	c, err := s.of(t)
-	if err != nil {
-		return "", err
-	}
-	return c.Source(t)
-}
-
-func (s *servers) check(t music.Track) error {
-	c, err := s.of(t)
-	if err != nil {
-		return nil
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
-	defer cancel()
-	return c.Check(ctx)
-}
-
-func (s *servers) report(t music.Track, played bool, at time.Time) error {
-	c, err := s.of(t)
-	if err != nil {
-		return err
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if played {
-		return c.Played(ctx, t.ID, at)
-	}
-	return c.Playing(ctx, t.ID)
-}
-
-func (s *servers) cover(ctx context.Context, t music.Track) (image.Image, error) {
-	c, err := s.of(t)
-	if err != nil {
-		return nil, err
-	}
-	b, err := c.Cover(ctx, t)
-	if err != nil {
-		return nil, err
-	}
-	img, err := cover.Decode(b)
-	if err != nil {
-		return nil, err
-	}
-	return picture{img, b}, nil
-}
-
-func (s *servers) lyrics(ctx context.Context, t music.Track) (*lyrics.Lyrics, error) {
-	c, err := s.of(t)
-	if err != nil {
-		return nil, err
-	}
-	return c.Lyrics(ctx, t)
 }

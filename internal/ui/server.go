@@ -41,7 +41,8 @@ type (
 	// pairedMsg is the result of pairing with a server.
 	pairedMsg struct {
 		server config.Server
-		note   string // what it couldn't take over
+		note   string           // what it couldn't take over
+		libs   []config.Library // in a page, those of the server
 		err    error
 	}
 	// serverMsg is what the server said about itself.
@@ -105,6 +106,11 @@ func (a *App) askServer(address string) tea.Cmd {
 	})
 	a.prompt.label = "Address: "
 	a.prompt.note = func(typed string) (string, bool) {
+		if a.o.Reach != nil {
+			if note, blocked := a.o.Reach(typed); note != "" {
+				return note, !blocked
+			}
+		}
 		if subsonic.Exposed(typed) {
 			return "This address has no https, so others on the way could read what is sent.", true
 		}
@@ -115,7 +121,7 @@ func (a *App) askServer(address string) tea.Cmd {
 
 func (a *App) askCode(address string) tea.Cmd {
 	cmd := a.askName("idelia server at "+address, "", func(code string) tea.Cmd {
-		c, pair := a.o.Config, a.o.Pair
+		c, pair, page := a.o.Config, a.o.Pair, a.o.Page != nil
 		return tea.Batch(a.say("Pairing…", false), func() tea.Msg {
 			ctx, cancel := context.WithTimeout(context.Background(), 2*serverTime)
 			defer cancel()
@@ -123,7 +129,11 @@ func (a *App) askCode(address string) tea.Cmd {
 			if err != nil {
 				return pairedMsg{err: err}
 			}
-			return pairedMsg{server: s, note: introduce(ctx, s, c)}
+			m := pairedMsg{server: s, note: introduce(ctx, s, c)}
+			if page {
+				m.libs, m.err = libraries(ctx, s)
+			}
+			return m
 		})
 	})
 	a.prompt.label = "Code: "
@@ -168,10 +178,17 @@ func (a *App) paired(m pairedMsg) tea.Cmd {
 	}
 	c := a.o.Config
 	c.Server = m.server
+	if a.o.Page != nil {
+		c.Libraries, c.View = m.libs, ""
+	}
 	cmd, ok := a.shareAs(c)
-	switch {
-	case !ok:
+	if !ok {
 		return cmd
+	}
+	if a.o.Page != nil {
+		cmd = tea.Batch(cmd, a.relibrary())
+	}
+	switch {
 	case m.note != "":
 		return tea.Batch(cmd, a.say("Paired, but "+m.note+". Its row in the settings has more", true))
 	}
@@ -219,7 +236,12 @@ func (a *App) gotServer(m serverMsg) tea.Cmd {
 			items = append(items, menuItem{label: "Device " + music.Printable(d.Name), part: part, run: func() tea.Cmd { return a.askRemove(m, d) }})
 		}
 	}
-	items = append(items, menuItem{label: "Stop using the server", part: "this device keeps what it has", run: func() tea.Cmd { return a.askLeave(m) }})
+	leave := menuItem{label: "Stop using the server", part: "this device keeps what it has", run: func() tea.Cmd { return a.askLeave(m) }}
+	if p := a.o.Page; p != nil {
+		leave.label, leave.part = "Sign out", "this browser forgets the key"
+		items = append(items, menuItem{label: "Stay signed in", part: map[bool]string{true: "yes; Enter changes it", false: "no, until this tab is closed; Enter changes it"}[p.Stays()], run: func() tea.Cmd { return a.stay(!p.Stays()) }})
+	}
+	items = append(items, leave)
 	a.choose("idelia server", items, nil)
 	return nil
 }
@@ -227,7 +249,7 @@ func (a *App) gotServer(m serverMsg) tea.Cmd {
 // serverSetup returns the rows for what the server works with.
 func (a *App) serverSetup(m serverMsg) (items []menuItem) {
 	mine := func(name string) (config.Library, bool) {
-		i := slices.IndexFunc(a.o.Config.Libraries, func(l config.Library) bool { return l.Type == config.TypeSubsonic && l.Name == name })
+		i := slices.IndexFunc(a.o.Config.Libraries, func(l config.Library) bool { return l.Type == config.TypeSubsonic && l.Name == name && !a.through(l) })
 		if i < 0 {
 			return config.Library{}, false
 		}
@@ -245,7 +267,7 @@ func (a *App) serverSetup(m serverMsg) (items []menuItem) {
 		}})
 	}
 	for _, l := range a.o.Config.Libraries {
-		if l.Type == config.TypeSubsonic && !has[l.Name] {
+		if l.Type == config.TypeSubsonic && !has[l.Name] && !a.through(l) {
 			items = append(items, menuItem{label: "Let it use " + l.Name, part: "sends the login for " + l.URL, run: func() tea.Cmd { return a.askAddress(l) }})
 		}
 	}
@@ -288,16 +310,24 @@ func (a *App) askRemove(m serverMsg, d api.Device) tea.Cmd {
 }
 
 func (a *App) askLeave(m serverMsg) tea.Cmd {
-	a.choose("Stop using the idelia server?", []menuItem{
-		{label: "Keep using it", run: func() tea.Cmd { return a.gotServer(m) }},
-		{label: "Stop", part: "wishlist and stations stay on this device", run: func() tea.Cmd {
+	title, keep, stop, part, done := "Stop using the idelia server?", "Keep using it", "Stop", "wishlist and stations stay on this device", "This device works alone now"
+	if a.o.Page != nil {
+		title, keep, stop, part, done = "Sign out of the idelia server?", "Stay", "Sign out", "this browser needs a new code then", "Signed out"
+	}
+	a.choose(title, []menuItem{
+		{label: keep, run: func() tea.Cmd { return a.gotServer(m) }},
+		{label: stop, part: part, run: func() tea.Cmd {
 			c := a.o.Config
 			c.Server = config.Server{}
+			c.Libraries = slices.DeleteFunc(slices.Clone(c.Libraries), a.through)
 			cmd, ok := a.shareAs(c)
 			if !ok {
 				return cmd
 			}
-			return tea.Batch(cmd, a.say("This device works alone now", false), func() tea.Msg {
+			if a.o.Page != nil {
+				cmd = tea.Batch(cmd, a.relibrary())
+			}
+			return tea.Batch(cmd, a.say(done, false), func() tea.Msg {
 				ctx, cancel := context.WithTimeout(context.Background(), serverTime)
 				defer cancel()
 				_ = m.from.Remove(ctx, "self") // if it can't be reached, the key is gone from here at least

@@ -56,6 +56,9 @@ func (k *keeper) Library(name string) (config.Library, error) {
 	}
 	return k.lib, nil
 }
+func (k *keeper) Similar(_ context.Context, id string) ([]string, error) {
+	return []string{"like " + id}, nil
+}
 func (k *keeper) SetUser(context.Context, string) error { return errors.New("no such user") }
 
 type home struct {
@@ -193,7 +196,7 @@ func TestAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := map[string]string{"POST /api/sync": "{}", "POST /api/code": "", "GET /api/devices": "", "DELETE /api/devices/self": "", "DELETE /api/devices/" + ds[0].ID: "",
-		"GET /api/setup": "", "PUT /api/setup/library": "{}", "PUT /api/setup/listenbrainz": `"x"`}
+		"GET /api/setup": "", "GET /api/similar/x": "", "PUT /api/setup/library": "{}", "PUT /api/setup/listenbrainz": `"x"`}
 	ask := func(call, body string, head map[string]string) (int, string) {
 		t.Helper()
 		method, path, _ := strings.Cut(call, " ")
@@ -237,6 +240,9 @@ func TestAccess(t *testing.T) {
 	}
 	if err := two.Remove(ctx, "self"); !errors.Is(err, api.ErrKey) {
 		t.Error(err)
+	}
+	if names, err := one.Similar(ctx, "a/b"); err != nil || len(names) != 1 || names[0] != "like a/b" {
+		t.Error(names, err)
 	}
 	if err := one.SetUser(ctx, "x"); err == nil || err.Error() != "no such user" {
 		t.Error(err)

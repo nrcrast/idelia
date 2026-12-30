@@ -14,7 +14,7 @@ check: test
 	@test -z "$$(gofmt -l .)" || { gofmt -l .; exit 1; }
 	go vet ./...
 
-# The trial in the browser: make serve-page, then open the address it prints.
+# idelia in the browser: make serve-page, then open the address it prints.
 page:
 	rm -rf web/dist && mkdir -p web/dist
 	cp -r web/index.html web/page.js web/pictures.js web/page.css web/vendor web/dist/
