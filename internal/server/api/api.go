@@ -16,6 +16,7 @@ import (
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/share"
 	"github.com/nrcrast/idelia/internal/subsonic"
+	"github.com/nrcrast/idelia/internal/suggest"
 )
 
 const (
@@ -30,6 +31,9 @@ var ErrKey = errors.New("this device has no access any more; pair it again in th
 type Joining struct {
 	Code string `json:"code"`
 	Name string `json:"name"` // of the device
+	// Fetcher tells that a program asks that fetches music. The code must be
+	// for one, too, so that none gets a device's access by mistake.
+	Fetcher bool `json:"fetcher,omitempty"`
 }
 
 // Joined is the answer.
@@ -50,6 +54,19 @@ type Device struct {
 	Since time.Time `json:"since"`
 	Seen  time.Time `json:"seen,omitzero"` // to the hour
 	You   bool      `json:"you,omitempty"` // the one that asks
+	// Fetcher tells that it is a program that fetches music.
+	Fetcher bool `json:"fetcher,omitempty"`
+}
+
+// Wanted is what a fetcher gets. docs/fetchers.md describes it.
+type Wanted struct {
+	Tag string `json:"tag"` // another one means another content
+	suggest.Message
+}
+
+// Report is what a fetcher sends: how far everything is.
+type Report struct {
+	Items []suggest.Fetched `json:"items"`
 }
 
 // Setup is what the server works with.
@@ -110,7 +127,7 @@ func (c *Client) Key() string { return c.key }
 // Pair gets access with a code. After that, the client has a key.
 func (c *Client) Pair(ctx context.Context, code, name string) error {
 	var j Joined
-	if err := c.do(ctx, http.MethodPost, "pair", Joining{code, name}, &j); err != nil {
+	if err := c.do(ctx, http.MethodPost, "pair", Joining{Code: code, Name: name}, &j); err != nil {
 		return err
 	}
 	if j.Key == "" {

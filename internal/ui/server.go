@@ -235,7 +235,11 @@ func (a *App) gotServer(m serverMsg) tea.Cmd {
 			if d.You {
 				part = "this one"
 			}
-			items = append(items, menuItem{label: "Device " + music.Printable(d.Name), part: part, run: func() tea.Cmd { return a.askRemove(m, d) }})
+			label := "Device "
+			if d.Fetcher {
+				label, part = "Fetcher ", part+"; learns what you want"
+			}
+			items = append(items, menuItem{label: label + music.Printable(d.Name), part: part, run: func() tea.Cmd { return a.askRemove(m, d) }})
 		}
 	}
 	leave := menuItem{label: "Stop using the server", part: "this device keeps what it has", run: func() tea.Cmd { return a.askLeave(m) }}

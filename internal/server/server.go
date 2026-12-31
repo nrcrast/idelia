@@ -18,11 +18,13 @@ import (
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/share"
+	"github.com/nrcrast/idelia/internal/suggest"
 )
 
 const (
 	mostSync  = 16 << 20
 	mostOther = 64 << 10
+	mostNews  = 2 << 20
 	jobLimit  = 10 * time.Minute
 	stopLimit = 5 * time.Second
 )
@@ -32,10 +34,11 @@ type Job struct {
 	Lists bool // make them if they are due
 	Again bool // even if they aren't
 	Hand  bool // hand the suggestions over
+	Fetch bool // and work out what is wanted, as a fetcher asks for it
 }
 
 func (j Job) with(k Job) Job {
-	return Job{j.Lists || k.Lists, j.Again || k.Again, j.Hand || k.Hand}
+	return Job{j.Lists || k.Lists, j.Again || k.Again, j.Hand || k.Hand, j.Fetch || k.Fetch}
 }
 
 // Keeper keeps what is shared.
@@ -51,6 +54,11 @@ type Keeper interface {
 	Similar(ctx context.Context, mbid string) ([]string, error)
 	// Library returns a library with its login, by its name.
 	Library(name string) (config.Library, error)
+	// Wanted returns what is to be fetched. Its tag is empty as long as that
+	// isn't known.
+	Wanted() (api.Wanted, error)
+	// Fetched keeps what a fetcher reports, in place of what it did before.
+	Fetched(ctx context.Context, fetcher string, items []suggest.Fetched) error
 }
 
 // Options configures New.
@@ -74,6 +82,8 @@ type Server struct {
 	due   Job
 	doing Job
 	wake  chan struct{}
+	news  chan struct{} // closed when something may have changed for fetchers
+	quit  chan struct{} // closed when the server stops
 }
 
 // New returns a server with the data in a folder, which may be empty.
@@ -94,7 +104,8 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Server{o: o, devs: d, log: log.New(o.Log, "", log.LstdFlags), wake: make(chan struct{}, 1)}, nil
+	return &Server{o: o, devs: d, log: log.New(o.Log, "", log.LstdFlags), wake: make(chan struct{}, 1),
+		news: make(chan struct{}), quit: make(chan struct{})}, nil
 }
 
 // Run answers on l and makes lists when they are due, until ctx ends.
@@ -113,6 +124,7 @@ func (s *Server) Run(ctx context.Context, l net.Listener) error {
 	go func() {
 		defer close(stopped)
 		<-ctx.Done()
+		close(s.quit) // nobody has to wait for news any more
 		end, cancel := context.WithTimeout(context.Background(), stopLimit)
 		defer cancel()
 		if h.Shutdown(end) != nil {
@@ -150,12 +162,14 @@ func (s *Server) Work(ctx context.Context) {
 		if j == (Job{}) {
 			continue
 		}
+		j.Fetch = j.Hand && s.devs.fetch()
 		limited, cancel := context.WithTimeout(ctx, jobLimit)
 		said, err := s.o.Keeper.Do(limited, j)
 		cancel()
 		s.mu.Lock()
 		s.doing = Job{}
 		s.mu.Unlock()
+		s.tell()
 		if said != "" {
 			s.log.Print(said)
 		}
@@ -190,7 +204,7 @@ func (s *Server) Handler() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { answer(w, struct{}{}, nil) })
 	m.HandleFunc("POST /api/pair", s.pair)
-	known := func(pattern string, f func(http.ResponseWriter, *http.Request, device)) {
+	with := func(pattern string, fetcher bool, f func(http.ResponseWriter, *http.Request, device)) {
 		m.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 			key, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 			d, err := s.devs.who(key)
@@ -198,12 +212,19 @@ func (s *Server) Handler() http.Handler {
 				fail(w, http.StatusUnauthorized, errUnpair)
 				return
 			}
+			if d.Fetcher != fetcher {
+				fail(w, http.StatusForbidden, errors.New("this key isn't for that"))
+				return
+			}
 			f(w, r, d)
 		})
 	}
+	known := func(pattern string, f func(http.ResponseWriter, *http.Request, device)) { with(pattern, false, f) }
+	with("GET /api/wanted", true, s.wanted)
+	with("PUT /api/fetched", true, s.fetched)
 	known("POST /api/sync", s.sync)
 	known("POST /api/code", func(w http.ResponseWriter, _ *http.Request, _ device) {
-		c, err := NewCode(s.o.Dir, s.o.Now())
+		c, err := NewCode(s.o.Dir, s.o.Now(), false)
 		answer(w, c, err)
 	})
 	known("GET /api/devices", func(w http.ResponseWriter, _ *http.Request, d device) { answer(w, s.devs.list(d.ID), nil) })
@@ -215,6 +236,8 @@ func (s *Server) Handler() http.Handler {
 		name, err := s.devs.remove(id)
 		if err == nil {
 			s.log.Printf("%q has no access any more", name)
+			s.tell()
+			err = s.o.Keeper.Fetched(r.Context(), id, nil)
 		}
 		answer(w, nil, err)
 	})
@@ -283,14 +306,17 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 	if name = name[:min(len(name), 60)]; len(name) == 0 {
 		name = []rune("a device")
 	}
-	key, err := s.devs.pair(q.Code, string(name))
+	d, err := s.devs.pair(q.Code, string(name), q.Fetcher)
 	if err != nil {
 		s.log.Print("a device wasn't paired: ", err)
 		fail(w, http.StatusForbidden, err)
 		return
 	}
 	s.log.Printf("%q is paired", string(name))
-	answer(w, api.Joined{Key: key}, nil)
+	if d.Fetcher {
+		s.add(Job{Hand: true})
+	}
+	answer(w, api.Joined{Key: d.Key}, nil)
 }
 
 func (s *Server) sync(w http.ResponseWriter, r *http.Request, _ device) {

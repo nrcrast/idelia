@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,6 +18,7 @@ import (
 	"github.com/nrcrast/idelia/internal/listenbrainz"
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/server"
+	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/share"
 	"github.com/nrcrast/idelia/internal/suggest"
 	"github.com/nrcrast/idelia/internal/ui"
@@ -40,6 +43,9 @@ type sharedFile struct {
 	There   map[string]bool `json:",omitempty"` // IDs of the week's tracks that are owned
 	NoLists string          `json:",omitempty"` // why the last ones couldn't be made
 	NoHand  string          `json:",omitempty"` // and handed over
+	// Wanted is what fetchers get, and Fetched what each of them said last.
+	Wanted  *suggest.Message             `json:",omitempty"`
+	Fetched map[string][]suggest.Fetched `json:",omitempty"`
 }
 
 func (k keeper) path(name string) string { return filepath.Join(k.dir, name) }
@@ -142,6 +148,11 @@ func (k keeper) take(ctx context.Context, q share.Request) (a share.Reply, f sha
 // answer adds what is shared, and the lists if the device has others.
 func (f sharedFile) answer(a share.Reply, q share.Request) share.Reply {
 	a.Shared, a.Made = f.State.Shared(), f.Made
+	var week []suggest.Track
+	if f.Lists != nil {
+		week = f.Lists.Week
+	}
+	a.Fetched = suggest.Furthest(f.Fetched, week, a.Shared.Reactions.Wishes)
 	if !f.Made.Equal(q.Have) {
 		a.Lists = f.Lists
 	}
@@ -160,7 +171,7 @@ func (k keeper) Do(ctx context.Context, j server.Job) (string, error) {
 		err = k.make(ctx, j.Again)
 	}
 	if j.Hand {
-		err = errors.Join(err, k.hand(ctx))
+		err = errors.Join(err, k.hand(ctx, j.Fetch))
 	}
 	f, failed := k.load()
 	if failed != nil {
@@ -307,10 +318,11 @@ func addWeeks(path string, more []week) error {
 	return writeFile(path, b)
 }
 
-// hand hands the suggestions over, if there is a command for that.
-func (k keeper) hand(ctx context.Context) error {
+// hand hands the suggestions over, if there is a command for that, and keeps
+// them for fetchers if there are any.
+func (k keeper) hand(ctx context.Context, fetch bool) error {
 	return k.locked(ctx, "work.lock", func() error {
-		err := k.handNow(ctx)
+		err := k.handNow(ctx, fetch)
 		_, failed := k.update(ctx, func(f *sharedFile) {
 			f.NoHand = ""
 			if err != nil {
@@ -322,9 +334,9 @@ func (k keeper) hand(ctx context.Context) error {
 	})
 }
 
-func (k keeper) handNow(ctx context.Context) error {
+func (k keeper) handNow(ctx context.Context, fetch bool) error {
 	c, err := config.Load(k.config)
-	if err != nil || len(c.Suggestions.HandOver) == 0 {
+	if err != nil || len(c.Suggestions.HandOver) == 0 && !fetch {
 		return err
 	}
 	f, err := k.load()
@@ -350,5 +362,46 @@ func (k keeper) handNow(ctx context.Context) error {
 		}
 		m.Owned = append(m.Owned, ss...)
 	}
+	if fetch {
+		if _, err := k.update(ctx, func(f *sharedFile) { f.Wanted = &m }); err != nil {
+			return err
+		}
+	}
+	if len(c.Suggestions.HandOver) == 0 {
+		return nil
+	}
 	return handOver(k.path("handed.json"))(ctx, c.Suggestions.HandOver, m)
+}
+
+// Wanted returns what fetchers get.
+func (k keeper) Wanted() (w api.Wanted, err error) {
+	f, err := k.load()
+	if err != nil || f.Wanted == nil {
+		return w, err
+	}
+	b, err := json.Marshal(f.Wanted)
+	if err != nil {
+		return w, err
+	}
+	sum := sha256.Sum256(b)
+	return api.Wanted{Tag: hex.EncodeToString(sum[:8]), Message: *f.Wanted}, nil
+}
+
+// Fetched keeps what a fetcher reports.
+func (k keeper) Fetched(ctx context.Context, fetcher string, items []suggest.Fetched) error {
+	f, err := k.load()
+	if err != nil || slices.Equal(f.Fetched[fetcher], items) {
+		return err // it says the same most of the time
+	}
+	_, err = k.update(ctx, func(f *sharedFile) {
+		if len(items) == 0 {
+			delete(f.Fetched, fetcher)
+			return
+		}
+		if f.Fetched == nil {
+			f.Fetched = map[string][]suggest.Fetched{}
+		}
+		f.Fetched[fetcher] = items
+	})
+	return err
 }

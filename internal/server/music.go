@@ -45,7 +45,11 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.Form
-	if _, err := s.devs.signed(q.Get("s"), q.Get("t")); err != nil {
+	d, err := s.devs.signed(q.Get("s"), q.Get("t"))
+	if err == nil && d.Fetcher {
+		err = errUnpair
+	}
+	if err != nil {
 		fail(w, http.StatusUnauthorized, err)
 		return
 	}

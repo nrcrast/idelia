@@ -10,6 +10,7 @@ import (
 
 	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/share"
+	"github.com/nrcrast/idelia/internal/suggest"
 )
 
 const syncTime = 5 * time.Minute // for up to two requests of a minute
@@ -20,6 +21,8 @@ type Shared struct {
 	Sync func(ctx context.Context, again bool) (Synced, error)
 	// Get returns what is shared, with the changes made here.
 	Get func() share.Shared
+	// Fetched returns how far programs are with what is wanted.
+	Fetched func() []suggest.Fetched
 }
 
 // Synced is what a sync led to, besides what is shared.
@@ -40,6 +43,7 @@ type syncing struct {
 	making      bool // the lists, there
 	note        string
 	next        time.Time
+	soon        time.Time // while somebody looks at what is fetched
 }
 
 type (
@@ -61,9 +65,17 @@ func (a *App) syncLater() tea.Cmd {
 	return tea.Tick(a.every()/12, func(time.Time) tea.Msg { return syncMsg{seq} })
 }
 
-// syncDue syncs if that was long ago.
+// syncDue syncs if that was long ago, or sooner for the screen that shows how
+// far things are.
 func (a *App) syncDue() tea.Cmd {
-	if a.o.Shared == nil || a.syncing.busy || time.Now().Before(a.syncing.next) {
+	if a.o.Shared == nil || a.syncing.busy {
+		return nil
+	}
+	due := a.syncing.next
+	if a.tab == tabNew {
+		due = a.syncing.soon
+	}
+	if time.Now().Before(due) {
 		return nil
 	}
 	return a.syncNow(false)
@@ -96,6 +108,7 @@ func (a *App) synced(m syncedMsg) tea.Cmd {
 	s := &a.syncing
 	was, wasDenied := s.failed, s.denied
 	s.busy, s.failed, s.denied, s.next = false, m.err != nil, errors.Is(m.err, api.ErrKey), time.Now().Add(15*a.every())
+	s.soon = time.Now().Add(a.every() / 2)
 	var cmds []tea.Cmd
 	if s.again {
 		s.again = false

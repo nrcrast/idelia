@@ -207,7 +207,8 @@ says so and tries again later.
 ### Several computers
 
 With an [idelia server](server.md), the wishlist, stations, and lists are the same on all your
-computers, and new lists come without idelia being opened.
+computers, and new lists come without idelia being opened. It can also [tell programs](fetchers.md)
+what you want, and show how far they are.
 
 ## Playlists
 

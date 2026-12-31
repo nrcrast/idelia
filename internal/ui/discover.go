@@ -65,6 +65,7 @@ type newRow struct {
 	because             []suggest.Reason
 	about               [][2]string  // more to tell
 	track               *music.Track // where it is, if it is there
+	owned               bool
 }
 
 func (a *App) canDiscover() bool {
@@ -153,12 +154,14 @@ func (a *App) newRows() []newRow {
 		}
 		return "like " + strings.Join(names, ", ")
 	}
+	far := a.howFar()
 	add := func(x newRow) {
 		x.wish.Artist = x.artist
+		on := false
 		if slices.ContainsFunc(r.Wishes, func(w suggest.Wish) bool { return same(w, x.wish) }) && x.part != partWishes {
-			x.note = "wishlist · " + x.note
+			x.note, on = "wishlist · "+x.note, true
 		}
-		out = append(out, x)
+		out = append(out, far.on(x, on))
 	}
 	for _, t := range l.Week {
 		if r.Hides(t.Artist) {
@@ -180,7 +183,7 @@ func (a *App) newRows() []newRow {
 				x.note = "in your library"
 			}
 		} else if a.disc.owned.Album(t.Artist, t.Album) {
-			x.note = "in your library now"
+			x.note, x.owned = "in your library now", true
 		}
 		add(x)
 	}
@@ -217,7 +220,7 @@ func (a *App) newRows() []newRow {
 		add(x)
 	}
 	for _, w := range r.Wishes {
-		out = append(out, wishRow(w, now))
+		out = append(out, far.on(wishRow(w, now), true))
 	}
 	return out
 }
@@ -248,6 +251,40 @@ func wishRow(w suggest.Wish, now time.Time) newRow {
 	return x
 }
 
+// howFar is how far programs are with what is wanted.
+type howFar struct{ suggest.Progress }
+
+func (a *App) howFar() howFar {
+	if a.o.Shared == nil || a.o.Shared.Fetched == nil {
+		return howFar{}
+	}
+	return howFar{suggest.NewProgress(a.o.Shared.Fetched())}
+}
+
+// on adds it to a row, which may be about a wish. What is there needs none.
+func (p howFar) on(x newRow, wish bool) newRow {
+	if x.track != nil || x.owned {
+		return x
+	}
+	f, ok := suggest.Fetched{}, false
+	if x.part == partWeek {
+		f, ok = p.Track(x.artist, x.title)
+	}
+	if !ok && wish {
+		f, ok = p.Wish(x.artist, x.wish.Album)
+	}
+	if !ok {
+		return x
+	}
+	says := f.Says()
+	x.note = strings.TrimSuffix(says+" · "+x.note, " · ")
+	if f.Why != "" {
+		says += ": " + f.Why
+	}
+	x.about = append([][2]string{{"Fetching", says}}, x.about...)
+	return x
+}
+
 func same(x, y suggest.Wish) bool {
 	return music.Fold(x.Artist) == music.Fold(y.Artist) && music.Fold(x.Album) == music.Fold(y.Album) && music.Fold(x.Title) == music.Fold(y.Title)
 }
@@ -273,11 +310,11 @@ func released(date string, now time.Time) string {
 
 // homeNews are the rows on Home: wishes that are out, and some of the week.
 func (a *App) homeNews() []homeRow {
-	now := time.Now()
+	now, far := time.Now(), a.howFar()
 	var out []homeRow
 	for _, w := range a.o.Reactions.Wishes {
 		if w.Date != "" && w.Date <= now.Format(time.DateOnly) && w.Date > now.AddDate(0, 0, -outFor).Format(time.DateOnly) {
-			x := wishRow(w, now)
+			x := far.on(wishRow(w, now), true)
 			out = append(out, homeRow{part: "Out now", fresh: &x, note: x.note})
 		}
 	}
