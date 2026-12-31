@@ -43,7 +43,7 @@ func (a *App) Options(ctx context.Context, from string) (ui.Options, error) {
 		return ui.Options{}, err
 	}
 	return ui.Options{Config: c, OnlyServers: true, Sharing: s, Share: a.sharing, Pair: a.pair, Similar: a.similar,
-		Page: &ui.Page{Server: from, Stays: a.Kept.Stays, Stay: a.Kept.Stay}, Open: a.Servers.open, Lyrics: a.Servers.lyrics}, nil
+		Page: &ui.Page{Server: from, Stays: a.Kept.Stays, Stay: a.Kept.Stay, SignIn: a.signIn}, Open: a.Servers.open, Lyrics: a.Servers.lyrics}, nil
 }
 
 // refresh gets the server's libraries, which another device may have changed.
@@ -97,11 +97,19 @@ func (a *App) use(x *api.Client, m *member.Member) {
 }
 
 func (a *App) pair(ctx context.Context, address, code string) (config.Server, error) {
+	return a.join(address, func(c *api.Client) error { return c.Pair(ctx, code, a.Name) })
+}
+
+func (a *App) signIn(ctx context.Context, address, user, password string) (config.Server, error) {
+	return a.join(address, func(c *api.Client) error { return c.SignIn(ctx, user, password, a.Name) })
+}
+
+func (a *App) join(address string, how func(*api.Client) error) (config.Server, error) {
 	c, err := api.At(address, "")
 	if err != nil {
 		return config.Server{}, err
 	}
-	if err := c.Pair(ctx, code, a.Name); err != nil {
+	if err := how(c); err != nil {
 		return config.Server{}, err
 	}
 	return config.Server{URL: c.Address(), Key: c.Key()}, nil

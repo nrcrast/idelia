@@ -130,9 +130,7 @@ func TestFetchers(t *testing.T) {
 
 	s := startHome(t, 150, 44, h.computer(t))
 	b := openPage(t, page.Kept{Tab: &memory{}, Browser: &memory{}}, h.web.URL)
-	b.sees("Code")
-	b.paste(h.code(t))
-	b.press("enter")
+	b.withCode(h.code(t))
 	b.sees("1 Home")
 	s.press("7")
 	b.press("7")

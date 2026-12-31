@@ -25,6 +25,7 @@ type field int
 const (
 	fieldKind field = iota
 	fieldAddress
+	fieldWith
 	fieldUser
 	fieldPassword
 	fieldFolder
@@ -48,6 +49,8 @@ type setup struct {
 	// an idelia server. If it has one already, via, that one gets the login.
 	page   bool
 	device bool
+	login  bool // with the music server's login, not with a code
+	signIn func(ctx context.Context, address, user, password string) (config.Server, error)
 	stay   bool // signed in, after the tab is closed
 	pair   func(ctx context.Context, address, code string) (config.Server, error)
 	via    *api.Client
@@ -87,7 +90,9 @@ func newSetup(th theme.Theme, first bool, o Options) *setup {
 		s.via, s.reach = o.Server, nil // the browser doesn't go there
 	}
 	s.page, s.pair = first && o.Page != nil && o.Server == nil && o.Pair != nil, o.Pair
-	s.stay = s.page && o.Page.Stays()
+	if s.stay = s.page && o.Page.Stays(); s.page {
+		s.login, s.signIn = true, o.Page.SignIn
+	}
 	hints := map[field]string{fieldAddress: "https://music.example.com or nas:4533", fieldFolder: "~/Music", fieldCode: "ABCD-EFGH"}
 	for f := fieldAddress; f <= fieldCode; f++ {
 		in := newField(1024, 44, o.Static)
@@ -96,7 +101,7 @@ func newSetup(th theme.Theme, first bool, o Options) *setup {
 	}
 	s.inputs[fieldPassword].EchoMode = textinput.EchoPassword
 	if at := cmp.Or(o.Config.Server.URL, address(o.Page)); s.page && at != "" {
-		s.device, s.focus = true, fieldCode
+		s.device, s.focus = true, fieldUser
 		s.inputs[fieldAddress].SetValue(at)
 	}
 	s.setFocus(s.focus)
@@ -115,8 +120,11 @@ func (s *setup) fields() []field {
 	if s.folder {
 		return []field{fieldKind, fieldFolder, fieldAdd, fieldCancel}
 	}
+	if s.device && s.login {
+		return []field{fieldKind, fieldAddress, fieldWith, fieldUser, fieldPassword, fieldStay, fieldAdd, fieldCancel}
+	}
 	if s.device {
-		return []field{fieldKind, fieldAddress, fieldCode, fieldStay, fieldAdd, fieldCancel}
+		return []field{fieldKind, fieldAddress, fieldWith, fieldCode, fieldStay, fieldAdd, fieldCancel}
 	}
 	if s.servers && !s.page {
 		return []field{fieldAddress, fieldUser, fieldPassword, fieldAdd, fieldCancel}
@@ -127,7 +135,7 @@ func (s *setup) fields() []field {
 	return []field{fieldKind, fieldAddress, fieldUser, fieldPassword, fieldAdd, fieldCancel}
 }
 
-func (s *setup) isInput(f field) bool { return f >= fieldAddress && f <= fieldCode }
+func (s *setup) isInput(f field) bool { return f >= fieldAddress && f <= fieldCode && f != fieldWith }
 
 func (s *setup) setFocus(f field) {
 	if s.isInput(s.focus) {
@@ -162,7 +170,7 @@ func (s *setup) wrong(f field, text string) tea.Cmd {
 func (s *setup) check() tea.Cmd {
 	var try func(context.Context) (config.Library, error)
 	if s.device {
-		return s.checkCode()
+		return s.checkDevice()
 	}
 	if s.folder {
 		typed := s.inputs[fieldFolder].Value()
@@ -184,12 +192,9 @@ func (s *setup) check() tea.Cmd {
 				return s.wrong(fieldAddress, note)
 			}
 		}
-		user, password := strings.TrimSpace(s.inputs[fieldUser].Value()), s.inputs[fieldPassword].Value()
-		if user == "" {
-			return s.wrong(fieldUser, "enter your user name")
-		}
-		if password == "" {
-			return s.wrong(fieldPassword, "enter your password")
+		user, password, cmd, ok := s.typedLogin()
+		if !ok {
+			return cmd
 		}
 		s.say("Signing in…", false)
 		via, free := s.via, s.free
@@ -234,8 +239,20 @@ func (s *setup) trying(try func(context.Context) checkedMsg) tea.Cmd {
 	}
 }
 
-// checkCode pairs with an idelia server.
-func (s *setup) checkCode() tea.Cmd {
+// typedLogin returns the user name and password, or says what is missing.
+func (s *setup) typedLogin() (user, password string, cmd tea.Cmd, ok bool) {
+	user, password = strings.TrimSpace(s.inputs[fieldUser].Value()), s.inputs[fieldPassword].Value()
+	if user == "" {
+		return "", "", s.wrong(fieldUser, "enter your user name"), false
+	}
+	if password == "" {
+		return "", "", s.wrong(fieldPassword, "enter your password"), false
+	}
+	return user, password, nil, true
+}
+
+// checkDevice signs in to an idelia server, or pairs with it.
+func (s *setup) checkDevice() tea.Cmd {
 	at, err := subsonic.CleanAddress(s.inputs[fieldAddress].Value())
 	if err != nil {
 		return s.wrong(fieldAddress, err.Error())
@@ -245,14 +262,26 @@ func (s *setup) checkCode() tea.Cmd {
 			return s.wrong(fieldAddress, note)
 		}
 	}
-	code := strings.TrimSpace(s.inputs[fieldCode].Value())
-	if code == "" {
-		return s.wrong(fieldCode, "enter the code")
+	var join func(context.Context) (config.Server, error)
+	if s.login {
+		user, password, cmd, ok := s.typedLogin()
+		if !ok {
+			return cmd
+		}
+		s.say("Signing in…", false)
+		signIn := s.signIn
+		join = func(ctx context.Context) (config.Server, error) { return signIn(ctx, at, user, password) }
+	} else {
+		code := strings.TrimSpace(s.inputs[fieldCode].Value())
+		if code == "" {
+			return s.wrong(fieldCode, "enter the code")
+		}
+		s.say("Pairing…", false)
+		pair := s.pair
+		join = func(ctx context.Context) (config.Server, error) { return pair(ctx, at, code) }
 	}
-	s.say("Pairing…", false)
-	pair := s.pair
 	return s.trying(func(ctx context.Context) (m checkedMsg) {
-		if m.server, m.err = pair(ctx, at, code); m.err == nil {
+		if m.server, m.err = join(ctx); m.err == nil {
 			m.libs, m.err = libraries(ctx, m.server)
 		}
 		return m
@@ -314,6 +343,10 @@ func (s *setup) key(msg tea.KeyPressMsg) (setupDone, tea.Cmd) {
 			}
 			s.say("", false)
 			return setupStays, nil
+		case fieldWith:
+			s.login = !s.login
+			s.say("", false)
+			return setupStays, nil
 		case fieldStay:
 			s.stay = !s.stay
 			return setupStays, nil
@@ -326,7 +359,7 @@ func (s *setup) key(msg tea.KeyPressMsg) (setupDone, tea.Cmd) {
 		}
 	case "enter":
 		switch s.focus {
-		case fieldKind, fieldAddress, fieldUser:
+		case fieldKind, fieldAddress, fieldWith, fieldUser:
 			s.move(1)
 			return setupStays, nil
 		case fieldCancel:
@@ -367,17 +400,18 @@ func (s *setup) view(width, height int) string {
 		}
 		return fg(th.Fg).Render("[ " + text + " ]")
 	}
-	kind := func(text string, on bool) string {
+	pick := func(f field, text string, on bool) string {
 		switch {
-		case on && s.focus == fieldKind:
+		case on && s.focus == f:
 			return picked.Render("● " + text)
 		case on:
 			return fg(th.Accent).Render("● " + text)
 		}
 		return fg(th.Muted).Render("○ " + text)
 	}
+	kind := func(text string, on bool) string { return pick(fieldKind, text, on) }
 	const w = 58
-	label := fg(th.Fg).Width(12)
+	label := fg(th.Fg).Width(14)
 	var lines []string
 	add := func(l ...string) { lines = append(lines, l...) }
 	add(wordmark(th), "")
@@ -397,8 +431,19 @@ func (s *setup) view(width, height int) string {
 	}
 	note := ""
 	if s.device {
-		add(label.Render("Address")+s.inputs[fieldAddress].View(), label.Render("Code")+s.inputs[fieldCode].View(), "")
-		note = "A paired device shows a code in its settings, and so does “idelia pair” on the server."
+		hint := ""
+		if s.focus == fieldWith {
+			hint = fg(th.Muted).Render("   ← → to change")
+		}
+		add(label.Render("Address")+s.inputs[fieldAddress].View(),
+			label.Render("Sign in with")+pick(fieldWith, "Music server login", s.login)+"  "+pick(fieldWith, "Code", !s.login)+hint)
+		if s.login {
+			add(label.Render("User name")+s.inputs[fieldUser].View(), label.Render("Password")+s.inputs[fieldPassword].View())
+			note = "The login of your music server. This browser only keeps a key of its own."
+		} else {
+			add(label.Render("Code")+s.inputs[fieldCode].View(), "")
+			note = "A paired device shows a code in its settings, and so does “idelia pair” on the server."
+		}
 	} else if s.folder {
 		add(label.Render("Folder")+s.inputs[fieldFolder].View(), "", "")
 		note = "idelia only reads the files."
@@ -433,11 +478,14 @@ func (s *setup) view(width, height int) string {
 	case !s.folder && subsonic.Exposed(s.inputs[fieldAddress].Value()):
 		status = fg(th.Warning).Width(w).Render("This address has no https, so others on the way could read what is sent and use your account.")
 	}
-	leave := "Cancel"
+	done, leave := "Add", "Cancel"
+	if s.device && s.login {
+		done = "Sign in"
+	}
 	if s.first {
 		leave = "Quit"
 	}
-	add("", lipgloss.NewStyle().Height(2).Render(status), "", button("Add", fieldAdd)+"  "+button(leave, fieldCancel))
+	add("", lipgloss.NewStyle().Height(2).Render(status), "", button(done, fieldAdd)+"  "+button(leave, fieldCancel))
 	box := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(th.FocusBorder).Padding(0, 3).Render(strings.Join(lines, "\n"))
 	return fit(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box), width, height)
 }

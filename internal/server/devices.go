@@ -130,7 +130,7 @@ func NewCode(dir string, now time.Time, fetcher bool) (api.Code, error) {
 			c = append(c, alphabet[n%len(alphabet)])
 		}
 	}
-	x := api.Code{Code: string(c[:4]) + "-" + string(c[4:]), Until: now.Add(codeLife)}
+	x := api.Code{Code: string(c[:4]) + "-" + string(c[4:]), Until: now.Add(codeLife), For: api.For{Fetcher: fetcher}}
 	b, err := json.Marshal(pending{hash(string(c)), x.Until, fetcher})
 	if err != nil {
 		return x, err
@@ -168,13 +168,34 @@ func (d *devices) pair(code, name string, fetcher bool) (x device, err error) {
 	case !p.Fetcher && fetcher:
 		return x, errors.New("this code is for a device; idelia pair --fetcher shows one for a program")
 	}
-	if len(d.kept.Devices) >= mostDevices {
-		return x, errors.New("there are too many devices; take one away first")
+	if err := d.room(); err != nil {
+		return x, err
 	}
 	if err := os.Remove(codePath(d.dir)); err != nil { // before the key exists, so that it can't work twice
 		return x, err
 	}
-	x = device{ID: rand.Text()[:10], Name: name, Key: rand.Text(), User: "me", Fetcher: p.Fetcher, Since: d.now(), Seen: d.now()}
+	return d.add(name, p.Fetcher)
+}
+
+// signIn gives a device a key after its user was recognized.
+func (d *devices) signIn(name string) (device, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if err := d.room(); err != nil {
+		return device{}, err
+	}
+	return d.add(name, false)
+}
+
+func (d *devices) room() error {
+	if len(d.kept.Devices) >= mostDevices {
+		return errors.New("there are too many devices; take one away first")
+	}
+	return nil
+}
+
+func (d *devices) add(name string, fetcher bool) (device, error) {
+	x := device{ID: rand.Text()[:10], Name: name, Key: rand.Text(), User: "me", Fetcher: fetcher, Since: d.now(), Seen: d.now()}
 	d.kept.Devices = append(d.kept.Devices, x)
 	if err := d.keep(); err != nil {
 		d.kept.Devices = d.kept.Devices[:len(d.kept.Devices)-1]

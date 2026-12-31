@@ -371,7 +371,7 @@ func TestPairInSettings(t *testing.T) {
 	}
 	s.toServer()
 	s.sees(l.URL)
-	s.press("down", "enter")
+	s.press("down", "down", "enter")
 	s.sees("As the server sees it", "Address: "+was.Libraries[0].URL)
 	s.press("esc", "esc")
 
@@ -535,7 +535,7 @@ func TestAddressForServer(t *testing.T) {
 	h.srv.SetDown(false)
 	s.press("enter")
 	s.sees("Let it use Far")
-	s.press("down", "enter")
+	s.press("down", "down", "enter")
 	s.sees("As the server sees it")
 	s.press("enter")
 	s.sees("The idelia server uses Far")

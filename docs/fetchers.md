@@ -10,7 +10,8 @@ program is. idelia doesn't come with one. This page is for those who write their
 
 ## Access
 
-On the server, get a code for the program:
+In idelia, open the settings with `s`, then the server's row, and choose "Pair a program". Or get a
+code on the server:
 
 ```
 docker exec idelia-server idelia pair --fetcher

@@ -41,8 +41,8 @@ your ListenBrainz name. If the server can't reach Navidrome under the same addre
 Open the server's row in the settings again and choose "Let it use …" to give another one. In a container,
 `localhost` is the container itself, so use the NAS's name or address, such as `http://192.168.1.5:4533`.
 
-More devices are paired the same way. A paired one can show a code, too: settings, the server's row, "Pair
-another device".
+More devices are paired the same way. You don't need the command line for their codes: a paired device or
+browser shows them, too, under settings, the server's row, "Pair another device".
 
 ## An address
 
@@ -67,10 +67,14 @@ where you trust everyone, and never open the port to the internet.
 
 ## In the browser
 
-Open the server's address in a desktop browser and type a code, as for any other device. The music comes
-through the idelia server, so the browser never gets your Navidrome login, only a key of its own.
+Open the server's address in a desktop browser and sign in with the user name and password of your music
+server. The idelia server has it check them, and gives the browser a key of its own; the login isn't kept. A new
+idelia server doesn't know your music server yet, so the first device needs a code. "Sign in with" also has a choice for codes.
 
-Without "Stay signed in" below the code, the key is gone once the tab is closed. Theme, volume and queue
+Only the user whose music the idelia server plays can sign in, not others on the same music server. After ten wrong
+logins, only codes work for ten minutes. The music comes through the idelia server.
+
+Without "Stay signed in", the key is gone once the tab is closed. Theme, volume and queue
 stay in the browser either way. "Sign out", in the server's row in the settings, also ends the key.
 
 [idelia.cra.st](https://idelia.cra.st) can use your server, too: choose "idelia server" on its first screen. That

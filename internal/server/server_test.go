@@ -3,6 +3,8 @@ package server_test
 import (
 	"bytes"
 	"context"
+	"crypto/md5"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -36,6 +38,17 @@ type keeper struct {
 	fetched map[string][]suggest.Fetched
 }
 
+func (k *keeper) SignIn(_ context.Context, l api.Login) error {
+	x := l.Subsonic
+	sum := md5.Sum([]byte("right" + x.Salt))
+	switch {
+	case x.User == "away":
+		return errors.New("can't reach it")
+	case x.User != "me" || x.Token != hex.EncodeToString(sum[:]):
+		return subsonic.ErrRefused
+	}
+	return nil
+}
 func (k *keeper) Wanted() (api.Wanted, error) { k.mu.Lock(); defer k.mu.Unlock(); return k.wanted, nil }
 func (k *keeper) want(tag string)             { k.mu.Lock(); defer k.mu.Unlock(); k.wanted.Tag = tag }
 func (k *keeper) Fetched(_ context.Context, id string, fs []suggest.Fetched) error {

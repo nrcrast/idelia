@@ -18,6 +18,8 @@ type Page struct {
 	// closed, and Stay changes that.
 	Stays func() bool
 	Stay  func(bool) error
+	// SignIn gets access to an idelia server with the music server's login.
+	SignIn func(ctx context.Context, address, user, password string) (config.Server, error)
 }
 
 // Through returns the libraries of an idelia server as a page uses them: at

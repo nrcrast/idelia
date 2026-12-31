@@ -54,6 +54,9 @@ type Keeper interface {
 	Similar(ctx context.Context, mbid string) ([]string, error)
 	// Library returns a library with its login, by its name.
 	Library(name string) (config.Library, error)
+	// SignIn checks a login with the music server. It returns
+	// subsonic.ErrRefused if it is wrong or not that of the server's user.
+	SignIn(context.Context, api.Login) error
 	// Wanted returns what is to be fetched. Its tag is empty as long as that
 	// isn't known.
 	Wanted() (api.Wanted, error)
@@ -84,6 +87,7 @@ type Server struct {
 	wake  chan struct{}
 	news  chan struct{} // closed when something may have changed for fetchers
 	quit  chan struct{} // closed when the server stops
+	wrong []time.Time   // logins, and those being tried
 }
 
 // New returns a server with the data in a folder, which may be empty.
@@ -204,6 +208,7 @@ func (s *Server) Handler() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { answer(w, struct{}{}, nil) })
 	m.HandleFunc("POST /api/pair", s.pair)
+	m.HandleFunc("POST /api/signin", s.signIn)
 	with := func(pattern string, fetcher bool, f func(http.ResponseWriter, *http.Request, device)) {
 		m.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 			key, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -223,8 +228,12 @@ func (s *Server) Handler() http.Handler {
 	with("GET /api/wanted", true, s.wanted)
 	with("PUT /api/fetched", true, s.fetched)
 	known("POST /api/sync", s.sync)
-	known("POST /api/code", func(w http.ResponseWriter, _ *http.Request, _ device) {
-		c, err := NewCode(s.o.Dir, s.o.Now(), false)
+	known("POST /api/code", func(w http.ResponseWriter, r *http.Request, _ device) {
+		var x api.For
+		if r.ContentLength != 0 && !read(w, r, mostOther, &x) {
+			return
+		}
+		c, err := NewCode(s.o.Dir, s.o.Now(), x.Fetcher)
 		answer(w, c, err)
 	})
 	known("GET /api/devices", func(w http.ResponseWriter, _ *http.Request, d device) { answer(w, s.devs.list(d.ID), nil) })
@@ -302,21 +311,27 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 	if !read(w, r, mostOther, &q) {
 		return
 	}
-	name := []rune(strings.TrimSpace(music.Printable(q.Name)))
-	if name = name[:min(len(name), 60)]; len(name) == 0 {
-		name = []rune("a device")
-	}
-	d, err := s.devs.pair(q.Code, string(name), q.Fetcher)
+	name := nameOf(q.Name)
+	d, err := s.devs.pair(q.Code, name, q.Fetcher)
 	if err != nil {
 		s.log.Print("a device wasn't paired: ", err)
 		fail(w, http.StatusForbidden, err)
 		return
 	}
-	s.log.Printf("%q is paired", string(name))
+	s.log.Printf("%q is paired", name)
 	if d.Fetcher {
 		s.add(Job{Hand: true})
 	}
 	answer(w, api.Joined{Key: d.Key}, nil)
+}
+
+// nameOf returns a device's name as it is shown.
+func nameOf(said string) string {
+	name := []rune(strings.TrimSpace(music.Printable(said)))
+	if name = name[:min(len(name), 60)]; len(name) == 0 {
+		return "a device"
+	}
+	return string(name)
 }
 
 func (s *Server) sync(w http.ResponseWriter, r *http.Request, _ device) {

@@ -70,6 +70,16 @@ func openPage(t *testing.T, k page.Kept, from string) *screen {
 	return s
 }
 
+// withCode types a code on the first screen, which asks for a login first.
+func (s *screen) withCode(code string) {
+	s.sees("Sign in with", "User name")
+	s.press("up", "right")
+	s.sees("Code  ") // the field
+	s.press("down")
+	s.paste(code)
+	s.press("enter")
+}
+
 // A browser pairs with a code, plays and shares through the server, and never
 // has the music server's login.
 func TestPageWithServer(t *testing.T) {
@@ -81,8 +91,7 @@ func TestPageWithServer(t *testing.T) {
 	browser, tab := &memory{}, &memory{}
 	s := openPage(t, page.Kept{Tab: tab, Browser: browser}, h.web.URL)
 	s.sees("idelia server", h.web.URL, "Code")
-	s.paste("WRONG")
-	s.press("enter")
+	s.withCode("WRONG")
 	s.sees("this code isn't valid")
 	for range 5 {
 		s.press("backspace")
@@ -206,9 +215,7 @@ func TestPageSetsUpServer(t *testing.T) {
 	h.run(t)
 	browser, tab := &memory{}, &memory{}
 	s := openPage(t, page.Kept{Tab: tab, Browser: browser}, h.web.URL)
-	s.sees("Code")
-	s.paste(h.code(t))
-	s.press("enter")
+	s.withCode(h.code(t))
 	s.sees("User name", "Only that gets the login")
 	s.paste(h.srv.URL)
 	s.press("tab")
@@ -273,9 +280,7 @@ func TestWeekComesBeforeAlbums(t *testing.T) {
 	}
 	release := h.srv.HoldLists()
 	s := openPage(t, page.Kept{Tab: &memory{}, Browser: &memory{}}, h.web.URL)
-	s.sees("Code")
-	s.paste(h.code(t))
-	s.press("enter")
+	s.withCode(h.code(t))
 	s.sees("1 Home")
 	time.Sleep(time.Second) // the lists are here now
 	release()
