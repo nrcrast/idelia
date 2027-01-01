@@ -1,7 +1,7 @@
 ---
 title: How it fits together
 nav_order: 3
-tab: Parts
+tab: Architecture
 ---
 
 # How it fits together
