@@ -27,4 +27,4 @@ None.
 ## Impact
 
 - `internal/server`: `POST /api/signin`; `POST /api/code` can be for a program.
-- `internal/ui`: the first screen in a page, and the server's menu. `docs/server.md`, `docs/fetchers.md`.
+- `internal/ui`: the first screen in a page, and the server's menu. `docs/server.md`, `docs/plugins.md`.

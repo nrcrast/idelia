@@ -34,7 +34,7 @@ type Job struct {
 	Lists bool // make them if they are due
 	Again bool // even if they aren't
 	Hand  bool // hand the suggestions over
-	Fetch bool // and work out what is wanted, as a fetcher asks for it
+	Fetch bool // and work out what is wanted, as a plugin asks for it
 }
 
 func (j Job) with(k Job) Job {
@@ -60,8 +60,8 @@ type Keeper interface {
 	// Wanted returns what is to be fetched. Its tag is empty as long as that
 	// isn't known.
 	Wanted() (api.Wanted, error)
-	// Fetched keeps what a fetcher reports, in place of what it did before.
-	Fetched(ctx context.Context, fetcher string, items []suggest.Fetched) error
+	// Fetched keeps what a plugin reports, in place of what it did before.
+	Fetched(ctx context.Context, plugin string, items []suggest.Fetched) error
 }
 
 // Options configures New.
@@ -85,7 +85,7 @@ type Server struct {
 	due   Job
 	doing Job
 	wake  chan struct{}
-	news  chan struct{} // closed when something may have changed for fetchers
+	news  chan struct{} // closed when something may have changed for plugins
 	quit  chan struct{} // closed when the server stops
 	wrong []time.Time   // logins, and those being tried
 }
@@ -166,7 +166,7 @@ func (s *Server) Work(ctx context.Context) {
 		if j == (Job{}) {
 			continue
 		}
-		j.Fetch = j.Hand && s.devs.fetch()
+		j.Fetch = j.Hand && s.devs.anyCan(api.MayWanted)
 		limited, cancel := context.WithTimeout(ctx, jobLimit)
 		said, err := s.o.Keeper.Do(limited, j)
 		cancel()
@@ -209,7 +209,8 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { answer(w, struct{}{}, nil) })
 	m.HandleFunc("POST /api/pair", s.pair)
 	m.HandleFunc("POST /api/signin", s.signIn)
-	with := func(pattern string, fetcher bool, f func(http.ResponseWriter, *http.Request, device)) {
+	// with is for a call that needs a permission, or a device if that is empty.
+	with := func(pattern, may string, f func(http.ResponseWriter, *http.Request, device)) {
 		m.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 			key, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 			d, err := s.devs.who(key)
@@ -217,23 +218,23 @@ func (s *Server) Handler() http.Handler {
 				fail(w, http.StatusUnauthorized, errUnpair)
 				return
 			}
-			if d.Fetcher != fetcher {
+			if may == "" && d.Plugin || may != "" && !d.can(may) {
 				fail(w, http.StatusForbidden, errors.New("this key isn't for that"))
 				return
 			}
 			f(w, r, d)
 		})
 	}
-	known := func(pattern string, f func(http.ResponseWriter, *http.Request, device)) { with(pattern, false, f) }
-	with("GET /api/wanted", true, s.wanted)
-	with("PUT /api/fetched", true, s.fetched)
+	known := func(pattern string, f func(http.ResponseWriter, *http.Request, device)) { with(pattern, "", f) }
+	with("GET /api/wanted", api.MayWanted, s.wanted)
+	with("PUT /api/fetched", api.MayWanted, s.fetched)
 	known("POST /api/sync", s.sync)
 	known("POST /api/code", func(w http.ResponseWriter, r *http.Request, _ device) {
 		var x api.For
 		if r.ContentLength != 0 && !read(w, r, mostOther, &x) {
 			return
 		}
-		c, err := NewCode(s.o.Dir, s.o.Now(), x.Fetcher)
+		c, err := NewCode(s.o.Dir, s.o.Now(), x.Plugin)
 		answer(w, c, err)
 	})
 	known("GET /api/devices", func(w http.ResponseWriter, _ *http.Request, d device) { answer(w, s.devs.list(d.ID), nil) })
@@ -312,14 +313,14 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := nameOf(q.Name)
-	d, err := s.devs.pair(q.Code, name, q.Fetcher)
+	d, err := s.devs.pair(q.Code, name, q.May)
 	if err != nil {
 		s.log.Print("a device wasn't paired: ", err)
 		fail(w, http.StatusForbidden, err)
 		return
 	}
 	s.log.Printf("%q is paired", name)
-	if d.Fetcher {
+	if d.can(api.MayWanted) {
 		s.add(Job{Hand: true})
 	}
 	answer(w, api.Joined{Key: d.Key}, nil)

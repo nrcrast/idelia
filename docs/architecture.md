@@ -13,7 +13,7 @@ suggestions, the web player and the idelia server. The code has moved on since t
 - **Plays** that can't be sent are kept and sent later, as proposed.
 - **Playlists, radio and suggestions** are built.
 - **Catalogue:** the screens still do this work.
-- **Plugins** now means something else in idelia: [programs of your own](fetchers.md) that ask the idelia server.
+- **Plugins** now means something else in idelia: [programs of your own](plugins.md) that ask the idelia server.
 
 [Components today](components.md) has diagrams of the current code.
 

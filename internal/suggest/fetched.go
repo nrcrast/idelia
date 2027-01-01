@@ -27,7 +27,7 @@ const (
 )
 
 // Fetched is how far a program is with something from a Message: a track, or
-// a wish if Title is empty. docs/fetchers.md describes it.
+// a wish if Title is empty. docs/plugins.md describes it.
 type Fetched struct {
 	Artist string `json:"artist"`
 	Title  string `json:"title,omitempty"`

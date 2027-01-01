@@ -230,7 +230,7 @@ func (a *App) gotServer(m serverMsg) tea.Cmd {
 		items = append(items, menuItem{label: "Pair another device", part: "shows a code for it", run: func() tea.Cmd {
 			return a.askNewCode(m.from, api.For{})
 		}}, menuItem{label: "Pair a plugin", part: "shows a code for it", run: func() tea.Cmd {
-			return a.askNewCode(m.from, api.For{Fetcher: true})
+			return a.askNewCode(m.from, api.For{Plugin: true})
 		}})
 		items = append(items, a.serverSetup(m)...)
 		for _, d := range m.devices {
@@ -239,8 +239,8 @@ func (a *App) gotServer(m serverMsg) tea.Cmd {
 				part = "this one"
 			}
 			label := "Device "
-			if d.Fetcher {
-				label, part = "Plugin ", part+", can see your wishlist and the week's list"
+			if len(d.May) > 0 {
+				label, part = "Plugin ", part+", "+mays(d.May)
 			}
 			items = append(items, menuItem{label: label + music.Printable(d.Name), part: part, run: func() tea.Cmd { return a.askRemove(m, d) }})
 		}
@@ -253,6 +253,20 @@ func (a *App) gotServer(m serverMsg) tea.Cmd {
 	items = append(items, leave)
 	a.choose("idelia server", items, nil)
 	return nil
+}
+
+// mays says what a plugin can do.
+func mays(may []string) string {
+	var out []string
+	for _, x := range may {
+		switch x {
+		case api.MayWanted:
+			out = append(out, "can see what you want and report on it")
+		default: // of a newer server
+			out = append(out, "can do “"+music.Printable(x)+"”")
+		}
+	}
+	return strings.Join(out, ", ")
 }
 
 // serverSetup returns the rows for what the server works with.
@@ -309,7 +323,7 @@ func (a *App) askRemove(m serverMsg, d api.Device) tea.Cmd {
 		return a.askLeave(m)
 	}
 	name, kind := music.Printable(d.Name), "Device "
-	if d.Fetcher {
+	if len(d.May) > 0 {
 		kind = "Plugin "
 	}
 	a.choose(kind+name, []menuItem{
@@ -381,7 +395,7 @@ func (a *App) gotCode(m codeMsg) tea.Cmd {
 		return a.say("That didn't work: "+m.err.Error(), true)
 	default:
 		title := "Code for another device"
-		if m.code.Fetcher {
+		if m.code.Plugin {
 			title = "Code for a plugin"
 		}
 		a.choose(title, []menuItem{{label: m.code.Code, part: "works once, until " + m.code.Until.Local().Format("15:04"), run: func() tea.Cmd { return nil }}}, nil)

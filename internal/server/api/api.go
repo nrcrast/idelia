@@ -31,10 +31,13 @@ var ErrKey = errors.New("this device has no access any more; pair it again in th
 type Joining struct {
 	Code string `json:"code"`
 	Name string `json:"name"` // of the device
-	// Fetcher tells that a program asks that fetches music. The code must be
-	// for one, too, so that none gets a device's access by mistake.
-	Fetcher bool `json:"fetcher,omitempty"`
+	// May is what a plugin wants to do; a device leaves it out. The code must
+	// be for a plugin, too, so that none gets a device's access by mistake.
+	May []string `json:"may,omitempty"`
 }
+
+// MayWanted lets a plugin see what music is wanted, and report how far it is.
+const MayWanted = "wanted"
 
 // Login asks for access with the login of the user whose music the server
 // plays. Each kind of music server has its own way to sign in.
@@ -52,7 +55,7 @@ type SubsonicLogin struct {
 
 // For says what a code is for.
 type For struct {
-	Fetcher bool `json:"fetcher,omitempty"` // a program that fetches music
+	Plugin bool `json:"plugin,omitempty"`
 }
 
 // Joined is the answer.
@@ -74,17 +77,17 @@ type Device struct {
 	Since time.Time `json:"since"`
 	Seen  time.Time `json:"seen,omitzero"` // to the hour
 	You   bool      `json:"you,omitempty"` // the one that asks
-	// Fetcher tells that it is a program that fetches music.
-	Fetcher bool `json:"fetcher,omitempty"`
+	// May is what a plugin can do. A device has none, and can do everything.
+	May []string `json:"may,omitempty"`
 }
 
-// Wanted is what a fetcher gets. docs/fetchers.md describes it.
+// Wanted is what a plugin with MayWanted gets. docs/plugins.md describes it.
 type Wanted struct {
 	Tag string `json:"tag"` // another one means another content
 	suggest.Message
 }
 
-// Report is what a fetcher sends: how far everything is.
+// Report is what such a plugin sends: how far everything is.
 type Report struct {
 	Items []suggest.Fetched `json:"items"`
 }
@@ -178,13 +181,13 @@ func (c *Client) Sync(ctx context.Context, q share.Request) (a share.Reply, err 
 	return a, c.do(ctx, http.MethodPost, "sync", q, &a)
 }
 
-// NewCode returns a code for another device, or for a program.
+// NewCode returns a code for another device, or for a plugin.
 func (c *Client) NewCode(ctx context.Context, what For) (x Code, err error) {
 	if err := c.do(ctx, http.MethodPost, "code", what, &x); err != nil {
 		return Code{}, err
 	}
 	if x.For != what {
-		return Code{}, errors.New("the idelia server is older and has no codes for programs; update it")
+		return Code{}, errors.New("the idelia server is older and has no codes for plugins. Update it")
 	}
 	return x, nil
 }

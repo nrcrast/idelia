@@ -176,7 +176,7 @@ flowchart LR
     work --> lb["ListenBrainz"]
 ```
 
-- Each device, browser and plugin has its own key. A plugin's key opens only its two calls.
+- Each device, browser and plugin has its own key. A plugin's key opens only the calls that its permissions allow.
 - `server` defines the `Keeper` interface, and `app` implements it with files.
 
 ## How devices share

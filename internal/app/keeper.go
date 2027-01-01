@@ -43,7 +43,7 @@ type sharedFile struct {
 	There   map[string]bool `json:",omitempty"` // IDs of the week's tracks that are owned
 	NoLists string          `json:",omitempty"` // why the last ones couldn't be made
 	NoHand  string          `json:",omitempty"` // and handed over
-	// Wanted is what fetchers get, and Fetched what each of them said last.
+	// Wanted is what plugins get, and Fetched what each of them said last.
 	Wanted  *suggest.Message             `json:",omitempty"`
 	Fetched map[string][]suggest.Fetched `json:",omitempty"`
 }
@@ -319,7 +319,7 @@ func addWeeks(path string, more []week) error {
 }
 
 // hand hands the suggestions over, if there is a command for that, and keeps
-// them for fetchers if there are any.
+// them for plugins if there are any.
 func (k keeper) hand(ctx context.Context, fetch bool) error {
 	return k.locked(ctx, "work.lock", func() error {
 		err := k.handNow(ctx, fetch)
@@ -373,7 +373,7 @@ func (k keeper) handNow(ctx context.Context, fetch bool) error {
 	return handOver(k.path("handed.json"))(ctx, c.Suggestions.HandOver, m)
 }
 
-// Wanted returns what fetchers get.
+// Wanted returns what plugins get.
 func (k keeper) Wanted() (w api.Wanted, err error) {
 	f, err := k.load()
 	if err != nil || f.Wanted == nil {
@@ -387,21 +387,21 @@ func (k keeper) Wanted() (w api.Wanted, err error) {
 	return api.Wanted{Tag: hex.EncodeToString(sum[:8]), Message: *f.Wanted}, nil
 }
 
-// Fetched keeps what a fetcher reports.
-func (k keeper) Fetched(ctx context.Context, fetcher string, items []suggest.Fetched) error {
+// Fetched keeps what a plugin reports.
+func (k keeper) Fetched(ctx context.Context, plugin string, items []suggest.Fetched) error {
 	f, err := k.load()
-	if err != nil || slices.Equal(f.Fetched[fetcher], items) {
+	if err != nil || slices.Equal(f.Fetched[plugin], items) {
 		return err // it says the same most of the time
 	}
 	_, err = k.update(ctx, func(f *sharedFile) {
 		if len(items) == 0 {
-			delete(f.Fetched, fetcher)
+			delete(f.Fetched, plugin)
 			return
 		}
 		if f.Fetched == nil {
 			f.Fetched = map[string][]suggest.Fetched{}
 		}
-		f.Fetched[fetcher] = items
+		f.Fetched[plugin] = items
 	})
 	return err
 }
