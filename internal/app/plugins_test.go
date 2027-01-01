@@ -16,7 +16,7 @@ import (
 	"github.com/nrcrast/idelia/internal/share"
 )
 
-// robot is a program that fetches music. It knows no more than docs/fetchers.md
+// robot is a plugin that gets music. It knows no more than docs/plugins.md
 // tells.
 type robot struct {
 	t        *testing.T
@@ -33,7 +33,7 @@ type wanted struct {
 func (h *aServer) robot(t *testing.T) *robot {
 	t.Helper()
 	var out bytes.Buffer
-	if err := app.Pair(app.ServeOptions{Out: &out}, []string{"--data", h.dir, "--fetcher"}); err != nil {
+	if err := app.Pair(app.ServeOptions{Out: &out}, []string{"--data", h.dir, "--plugin"}); err != nil {
 		t.Fatal(err)
 	}
 	code, rest, _ := strings.Cut(out.String(), "\n")
@@ -42,7 +42,7 @@ func (h *aServer) robot(t *testing.T) *robot {
 	}
 	r := &robot{t: t, url: h.web.URL}
 	var got struct{ Key string }
-	r.call("POST", "/api/pair", map[string]any{"code": code, "name": "robot", "fetcher": true}, &got)
+	r.call("POST", "/api/pair", map[string]any{"code": code, "name": "robot", "may": []string{"wanted"}}, &got)
 	r.key = got.Key
 	return r
 }
@@ -101,7 +101,7 @@ func (r *robot) says(items ...map[string]string) {
 
 // A program learns what is wanted and says how far it is, and the screens of a
 // terminal and a browser follow.
-func TestFetchers(t *testing.T) {
+func TestPlugins(t *testing.T) {
 	t.Parallel()
 	needMPV(t)
 	h := emptyServer(t)
@@ -163,14 +163,14 @@ func TestFetchers(t *testing.T) {
 
 	// It is among the devices. Without access, its states are gone.
 	s.toServer()
-	s.sees("Plugin robot", "can see your wishlist and the week's list")
+	s.sees("Plugin robot", "can see what you want and report on it")
 	s.press("esc", "esc", "7")
 	ds, err := other.Devices(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, d := range ds {
-		if d.Fetcher {
+		if len(d.May) > 0 {
 			err = other.Remove(context.Background(), d.ID)
 		}
 	}

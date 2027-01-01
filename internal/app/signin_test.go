@@ -48,7 +48,7 @@ func TestSignInToPage(t *testing.T) {
 	code := aCode.FindString(s.now())
 	r := &robot{t: t, url: h.web.URL}
 	var got struct{ Key string }
-	r.call("POST", "/api/pair", map[string]any{"code": code, "name": "robot", "fetcher": true}, &got)
+	r.call("POST", "/api/pair", map[string]any{"code": code, "name": "robot", "may": []string{"wanted"}}, &got)
 	if got.Key == "" {
 		t.Error("the program isn't paired")
 	}

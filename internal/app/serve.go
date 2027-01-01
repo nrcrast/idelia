@@ -35,9 +35,8 @@ computer that is always on; docs/server.md tells how to set it up.
                     no web player
 
 idelia pair shows a code that gives one device access. Type it in idelia:
-settings, idelia server. idelia pair --fetcher shows one for a
-plugin. A plugin can only see your wishlist and the week's list. See
-docs/fetchers.md.
+settings, idelia server. idelia pair --plugin shows one for a
+plugin, a program of your own. docs/plugins.md tells what it can do.
 `
 
 // ServeOptions configures Serve and Pair.
@@ -51,7 +50,7 @@ type ServeOptions struct {
 }
 
 // dataFolder reads the arguments of serve and pair.
-func dataFolder(name string, args []string, out io.Writer) (dir, listen, web string, fetcher bool, err error) {
+func dataFolder(name string, args []string, out io.Writer) (dir, listen, web string, plugin bool, err error) {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&dir, "data", os.Getenv("IDELIA_DATA"), "")
@@ -60,7 +59,7 @@ func dataFolder(name string, args []string, out io.Writer) (dir, listen, web str
 		fs.StringVar(&web, "web", os.Getenv("IDELIA_WEB"), "")
 	}
 	if name == "pair" {
-		fs.BoolVar(&fetcher, "fetcher", false, "")
+		fs.BoolVar(&plugin, "plugin", false, "")
 	}
 	switch err := fs.Parse(args); {
 	case errors.Is(err, flag.ErrHelp):
@@ -74,7 +73,7 @@ func dataFolder(name string, args []string, out io.Writer) (dir, listen, web str
 	if dir == "" {
 		dir, err = statePath("server")
 	}
-	return dir, listen, web, fetcher, err
+	return dir, listen, web, plugin, err
 }
 
 // Serve runs "idelia serve" with its arguments, until ctx ends.
@@ -116,18 +115,18 @@ func NewServer(o ServeOptions, dir string) (*server.Server, error) {
 
 // Pair runs "idelia pair" with its arguments.
 func Pair(o ServeOptions, args []string) error {
-	dir, _, _, fetcher, err := dataFolder("pair", args, o.Out)
+	dir, _, _, plugin, err := dataFolder("pair", args, o.Out)
 	if errors.Is(err, flag.ErrHelp) {
 		return nil
 	} else if err != nil {
 		return err
 	}
-	c, err := server.NewCode(dir, time.Now(), fetcher)
+	c, err := server.NewCode(dir, time.Now(), plugin)
 	if err != nil {
 		return err
 	}
 	where := "Type this code in idelia: settings (s), idelia server."
-	if fetcher {
+	if plugin {
 		where = "Give this code and the server's address to the plugin."
 	}
 	_, err = fmt.Fprintf(o.Out, "%s\n\n%s It works once, for %d minutes.\n",

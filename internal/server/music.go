@@ -46,7 +46,7 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.Form
 	d, err := s.devs.signed(q.Get("s"), q.Get("t"))
-	if err == nil && d.Fetcher {
+	if err == nil && d.Plugin {
 		err = errUnpair
 	}
 	if err != nil {

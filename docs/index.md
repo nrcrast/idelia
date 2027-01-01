@@ -21,7 +21,7 @@ It is at an early stage.
 
 - [How it fits together](overview.md): the parts of idelia, and which ones you need.
 - [A server at home](server.md): wishes, stations and suggestions on all your devices.
-- [Plugins](fetchers.md): programs of your own that act on your wishlist.
+- [Plugins](plugins.md): programs of your own that work with the server.
 - [Recommendations](recommendations.md): where the suggestions come from.
 
 ## How it is built

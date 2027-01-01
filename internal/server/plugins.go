@@ -17,7 +17,7 @@ func (s *Server) tell() {
 	s.news = make(chan struct{})
 }
 
-// wanted says what is to be fetched. If the fetcher has that already, it waits
+// wanted says what is to be fetched. If the plugin has that already, it waits
 // for something else, but not so long that the connection ends.
 func (s *Server) wanted(w http.ResponseWriter, r *http.Request, d device) {
 	has := r.URL.Query().Get("after")
@@ -48,7 +48,7 @@ func (s *Server) wanted(w http.ResponseWriter, r *http.Request, d device) {
 	}
 }
 
-// fetched takes a fetcher's report.
+// fetched takes a plugin's report.
 func (s *Server) fetched(w http.ResponseWriter, r *http.Request, d device) {
 	var x api.Report
 	if !read(w, r, mostNews, &x) {

@@ -112,9 +112,9 @@ website can use your server.
 
 ## Plugins
 
-A plugin is a program of your own that gets the music you want. It can see your wishlist and the weekly list, and
-nothing else. The New screen shows how far it is with each item, and `i` shows why one is missing.
-[Plugins](fetchers.md) explains how to write one.
+A plugin is a program of your own that works with the server. It can do only what its permissions allow. For example,
+a plugin can see what music you want and get it. The New screen then shows how far it is with each item, and `i` shows
+why one is missing. [Plugins](plugins.md) explains how to write one.
 
 ## Updates and backups
 

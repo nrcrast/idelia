@@ -42,7 +42,7 @@ An arrow points from the part that asks to the part that answers. Parts with a t
 | **Web player** | the same screens in a desktop browser, without folders | [idelia.cra.st](https://idelia.cra.st), or your idelia server |
 | **idelia server** | shares wishes, stations and suggestions between your devices, and makes the weekly list | a container or a program on a computer that is always on |
 | **Music server** | has your music and playlists, and counts plays | where you have it now. Navidrome and others with the Subsonic API work. |
-| **Plugin** | gets the music that you want | a program of your own |
+| **Plugin** | adds something of your own, such as a way to get the music you want | where you like |
 
 ## Which parts do you need?
 
@@ -50,7 +50,7 @@ An arrow points from the part that asks to the part that answers. Parts with a t
 - **No installation:** the web player at [idelia.cra.st](https://idelia.cra.st). It needs a music server that the
   browser can reach.
 - **Several devices, or suggestions in the browser:** add the [idelia server](server.md).
-- **Programs that act on your wishlist:** add the idelia server and a [plugin](fetchers.md).
+- **Programs of your own:** add the idelia server and a [plugin](plugins.md).
 
 ## What happens if a part is missing
 

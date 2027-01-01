@@ -17,16 +17,16 @@ import (
 	"github.com/nrcrast/idelia/internal/subsonic"
 )
 
-func (h *home) fetcher(name string) string {
+func (h *home) plugin(name string) string {
 	h.t.Helper()
 	x, err := server.NewCode(h.dir, h.clock(), true)
 	if err != nil {
 		h.t.Fatal(err)
 	}
 	if err := h.at("").Pair(context.Background(), x.Code, "laptop"); err == nil || !strings.Contains(err.Error(), "is for a plugin") {
-		h.t.Errorf("a device with a fetcher's code: %v", err)
+		h.t.Errorf("a device with a plugin's code: %v", err)
 	}
-	code, b := call(h.t, "POST", h.url+"/api/pair", "", `{"code":"`+x.Code+`","name":"`+name+`","fetcher":true}`)
+	code, b := call(h.t, "POST", h.url+"/api/pair", "", `{"code":"`+x.Code+`","name":"`+name+`","may":["wanted"]}`)
 	var got struct{ Key string }
 	if json.Unmarshal([]byte(b), &got) != nil || got.Key == "" {
 		h.t.Fatalf("%d %s", code, b)
@@ -34,22 +34,22 @@ func (h *home) fetcher(name string) string {
 	return got.Key
 }
 
-// Neither a device's code nor a server that knows no fetchers gives a program
+// Neither a device's code nor a server that knows no plugins gives a program
 // more access.
-func TestFetcherStaysOne(t *testing.T) {
+func TestPluginStaysOne(t *testing.T) {
 	t.Parallel()
 	h := newHome(t)
 	h.k.want("a")
 	c := h.code()
-	if code, b := call(t, "POST", h.url+"/api/pair", "", `{"code":"`+c+`","name":"robot","fetcher":true}`); code != http.StatusForbidden || !strings.Contains(b, "is for a device") {
+	if code, b := call(t, "POST", h.url+"/api/pair", "", `{"code":"`+c+`","name":"robot","may":["wanted"]}`); code != http.StatusForbidden || !strings.Contains(b, "is for a device") {
 		t.Errorf("%d %s", code, b)
 	}
 	if err := h.at("").Pair(context.Background(), c, "laptop"); err != nil {
 		t.Error("the code is still good: ", err)
 	}
-	key := h.fetcher("robot")
+	key := h.plugin("robot")
 	b, err := os.ReadFile(filepath.Join(h.dir, "devices.json"))
-	var old struct{ Devices []struct{ Name, Key string } } // as before there were fetchers
+	var old struct{ Devices []struct{ Name, Key string } } // as before there were plugins
 	if err != nil || json.Unmarshal(b, &old) != nil || len(old.Devices) != 1 || old.Devices[0].Name != "laptop" {
 		t.Errorf("%v %+v", err, old)
 	}
@@ -77,21 +77,21 @@ func call(t *testing.T, method, url, key, body string) (int, string) {
 }
 
 // Each kind of key opens its own calls and no other.
-func TestFetcherAccess(t *testing.T) {
+func TestPluginAccess(t *testing.T) {
 	t.Parallel()
 	h := newHome(t)
 	h.k.want("a")
-	device, key := h.pair("laptop"), h.fetcher("robot")
+	device, key := h.pair("laptop"), h.plugin("robot")
 	for _, x := range []string{"POST /api/sync", "POST /api/code", "GET /api/devices", "DELETE /api/devices/self", "GET /api/setup",
 		"GET /api/similar/x", "PUT /api/setup/library", "PUT /api/setup/listenbrainz"} {
 		method, path, _ := strings.Cut(x, " ")
 		if code, _ := call(t, method, h.url+path, key, "{}"); code != http.StatusForbidden {
-			t.Errorf("a fetcher and %s: %d", x, code)
+			t.Errorf("a plugin and %s: %d", x, code)
 		}
 	}
 	c := subsonic.NewCredentials("Beets", key)
 	if code, _ := call(t, "GET", h.url+"/rest/ping.view?u=Beets&s="+c.Salt+"&t="+c.Token, "", ""); code != http.StatusUnauthorized {
-		t.Errorf("a fetcher and music: %d", code)
+		t.Errorf("a plugin and music: %d", code)
 	}
 	for _, x := range []string{"GET /api/wanted", "PUT /api/fetched"} {
 		method, path, _ := strings.Cut(x, " ")
@@ -102,7 +102,7 @@ func TestFetcherAccess(t *testing.T) {
 		}
 	}
 	ds, err := device.Devices(context.Background())
-	if err != nil || len(ds) != 2 || ds[0].Fetcher || !ds[1].Fetcher {
+	if err != nil || len(ds) != 2 || len(ds[0].May) > 0 || len(ds[1].May) == 0 {
 		t.Fatalf("%v %+v", err, ds)
 	}
 	if code, _ := call(t, "PUT", h.url+"/api/fetched", key, `{"items":[{"artist":"A","album":"B","state":"waiting"}]}`); code != http.StatusNoContent || len(h.k.fetched[ds[1].ID]) != 1 {
@@ -122,7 +122,7 @@ func TestFetcherAccess(t *testing.T) {
 	}
 }
 
-// A fetcher that waits gets news at once, an empty answer after a while, and
+// A plugin that waits gets news at once, an empty answer after a while, and
 // doesn't keep the server from stopping.
 func TestWaitingForNews(t *testing.T) {
 	t.Parallel()
@@ -139,7 +139,7 @@ func TestWaitingForNews(t *testing.T) {
 	ended := make(chan error, 1)
 	go func() { ended <- s.Run(ctx, l) }()
 	h.url = "http://" + l.Addr().String()
-	key, device := h.fetcher("robot"), h.pair("laptop")
+	key, device := h.plugin("robot"), h.pair("laptop")
 
 	type answer struct {
 		code int
@@ -188,5 +188,60 @@ func TestWaitingForNews(t *testing.T) {
 	}
 	if x := <-w; x.code != http.StatusNoContent {
 		t.Errorf("at the end: %+v", x)
+	}
+}
+
+// A plugin gets only permissions that there are, and the code stays good for
+// one that asks again.
+func TestUnknownPermission(t *testing.T) {
+	t.Parallel()
+	h := newHome(t)
+	x, err := server.NewCode(h.dir, h.clock(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, may := range []string{`["wanted","everything"]`, `[""]`, `[]`} {
+		if code, b := call(t, "POST", h.url+"/api/pair", "", `{"code":"`+x.Code+`","name":"robot","may":`+may+`}`); code != http.StatusForbidden {
+			t.Errorf("%s: %d %s", may, code, b)
+		}
+	}
+	if code, b := call(t, "POST", h.url+"/api/pair", "", `{"code":"`+x.Code+`","name":"robot","may":["wanted"]}`); code != http.StatusOK {
+		t.Errorf("%d %s", code, b)
+	}
+}
+
+// A program that was paired before there were permissions keeps its access,
+// and gets no more.
+func TestPluginFromBefore(t *testing.T) {
+	t.Parallel()
+	h := newHome(t)
+	h.k.want("a")
+	device := h.pair("laptop")
+	path := filepath.Join(h.dir, "devices.json")
+	var kept map[string]any
+	b, err := os.ReadFile(path)
+	if err != nil || json.Unmarshal(b, &kept) != nil {
+		t.Fatal(err)
+	}
+	kept["Fetchers"] = []map[string]any{{"ID": "old", "Name": "robot", "Key": "OLDKEY", "User": "me"}}
+	b, _ = json.Marshal(kept)
+	if err := os.WriteFile(path, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 { // the second time from the file as it is written now
+		h.start()
+		if code, _ := call(t, "GET", h.url+"/api/wanted", "OLDKEY", ""); code != http.StatusOK {
+			t.Errorf("wanted: %d", code)
+		}
+		if code, _ := call(t, "GET", h.url+"/api/devices", "OLDKEY", ""); code != http.StatusForbidden {
+			t.Errorf("devices: %d", code)
+		}
+		ds, err := h.at(device.Key()).Devices(context.Background())
+		if err != nil || len(ds) != 2 || len(ds[1].May) != 1 || ds[1].May[0] != "wanted" {
+			t.Errorf("%v %+v", err, ds)
+		}
+	}
+	if b, _ := os.ReadFile(path); strings.Contains(string(b), "Fetchers") || !strings.Contains(string(b), `"Plugins"`) {
+		t.Errorf("%s", b)
 	}
 }

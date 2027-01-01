@@ -24,7 +24,7 @@ func TestSignIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ds, err := c.Devices(ctx); err != nil || len(ds) != 1 || ds[0].Name != "Firefox" || ds[0].Fetcher {
+	if ds, err := c.Devices(ctx); err != nil || len(ds) != 1 || ds[0].Name != "Firefox" || len(ds[0].May) > 0 {
 		t.Errorf("%v %+v", err, ds)
 	}
 	for range 20 { // that says nothing about the password
@@ -64,14 +64,14 @@ func TestSignIn(t *testing.T) {
 		t.Error("later: ", err)
 	}
 
-	x, err := c.NewCode(ctx, api.For{Fetcher: true})
-	if err != nil || !x.Fetcher {
+	x, err := c.NewCode(ctx, api.For{Plugin: true})
+	if err != nil || !x.Plugin {
 		t.Fatal(x, err)
 	}
 	if err := h.at("").Pair(ctx, x.Code, "laptop"); err == nil {
 		t.Error("a device with a program's code")
 	}
-	if x, err := c.NewCode(ctx, api.For{}); err != nil || x.Fetcher || h.at("").Pair(ctx, x.Code, "laptop") != nil {
+	if x, err := c.NewCode(ctx, api.For{}); err != nil || x.Plugin || h.at("").Pair(ctx, x.Code, "laptop") != nil {
 		t.Error("a device's code: ", err)
 	}
 }

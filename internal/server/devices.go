@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/nrcrast/idelia/internal/file"
+	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/server/api"
 )
 
@@ -38,10 +39,14 @@ var (
 // Subsonic does needs it.
 type device struct {
 	ID, Name, Key string
-	User          string // whose it is; there is only one so far
-	Fetcher       bool   `json:"-"` // a program that only learns what is wanted
+	User          string   // whose it is; there is only one so far
+	Plugin        bool     `json:"-"`
+	May           []string `json:",omitempty"` // what a plugin can do
 	Since, Seen   time.Time
 }
+
+// can reports whether it is a plugin with a permission.
+func (d device) can(may string) bool { return d.Plugin && slices.Contains(d.May, may) }
 
 // devices are those with access, and the code for the next one.
 type devices struct {
@@ -52,8 +57,9 @@ type devices struct {
 	kept struct {
 		Server  string // this server's ID
 		Devices []device
-		// Fetchers are apart in the file, as a server from before there were
-		// any would take them for devices.
+		// Plugins are apart in the file, so that none is taken for a device.
+		Plugins []device `json:",omitempty"`
+		// Fetchers are plugins from before there were permissions.
 		Fetchers []device `json:",omitempty"`
 	}
 	tried string // the hash of the code that wrong ones were tried for
@@ -62,9 +68,9 @@ type devices struct {
 
 // pending is the file with a code. "idelia pair" writes it as well.
 type pending struct {
-	Hash    string
-	Until   time.Time
-	Fetcher bool `json:",omitempty"`
+	Hash   string
+	Until  time.Time
+	Plugin bool `json:",omitempty"`
 }
 
 func loadDevices(dir string, now func() time.Time) (*devices, error) {
@@ -84,10 +90,14 @@ func loadDevices(dir string, now func() time.Time) (*devices, error) {
 		return nil, fmt.Errorf("%s can't be read: %w", d.path(), err)
 	}
 	for _, x := range d.kept.Fetchers {
-		x.Fetcher = true
+		x.May = []string{api.MayWanted}
+		d.kept.Plugins = append(d.kept.Plugins, x)
+	}
+	for _, x := range d.kept.Plugins {
+		x.Plugin = true
 		d.kept.Devices = append(d.kept.Devices, x)
 	}
-	d.kept.Fetchers = nil
+	d.kept.Plugins, d.kept.Fetchers = nil, nil
 	return d, nil
 }
 
@@ -95,10 +105,10 @@ func (d *devices) path() string { return filepath.Join(d.dir, "devices.json") }
 
 func (d *devices) keep() error {
 	x := d.kept
-	x.Devices, x.Fetchers = []device{}, nil
+	x.Devices, x.Plugins = []device{}, nil
 	for _, y := range d.kept.Devices {
-		if y.Fetcher {
-			x.Fetchers = append(x.Fetchers, y)
+		if y.Plugin {
+			x.Plugins = append(x.Plugins, y)
 		} else {
 			x.Devices = append(x.Devices, y)
 		}
@@ -117,9 +127,9 @@ func hash(s string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// NewCode returns a code for one device, or for a program that fetches music,
-// for the server whose data is in dir. The code before it is void.
-func NewCode(dir string, now time.Time, fetcher bool) (api.Code, error) {
+// NewCode returns a code for one device, or for a plugin, for the server whose
+// data is in dir. The code before it is void.
+func NewCode(dir string, now time.Time, plugin bool) (api.Code, error) {
 	if _, err := os.Stat(filepath.Join(dir, "devices.json")); err != nil {
 		return api.Code{}, fmt.Errorf("no idelia server has its data in %s", dir)
 	}
@@ -130,16 +140,17 @@ func NewCode(dir string, now time.Time, fetcher bool) (api.Code, error) {
 			c = append(c, alphabet[n%len(alphabet)])
 		}
 	}
-	x := api.Code{Code: string(c[:4]) + "-" + string(c[4:]), Until: now.Add(codeLife), For: api.For{Fetcher: fetcher}}
-	b, err := json.Marshal(pending{hash(string(c)), x.Until, fetcher})
+	x := api.Code{Code: string(c[:4]) + "-" + string(c[4:]), Until: now.Add(codeLife), For: api.For{Plugin: plugin}}
+	b, err := json.Marshal(pending{hash(string(c)), x.Until, plugin})
 	if err != nil {
 		return x, err
 	}
 	return x, file.Write(codePath(dir), b)
 }
 
-// pair gives a device or fetcher a key if the code is right and for one.
-func (d *devices) pair(code, name string, fetcher bool) (x device, err error) {
+// pair gives a device a key if the code is right and for one. With may, it is
+// a plugin.
+func (d *devices) pair(code, name string, may []string) (x device, err error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	var p pending
@@ -163,10 +174,15 @@ func (d *devices) pair(code, name string, fetcher bool) (x device, err error) {
 		return x, errCode
 	}
 	switch { // the code stays valid
-	case p.Fetcher && !fetcher:
+	case p.Plugin && len(may) == 0:
 		return x, errors.New("this code is for a plugin. For a device, run idelia pair")
-	case !p.Fetcher && fetcher:
-		return x, errors.New("this code is for a device. For a plugin, run idelia pair --fetcher")
+	case !p.Plugin && len(may) > 0:
+		return x, errors.New("this code is for a device. For a plugin, run idelia pair --plugin")
+	}
+	for _, m := range may {
+		if m != api.MayWanted {
+			return x, fmt.Errorf("the idelia server has no permission %q for plugins. It may have to be updated", music.Printable(m))
+		}
 	}
 	if err := d.room(); err != nil {
 		return x, err
@@ -174,7 +190,7 @@ func (d *devices) pair(code, name string, fetcher bool) (x device, err error) {
 	if err := os.Remove(codePath(d.dir)); err != nil { // before the key exists, so that it can't work twice
 		return x, err
 	}
-	return d.add(name, p.Fetcher)
+	return d.add(name, slices.Compact(slices.Sorted(slices.Values(may))))
 }
 
 // signIn gives a device a key after its user was recognized.
@@ -184,7 +200,7 @@ func (d *devices) signIn(name string) (device, error) {
 	if err := d.room(); err != nil {
 		return device{}, err
 	}
-	return d.add(name, false)
+	return d.add(name, nil)
 }
 
 func (d *devices) room() error {
@@ -194,8 +210,8 @@ func (d *devices) room() error {
 	return nil
 }
 
-func (d *devices) add(name string, fetcher bool) (device, error) {
-	x := device{ID: rand.Text()[:10], Name: name, Key: rand.Text(), User: "me", Fetcher: fetcher, Since: d.now(), Seen: d.now()}
+func (d *devices) add(name string, may []string) (device, error) {
+	x := device{ID: rand.Text()[:10], Name: name, Key: rand.Text(), User: "me", Plugin: len(may) > 0, May: may, Since: d.now(), Seen: d.now()}
 	d.kept.Devices = append(d.kept.Devices, x)
 	if err := d.keep(); err != nil {
 		d.kept.Devices = d.kept.Devices[:len(d.kept.Devices)-1]
@@ -243,7 +259,7 @@ func (d *devices) list(asks string) []api.Device {
 	defer d.mu.Unlock()
 	out := []api.Device{}
 	for _, x := range d.kept.Devices {
-		out = append(out, api.Device{ID: x.ID, Name: x.Name, Since: x.Since, Seen: x.Seen, You: x.ID == asks, Fetcher: x.Fetcher})
+		out = append(out, api.Device{ID: x.ID, Name: x.Name, Since: x.Since, Seen: x.Seen, You: x.ID == asks, May: x.May})
 	}
 	return out
 }
@@ -255,11 +271,11 @@ func (d *devices) has(id string) bool {
 	return slices.ContainsFunc(d.kept.Devices, func(x device) bool { return x.ID == id })
 }
 
-// fetch reports whether there is a program that fetches music.
-func (d *devices) fetch() bool {
+// anyCan reports whether there is a plugin with a permission.
+func (d *devices) anyCan(may string) bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return slices.ContainsFunc(d.kept.Devices, func(x device) bool { return x.Fetcher })
+	return slices.ContainsFunc(d.kept.Devices, func(x device) bool { return x.can(may) })
 }
 
 // remove takes a device's access away, and returns its name.

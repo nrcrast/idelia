@@ -5,19 +5,28 @@ nav_order: 5
 
 # Plugins
 
-A plugin is a program of your own that gets the music you want. It asks the [idelia server](server.md) what is
-wanted, and reports how far it is. idelia shows these reports beside your wishes and the tracks of the week.
+A plugin is a program of your own that works with the [idelia server](server.md). It has its own key, and
+permissions that say what it can do. idelia shows both the plugin and its permissions in the settings.
 
 idelia doesn't come with a plugin. This page is for people who write one. You can try each call with `curl`.
+
+## Permissions
+
+| Permission | What the plugin can do |
+| --- | --- |
+| `wanted` | see [what music you want, and report how far it is](#get-wanted-music) |
+
+This is the only permission so far. A plugin can't read your settings or devices, and it can't play your music. If you
+have an idea for a plugin that needs more, [open an issue](https://github.com/nrcrast/idelia/issues).
 
 ## Get access
 
 1. In idelia, press `s` and choose "idelia server".
 2. Choose "Pair a plugin". idelia shows a code. It works once, for 10 minutes.
-3. Exchange the code for a key:
+3. Exchange the code for a key. `may` lists the permissions that the plugin needs:
 
    ```
-   curl http://nas:4534/api/pair -d '{"code":"ABCD-EFGH","name":"my program","fetcher":true}'
+   curl http://nas:4534/api/pair -d '{"code":"ABCD-EFGH","name":"my program","may":["wanted"]}'
    {"key":"…"}
    ```
 
@@ -26,15 +35,19 @@ idelia doesn't come with a plugin. This page is for people who write one. You ca
 This command on the server also shows a code:
 
 ```
-docker exec idelia-server idelia pair --fetcher
+docker exec idelia-server idelia pair --plugin
 ```
 
-Send the key with every call, as `Authorization: Bearer KEY`. It opens only the two calls below. It doesn't open your
-settings, devices or music.
+Send the key with every call, as `Authorization: Bearer KEY`.
 
 To remove a plugin, choose it in the same menu, then "Remove its access".
 
-## Ask what is wanted
+## Get wanted music
+
+These two calls need the permission `wanted`. A plugin asks what is wanted, gets the music in its own way, and reports
+how far it is. idelia shows the reports beside your wishes and the tracks of the week.
+
+### Ask what is wanted
 
 ```
 curl http://nas:4534/api/wanted -H "Authorization: Bearer $KEY"
@@ -60,7 +73,7 @@ different. Thus a new wish arrives within seconds.
 If nothing changes for about 45 seconds, the server answers `204` without content. Ask again immediately. The server
 also answers `204` while it has no list yet.
 
-## Report how far it is
+### Report how far it is
 
 ```
 curl -X PUT http://nas:4534/api/fetched -H "Authorization: Bearer $KEY" -d '{"items":[
@@ -86,5 +99,5 @@ album is in your library.
 | --- | --- | --- |
 | `400` | The report isn't valid. `error` gives the reason. | Correct the report. |
 | `401` | The key isn't valid any more. | Pair the plugin again. |
-| `403` | The key isn't for this call. | Use only the two calls above. |
+| `403` | When you pair: the code is wrong, or the server doesn't know a permission. Later: the plugin has no permission for this call. | Read `error`. Get a new code if you need one. |
 | `422`, `5xx` | The server has a problem. | Try again later. |
