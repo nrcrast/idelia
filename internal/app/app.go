@@ -175,7 +175,8 @@ func New(o Options) (*ui.App, func(), error) {
 	if o.ReactionsPath == "" {
 		o.ReactionsPath = filepath.Join(filepath.Dir(o.QueuePath), "reactions.json")
 	}
-	shared, err := o.sharing(c)
+	j := &joined{}
+	shared, err := o.sharing(c, j)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -210,7 +211,7 @@ func New(o Options) (*ui.App, func(), error) {
 		Player:     p,
 		Keep:       keep,
 		Sharing:    shared,
-		Share:      o.sharing,
+		Share:      func(c config.Config) (ui.Sharing, error) { return o.sharing(c, j) },
 		Pair:       pair,
 		Open: func(l config.Library) (music.Library, error) {
 			lib, err := open(l, o.CacheDir)
@@ -227,6 +228,7 @@ func New(o Options) (*ui.App, func(), error) {
 	}
 	stop := pl.start()
 	end := func() {
+		j.leave()
 		p.Close()
 		stop()
 		_ = keep()
