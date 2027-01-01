@@ -47,8 +47,7 @@ func (a *App) checkLater() tea.Cmd {
 }
 
 // check asks each server whether it has scanned its files, and if so reads its
-// albums again in the background. The first time it only notes the last scan;
-// that is at the start, so that none is missed after the albums were read.
+// albums again in the background. The first time it only notes the last scan.
 func (a *App) check() tea.Cmd {
 	var cmds []tea.Cmd
 	for _, sh := range a.shelves {
@@ -79,14 +78,28 @@ func (a *App) check() tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
+// unsure is a last scan that may have been before or after the albums were
+// read. It differs from any other, so that they are read again.
+const unsure = "?"
+
+// noted keeps what is known about scans. An answer that comes after the albums
+// may be about a scan that they don't have yet.
+func (sh *shelf) noted(m checkedScanMsg) {
+	sh.checking = false
+	if sh.scan == "" && m.scan != "" && !sh.loading && !m.isNew {
+		m.scan = unsure
+	}
+	sh.scan = m.scan
+}
+
 // checked shows what a scan brought, and leaves everything else where it is.
 func (a *App) checked(m checkedScanMsg) tea.Cmd {
 	sh := m.shelf
-	sh.checking = false
 	if m.gen != sh.gen || !slices.Contains(a.shelves, sh) {
+		sh.checking = false
 		return nil // it was read again, or removed, meanwhile
 	}
-	sh.scan = m.scan
+	sh.noted(m)
 	if !m.isNew {
 		return nil
 	}

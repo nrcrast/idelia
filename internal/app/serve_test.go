@@ -46,7 +46,8 @@ type aServer struct {
 	mu   sync.Mutex
 	now  time.Time
 	web  *httptest.Server
-	away atomic.Bool // it can't be reached
+	away atomic.Bool   // it can't be reached
+	hour time.Duration // between making lists by itself; short unless it is set
 	log  buffer
 }
 
@@ -88,7 +89,10 @@ func (h *aServer) setUp(t *testing.T) {
 // run starts it, with an hour that is short.
 func (h *aServer) run(t *testing.T) {
 	t.Helper()
-	s, err := app.NewServer(app.ServeOptions{ListenBrainz: listenbrainz.At(h.lb, h.lb, "test"), Now: h.clock, Out: &h.log, Every: 200 * time.Millisecond}, h.dir)
+	if h.hour == 0 {
+		h.hour = 200 * time.Millisecond
+	}
+	s, err := app.NewServer(app.ServeOptions{ListenBrainz: listenbrainz.At(h.lb, h.lb, "test"), Now: h.clock, Out: &h.log, Every: h.hour}, h.dir)
 	if err != nil {
 		t.Fatal(err)
 	}

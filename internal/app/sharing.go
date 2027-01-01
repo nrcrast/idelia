@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/member"
@@ -12,9 +13,25 @@ import (
 	"github.com/nrcrast/idelia/internal/ui"
 )
 
+// joined is this computer as a member of a server, if it is one.
+type joined struct {
+	mu sync.Mutex
+	m  *member.Member
+}
+
+// leave ends the membership. A sync that is still under way keeps nothing then.
+func (j *joined) leave() {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if j.m != nil {
+		j.m.Close()
+	}
+	j.m = nil
+}
+
 // sharing returns what the screens use to keep and get what may be shared:
-// alone or with a server, as the config says.
-func (o Options) sharing(c config.Config) (ui.Sharing, error) {
+// alone or with a server, as the config says. It ends what j was before.
+func (o Options) sharing(c config.Config, j *joined) (ui.Sharing, error) {
 	dir := filepath.Dir(o.QueuePath)
 	copied, weeks := filepath.Join(dir, "shared.json"), filepath.Join(dir, "weeks.json")
 	var s ui.Sharing
@@ -22,6 +39,7 @@ func (o Options) sharing(c config.Config) (ui.Sharing, error) {
 	s.Reactions, s.SaveReactions = loadReactions(o.ReactionsPath)
 	s.Save = func(c config.Config) error { return config.Save(o.ConfigPath, c) }
 	if c.Server.URL == "" {
+		j.leave()
 		// The files above are newer than the copy from now on.
 		_ = os.Remove(copied)
 		if o.ListenBrainz != nil {
@@ -36,13 +54,18 @@ func (o Options) sharing(c config.Config) (ui.Sharing, error) {
 	if err != nil {
 		return s, err
 	}
+	j.leave()
 	s.Server = x
 	keepReactions, keepStations := s.SaveReactions, s.SaveStations
 	before, _ := loadWeeks(weeks)
 	name, _ := os.Hostname()
-	member.Join(member.Options{Send: x.Sync, Store: inFile(copied), Name: name, Weeks: before,
+	m := member.Join(member.Options{Send: x.Sync, Store: inFile(copied), Name: name, Weeks: before,
 		Has:  share.Shared{Reactions: s.Reactions, Stations: s.Stations, Suggestions: &c.Suggestions},
-		Keep: func(x share.Shared) { _, _ = keepReactions(x.Reactions), keepStations(x.Stations) }}).Share(&s)
+		Keep: func(x share.Shared) { _, _ = keepReactions(x.Reactions), keepStations(x.Stations) }})
+	m.Share(&s)
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.m = m
 	return s, nil
 }
 
