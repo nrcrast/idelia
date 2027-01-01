@@ -30,7 +30,7 @@ const (
 )
 
 var (
-	errCode   = errors.New("this code isn't valid; get a new one")
+	errCode   = errors.New("this code isn't valid. Get a new one")
 	errUnpair = errors.New("this device has no access")
 )
 
@@ -164,9 +164,9 @@ func (d *devices) pair(code, name string, fetcher bool) (x device, err error) {
 	}
 	switch { // the code stays valid
 	case p.Fetcher && !fetcher:
-		return x, errors.New("this code is for a program that fetches music; idelia pair shows one for a device")
+		return x, errors.New("this code is for a plugin. For a device, run idelia pair")
 	case !p.Fetcher && fetcher:
-		return x, errors.New("this code is for a device; idelia pair --fetcher shows one for a program")
+		return x, errors.New("this code is for a device. For a plugin, run idelia pair --fetcher")
 	}
 	if err := d.room(); err != nil {
 		return x, err
@@ -189,7 +189,7 @@ func (d *devices) signIn(name string) (device, error) {
 
 func (d *devices) room() error {
 	if len(d.kept.Devices) >= mostDevices {
-		return errors.New("there are too many devices; take one away first")
+		return errors.New("there are too many devices. Remove one first")
 	}
 	return nil
 }

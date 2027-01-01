@@ -216,7 +216,7 @@ func TestPageSetsUpServer(t *testing.T) {
 	browser, tab := &memory{}, &memory{}
 	s := openPage(t, page.Kept{Tab: tab, Browser: browser}, h.web.URL)
 	s.withCode(h.code(t))
-	s.sees("User name", "Only that gets the login")
+	s.sees("User name", "Only the idelia server gets")
 	s.paste(h.srv.URL)
 	s.press("tab")
 	s.paste(subsonictest.User)

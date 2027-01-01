@@ -371,7 +371,7 @@ func (a *App) runMenu(x menuItem) tea.Cmd {
 	m := a.menu
 	a.menu, a.lastMenu = nil, m
 	if !m.plain && a.rowID() != m.row {
-		return a.say("The list has changed meanwhile; nothing was done", false)
+		return a.say("The list has changed, so nothing was done", false)
 	}
 	if x.run != nil {
 		return x.run()

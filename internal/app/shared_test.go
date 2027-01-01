@@ -56,7 +56,7 @@ func TestTwoComputers(t *testing.T) {
 	s.sees("is on your wishlist")
 	h.until(t, "a new wish", func(m suggest.Message) bool { return len(m.Wishes) == 2 })
 	s.press("t")
-	s.sees("idelia server", "isn't used")
+	s.sees("idelia server", "has no effect")
 	s.press("esc")
 
 	// Two joins: both have all, and one's settings.
@@ -76,13 +76,13 @@ func TestTwoComputers(t *testing.T) {
 	for range 400 {
 		s2.press("t")
 		s2.sees("New music · settings")
-		if strings.Contains(s2.now(), "not reached; it is tried again") {
+		if strings.Contains(s2.now(), "can't be reached; idelia will try again") {
 			break
 		}
 		s2.press("esc")
 		time.Sleep(10 * time.Millisecond)
 	}
-	s2.sees("not reached; it is tried again")
+	s2.sees("can't be reached; idelia will try again")
 	s2.press("esc")
 	s2.sees("This week")
 	s2.press("g", "x")
@@ -101,7 +101,7 @@ func TestTwoComputers(t *testing.T) {
 
 	// Taking back works after a sync.
 	s2.press("7", "g", "y")
-	s2.sees("as you know them; u takes that back")
+	s2.sees("because you know them. Press u to undo")
 	time.Sleep(700 * time.Millisecond)
 	s2.press("u")
 	s2.sees("Taken back")
@@ -133,7 +133,7 @@ func TestServerIsAskedAgain(t *testing.T) {
 	s.sees("This week", "Newcomer 0")
 	// It makes them anew with other settings; this computer never does.
 	s.press("t", "right", "esc")
-	s.sees("The idelia server makes the lists anew")
+	s.sees("The idelia server is making new lists")
 	kept(t, filepath.Join(h.dir, "shared.json"), `"Taste":4`)
 	if b, _ := os.ReadFile(beside(o, "weeks.json")); string(b) != own {
 		t.Errorf("made a list itself: %s", b)

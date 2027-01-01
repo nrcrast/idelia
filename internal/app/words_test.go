@@ -107,11 +107,11 @@ func TestThemesInTheSettings(t *testing.T) {
 	s := start(t, 100, 40, o)
 	s.sees("Ann album 0")
 	s.press("s", "down", "down", "down", "down", "down", "down", "down")
-	s.sees("Colours:")
+	s.sees("Press Enter to choose a theme")
 	s.press("enter")
 	s.sees("─ Colours ─", "now")
 	theme := func() string {
-		return regexp.MustCompile(`(?s)Colours:.*?\n│ (.*?) …`).FindStringSubmatch(s.now())[1]
+		return regexp.MustCompile(`Colours +(.*?)  `).FindStringSubmatch(s.now())[1]
 	}
 	s.press("esc")
 	s.loses("─ Colours ─")

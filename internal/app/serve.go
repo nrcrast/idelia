@@ -35,8 +35,9 @@ computer that is always on; docs/server.md tells how to set it up.
                     no web player
 
 idelia pair shows a code that gives one device access. Type it in idelia:
-settings, idelia server. idelia pair --fetcher shows one for a program that
-fetches music; it only learns what you want. See docs/fetchers.md.
+settings, idelia server. idelia pair --fetcher shows one for a
+plugin. A plugin can only see your wishlist and the week's list. See
+docs/fetchers.md.
 `
 
 // ServeOptions configures Serve and Pair.
@@ -127,7 +128,7 @@ func Pair(o ServeOptions, args []string) error {
 	}
 	where := "Type this code in idelia: settings (s), idelia server."
 	if fetcher {
-		where = "Give this code to the program that fetches music, with the server's address."
+		where = "Give this code and the server's address to the plugin."
 	}
 	_, err = fmt.Fprintf(o.Out, "%s\n\n%s It works once, for %d minutes.\n",
 		c.Code, where, int(time.Until(c.Until).Round(time.Minute).Minutes()))
@@ -183,7 +184,7 @@ func (k keeper) SignIn(ctx context.Context, x api.Login) error {
 	}
 	ls := slices.DeleteFunc(c.Libraries, func(l config.Library) bool { return l.Type == config.TypeFolder }) // has no login
 	if len(ls) == 0 {
-		return errors.New("the idelia server doesn't know your music server yet; use a code from “idelia pair”")
+		return errors.New("the idelia server doesn't know your music server yet. Use a code from “idelia pair”")
 	}
 	ctx, cancel := context.WithTimeout(ctx, loginLimit)
 	defer cancel()
@@ -202,7 +203,7 @@ func (k keeper) SignIn(ctx context.Context, x api.Login) error {
 			return nil
 		}
 		if !errors.Is(err, subsonic.ErrRefused) {
-			refused = errors.New("the idelia server can't reach your music server; use a code")
+			refused = errors.New("the idelia server can't reach your music server. Use a code")
 		}
 	}
 	return refused
@@ -248,7 +249,7 @@ func (k keeper) SetLibrary(ctx context.Context, l api.Library) error {
 		}
 		i := slices.IndexFunc(c.Libraries, is)
 		if i < 0 || c.Libraries[i].URL != l.URL || l.User != "" && c.Libraries[i].User != l.User {
-			return errors.New("this needs the login again")
+			return errors.New("type the login again")
 		}
 		l.User, l.Salt, l.Token = c.Libraries[i].User, c.Libraries[i].Salt, c.Libraries[i].Token
 	}

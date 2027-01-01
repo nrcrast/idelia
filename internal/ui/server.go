@@ -68,14 +68,15 @@ type (
 	}
 )
 
-func (a *App) serverRow() string {
+func (a *App) serverRow() setting {
+	x := setting{name: "idelia server", value: "Not connected", help: "An idelia server shares wishes, stations and settings between your devices. Press Enter to connect."}
 	switch {
 	case a.o.Pair == nil:
-		return "Not available here"
+		x.value, x.help = "Not available here", ""
 	case a.o.Server != nil:
-		return "idelia server at " + a.o.Server.Address() + " …"
+		x.value, x.help = a.o.Server.Address(), "Press Enter to pair devices and plugins, and to see what has access."
 	}
-	return "Connect to an idelia server …"
+	return x
 }
 
 // openServer shows what there is to do with the server, or asks for one.
@@ -114,9 +115,9 @@ func (a *App) askServer(address string) tea.Cmd {
 			}
 		}
 		if subsonic.Exposed(typed) {
-			return "This address has no https, so others on the way could read what is sent.", true
+			return "This address has no https. Others on the network could read what idelia sends.", true
 		}
-		return "It shares your wishlist, stations and new music between your devices.", true
+		return "An idelia server shares wishes, stations and settings between your devices.", true
 	}
 	return cmd
 }
@@ -140,7 +141,7 @@ func (a *App) askCode(address string) tea.Cmd {
 	})
 	a.prompt.label = "Code: "
 	a.prompt.note = func(string) (string, bool) {
-		return "“idelia pair” on the server shows one, or the settings of a paired device. If the server has none yet, it also gets your music server's login and your ListenBrainz name.", true
+		return "To get a code, run “idelia pair” on the server, or open the settings on a paired device. A new server also gets the login of your music server and your ListenBrainz name.", true
 	}
 	return cmd
 }
@@ -192,9 +193,9 @@ func (a *App) paired(m pairedMsg) tea.Cmd {
 	}
 	switch {
 	case m.note != "":
-		return tea.Batch(cmd, a.say("Paired, but "+m.note+". Its row in the settings has more", true))
+		return tea.Batch(cmd, a.say("Paired, but "+m.note+". Open “idelia server” in the settings to correct it", true))
 	}
-	return tea.Batch(cmd, a.say("Paired. What your devices have comes together now", false))
+	return tea.Batch(cmd, a.say("Paired. Your devices now share wishes, stations and settings", false))
 }
 
 // shareAs changes over to working alone, or with another server.
@@ -239,15 +240,15 @@ func (a *App) gotServer(m serverMsg) tea.Cmd {
 			}
 			label := "Device "
 			if d.Fetcher {
-				label, part = "Plugin ", part+"; sees what you want"
+				label, part = "Plugin ", part+", can see your wishlist and the week's list"
 			}
 			items = append(items, menuItem{label: label + music.Printable(d.Name), part: part, run: func() tea.Cmd { return a.askRemove(m, d) }})
 		}
 	}
-	leave := menuItem{label: "Stop using the server", part: "this device keeps what it has", run: func() tea.Cmd { return a.askLeave(m) }}
+	leave := menuItem{label: "Stop using the server", part: "this device keeps its copy", run: func() tea.Cmd { return a.askLeave(m) }}
 	if p := a.o.Page; p != nil {
-		leave.label, leave.part = "Sign out", "this browser forgets the key"
-		items = append(items, menuItem{label: "Stay signed in", part: map[bool]string{true: "yes; Enter changes it", false: "no, until this tab is closed; Enter changes it"}[p.Stays()], run: func() tea.Cmd { return a.stay(!p.Stays()) }})
+		leave.label, leave.part = "Sign out", "removes this browser's access"
+		items = append(items, menuItem{label: "Stay signed in", part: map[bool]string{true: "yes", false: "no, only until this tab is closed"}[p.Stays()], run: func() tea.Cmd { return a.stay(!p.Stays()) }})
 	}
 	items = append(items, leave)
 	a.choose("idelia server", items, nil)
@@ -269,7 +270,7 @@ func (a *App) serverSetup(m serverMsg) (items []menuItem) {
 		items = append(items, menuItem{label: "Uses " + music.Printable(l.Name), part: music.Printable(l.URL), run: func() tea.Cmd {
 			own, ok := mine(l.Name)
 			if !ok {
-				return a.say("Another device told it about "+l.Name+"; change it there", false)
+				return a.say("Another device added "+l.Name+". Change it on that device", false)
 			}
 			return a.askAddress(own)
 		}})
@@ -281,7 +282,7 @@ func (a *App) serverSetup(m serverMsg) (items []menuItem) {
 	}
 	name := m.setup.ListenBrainz
 	if name == "" {
-		name = "none yet, so it can't suggest anything"
+		name = "none; suggestions need one"
 	}
 	return append(items, menuItem{label: "ListenBrainz user name", part: music.Printable(name), run: a.askUser})
 }
@@ -298,7 +299,7 @@ func (a *App) askAddress(l config.Library) tea.Cmd {
 	})
 	a.prompt.label = "Address: "
 	a.prompt.note = func(string) (string, bool) {
-		return "As the server sees it: in a container, localhost is the container itself. This also sends the login that idelia keeps here.", true
+		return "Type the address that the idelia server uses. In a container, localhost is the container itself. idelia also sends the login for this library.", true
 	}
 	return cmd
 }
@@ -307,10 +308,13 @@ func (a *App) askRemove(m serverMsg, d api.Device) tea.Cmd {
 	if d.You {
 		return a.askLeave(m)
 	}
-	name := music.Printable(d.Name)
-	a.choose("Device "+name, []menuItem{
+	name, kind := music.Printable(d.Name), "Device "
+	if d.Fetcher {
+		kind = "Plugin "
+	}
+	a.choose(kind+name, []menuItem{
 		{label: "Keep it", run: func() tea.Cmd { return a.gotServer(m) }},
-		{label: "Take its access away", part: "it keeps its own copy", run: func() tea.Cmd {
+		{label: "Remove its access", part: "it keeps its own copy", run: func() tea.Cmd {
 			return a.tell(name+" has no access any more", func(ctx context.Context) error { return m.from.Remove(ctx, d.ID) })
 		}},
 	}, nil)
@@ -318,9 +322,9 @@ func (a *App) askRemove(m serverMsg, d api.Device) tea.Cmd {
 }
 
 func (a *App) askLeave(m serverMsg) tea.Cmd {
-	title, keep, stop, part, done := "Stop using the idelia server?", "Keep using it", "Stop", "wishlist and stations stay on this device", "This device works alone now"
+	title, keep, stop, part, done := "Stop using the idelia server?", "Keep using it", "Stop", "this device keeps your wishlist and stations", "This device works alone now"
 	if a.o.Page != nil {
-		title, keep, stop, part, done = "Sign out of the idelia server?", "Stay", "Sign out", "this browser needs a new code then", "Signed out"
+		title, keep, stop, part, done = "Sign out of the idelia server?", "Stay", "Sign out", "you can sign in again later", "Signed out"
 	}
 	a.choose(title, []menuItem{
 		{label: keep, run: func() tea.Cmd { return a.gotServer(m) }},

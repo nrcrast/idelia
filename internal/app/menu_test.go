@@ -140,7 +140,7 @@ func TestScan(t *testing.T) {
 		t.Errorf("%d scans", n)
 	}
 	s.press("f")
-	s.sees("Far is up to date; no new albums")
+	s.sees("Far is up to date. There are no new albums")
 	srv.ForbidScan()
 	s.press("f")
 	s.sees("the server doesn't allow that for your user", "2 albums")

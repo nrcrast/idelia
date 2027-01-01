@@ -24,7 +24,7 @@ func TestGuitarTabs(t *testing.T) {
 	s := start(t, 200, 42, o)
 	s.sees("One Song")
 	s.press("T")
-	s.sees("nothing does")
+	s.sees("Play a track first")
 	s.press("enter")
 	s.sees("Playing · 1 of 1")
 	s.press("T")

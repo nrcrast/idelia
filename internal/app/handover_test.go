@@ -200,7 +200,7 @@ cat > "$2/new" && echo x >> "$2/runs" && mv "$2/new" "$2/$1"
 		t.Fatal(err)
 	}
 	s.press("g", "x")
-	s.sees("Newcomer 0 won't be suggested", "couldn't be handed over; idelia tries again later: the other computer is off")
+	s.sees("Newcomer 0 won't be suggested", "couldn't be sent. idelia will try again: the other computer is off")
 	if err := os.Remove(fail); err != nil {
 		t.Fatal(err)
 	}

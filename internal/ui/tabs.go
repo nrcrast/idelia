@@ -54,7 +54,7 @@ func song(t music.Track) string {
 func (a *App) openTabs() tea.Cmd {
 	s := a.player.State()
 	if s.Count == 0 {
-		return a.say("Guitar tabs are for what plays, and nothing does", false)
+		return a.say("Play a track first. Then T searches for its guitar tabs", false)
 	}
 	site := tabSites[a.tabSite()]
 	what := song(s.Track)

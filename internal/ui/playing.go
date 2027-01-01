@@ -266,7 +266,7 @@ func (a *App) trackAlbum(t music.Track) (music.Album, bool) {
 
 // Covers.
 
-var coverNames = map[cover.Way]string{cover.Auto: "Automatic", cover.Pictures: "Real pictures", cover.Coarse: "Coarse, with coloured characters", cover.Off: "Off"}
+var coverNames = map[cover.Way]string{cover.Auto: "Automatic", cover.Pictures: "Real pictures", cover.Coarse: "Coarse", cover.Off: "Off"}
 
 // covers is the choice in the settings.
 func (a *App) covers() cover.Way {
@@ -289,13 +289,13 @@ func (a *App) shower() cover.Shower {
 func (a *App) coverNote() string {
 	switch {
 	case a.o.CoversHere != cover.Auto:
-		return "Not used in this terminal: $IDELIA_COVERS says " + string(a.o.CoversHere) + "."
+		return "This has no effect in this terminal: $IDELIA_COVERS says " + string(a.o.CoversHere) + "."
 	case a.covers() == cover.Pictures && a.o.CoversBest != cover.Pictures:
-		return "This terminal isn't known to show pictures. If you see odd characters, choose another way."
+		return "This terminal may not show pictures. If you see odd characters, choose another value."
 	case a.covers() == cover.Auto:
-		return "What this terminal can do: " + map[cover.Way]string{cover.Pictures: "real pictures", cover.Coarse: "coarse ones", cover.Off: "none, it has too few colours"}[cmp.Or(a.o.CoversBest, cover.Off)] + "."
+		return map[cover.Way]string{cover.Pictures: "This terminal shows real pictures.", cover.Coarse: "This terminal shows coarse covers, made of coloured characters.", cover.Off: "This terminal shows no covers. It has too few colours."}[cmp.Or(a.o.CoversBest, cover.Off)]
 	}
-	return "The cover of what plays is on the screen Playing."
+	return "The Playing screen shows the cover."
 }
 
 func (a *App) changeCovers(by int) tea.Cmd {

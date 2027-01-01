@@ -144,14 +144,14 @@ func TestNewMusic(t *testing.T) {
 
 	// Known artists and others go away, and come back. The cursor stays near.
 	s.press("down", "y")
-	s.sees("Newcomer 1 won't be suggested again, as you know them")
+	s.sees("Newcomer 1 won't be suggested again, because you know them")
 	s.loses("Hit 1")
 	s.press("x") // the next row
-	s.sees("Alpha Returns won't be shown again; u")
+	s.sees("Alpha Returns won't be shown again. Press u")
 	s.press("u")
 	s.sees("Taken back")
 	s.press("g", "x")
-	s.sees("Newcomer 0 won't be suggested again; u")
+	s.sees("Newcomer 0 won't be suggested again. Press u")
 	s.press("u")
 	s.sees("Taken back", "Hit 0")
 

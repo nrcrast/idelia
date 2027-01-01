@@ -345,7 +345,7 @@ func (a *App) newKey(k string) (bool, tea.Cmd) {
 		case "y":
 			r := a.o.Reactions
 			r.Known = append(slices.Clip(r.Known), music.Fold(x.artist))
-			return true, a.react(r, x.artist+" won't be suggested again, as you know them; u takes that back")
+			return true, a.react(r, x.artist+" won't be suggested again, because you know them. Press u to undo")
 		case "x":
 			return true, a.notThis(x)
 		case "i":
@@ -368,9 +368,9 @@ func (a *App) newKey(k string) (bool, tea.Cmd) {
 			return true, a.askUser()
 		}
 		if a.o.Shared != nil {
-			return true, tea.Batch(a.say("The idelia server makes new lists; this takes a minute or two", false), a.syncNow(true))
+			return true, tea.Batch(a.say("The idelia server is making new lists. This takes a minute or two", false), a.syncNow(true))
 		}
-		return true, tea.Batch(a.say("Asking ListenBrainz and your server; this takes up to a minute", false), a.discover(true))
+		return true, tea.Batch(a.say("Asking ListenBrainz and your server. This takes up to a minute", false), a.discover(true))
 	case k == "enter" && !on:
 		if a.o.Discover != nil && a.o.Shared == nil && !a.disc.busy {
 			return true, a.askUser()
@@ -421,10 +421,10 @@ func (a *App) notThis(x newRow) tea.Cmd {
 		return a.wishFor(x)
 	case x.release != "":
 		r.Releases = append(slices.Clip(r.Releases), x.release)
-		return a.react(r, x.title+" won't be shown again; u takes that back")
+		return a.react(r, x.title+" won't be shown again. Press u to undo")
 	}
 	r.No = append(slices.Clip(r.No), music.Fold(x.artist))
-	return a.react(r, x.artist+" won't be suggested again; u takes that back")
+	return a.react(r, x.artist+" won't be suggested again. Press u to undo")
 }
 
 // granted takes wishes that came true off the list.
@@ -609,15 +609,15 @@ func (a *App) tune(row int, was config.Suggestions) {
 		{label: "ListenBrainz user name", part: a.o.Config.ListenBrainz, run: a.askUser},
 	}
 	if a.o.Shared != nil {
-		part := "these settings are for all your computers"
+		part := "these settings apply to all your devices"
 		if len(s.HandOver) > 0 {
-			part = "makes the lists; the command in this computer's config isn't used"
+			part = "makes the lists; hand_over in this computer's config has no effect"
 		}
 		switch {
 		case a.syncing.denied:
-			part = "this device has to be paired again, in the settings"
+			part = "no access; pair this device again in the settings"
 		case a.syncing.failed:
-			part = "not reached; it is tried again"
+			part = "can't be reached; idelia will try again"
 		}
 		items[len(items)-1] = menuItem{label: "idelia server", part: part}
 	}
@@ -628,9 +628,9 @@ func (a *App) tune(row int, was config.Suggestions) {
 			return nil
 		}
 		if a.o.Shared != nil {
-			return tea.Batch(a.say("The idelia server makes the lists anew…", false), a.syncNow(false))
+			return tea.Batch(a.say("The idelia server is making new lists…", false), a.syncNow(false))
 		}
-		return tea.Batch(a.say("Making the lists anew…", false), a.discover(false))
+		return tea.Batch(a.say("Making new lists…", false), a.discover(false))
 	}
 	a.menu.list.Select(fmt.Sprint(row))
 }
@@ -646,7 +646,7 @@ func (a *App) newView(w, h int) string {
 	case a.o.Shared != nil && a.syncing.busy:
 		counter = "asking the idelia server…"
 	case a.o.Shared != nil && a.syncing.making:
-		counter = "the idelia server makes new lists…"
+		counter = "the idelia server is making new lists…"
 	case a.disc.busy:
 		counter = "asking ListenBrainz and your server…"
 	case !a.disc.lists.Monday.IsZero():
@@ -661,7 +661,7 @@ func (a *App) newView(w, h int) string {
 	case a.o.Discover == nil:
 		body = a.middle(iw, ih, a.theme.Muted, "New music isn't available here.")
 	case !a.canDiscover():
-		body = a.middle(iw, ih, a.theme.Muted, "idelia can suggest music you don't have, from what you listened to.\nIt needs your ListenBrainz user name.\n\nPress Enter to type it. Nothing is asked before that.")
+		body = a.middle(iw, ih, a.theme.Muted, "idelia can suggest music you don't have. It uses your listening history on ListenBrainz.\nIt needs your ListenBrainz user name.\n\nPress Enter to type the name. Before that, idelia sends nothing to ListenBrainz.")
 	case a.disc.busy || loading || a.syncing.busy || a.syncing.making:
 		body = a.middle(iw, ih, a.theme.Muted, "Looking for new music. The first time takes a minute or two…")
 	case a.disc.err != nil && a.o.Shared != nil:

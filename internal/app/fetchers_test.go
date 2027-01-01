@@ -37,7 +37,7 @@ func (h *aServer) robot(t *testing.T) *robot {
 		t.Fatal(err)
 	}
 	code, rest, _ := strings.Cut(out.String(), "\n")
-	if !strings.Contains(rest, "program that fetches music") {
+	if !strings.Contains(rest, "to the plugin") {
 		t.Errorf("%s", rest)
 	}
 	r := &robot{t: t, url: h.web.URL}
@@ -163,7 +163,7 @@ func TestFetchers(t *testing.T) {
 
 	// It is among the devices. Without access, its states are gone.
 	s.toServer()
-	s.sees("Plugin robot", "sees what you want")
+	s.sees("Plugin robot", "can see your wishlist and the week's list")
 	s.press("esc", "esc", "7")
 	ds, err := other.Devices(context.Background())
 	if err != nil {

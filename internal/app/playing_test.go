@@ -84,7 +84,7 @@ func TestCoarseCovers(t *testing.T) {
 	s.sees("Broken · track 1 of 1", "no cover")
 	// The settings say why the choice there doesn't count.
 	s.press("s", "down", "down", "down", "down", "down", "down")
-	s.sees("Covers:", "‹ Automatic ›", "IDELIA_COVERS says coarse")
+	s.sees("Covers  ", "‹ Automatic ›", "IDELIA_COVERS says coarse")
 	s.press("left")
 	s.sees("‹ Off ›")
 }

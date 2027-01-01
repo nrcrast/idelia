@@ -439,10 +439,10 @@ func (s *setup) view(width, height int) string {
 			label.Render("Sign in with")+pick(fieldWith, "Music server login", s.login)+"  "+pick(fieldWith, "Code", !s.login)+hint)
 		if s.login {
 			add(label.Render("User name")+s.inputs[fieldUser].View(), label.Render("Password")+s.inputs[fieldPassword].View())
-			note = "The login of your music server. This browser only keeps a key of its own."
+			note = "Use the login of your music server. This browser doesn't keep the password."
 		} else {
 			add(label.Render("Code")+s.inputs[fieldCode].View(), "")
-			note = "A paired device shows a code in its settings, and so does “idelia pair” on the server."
+			note = "To get a code, open the settings on a paired device, or run “idelia pair” on the server."
 		}
 	} else if s.folder {
 		add(label.Render("Folder")+s.inputs[fieldFolder].View(), "", "")
@@ -451,9 +451,9 @@ func (s *setup) view(width, height int) string {
 		add(label.Render("Address")+s.inputs[fieldAddress].View(),
 			label.Render("User name")+s.inputs[fieldUser].View(),
 			label.Render("Password")+s.inputs[fieldPassword].View())
-		note = "Navidrome or another Subsonic server. The password itself isn't saved."
+		note = "Navidrome or another Subsonic server. idelia doesn't save the password."
 		if s.via != nil {
-			note = "Navidrome or another Subsonic server, at the address where the idelia server finds it. Only that gets the login."
+			note = "Navidrome or another Subsonic server. Type the address that the idelia server uses. Only the idelia server gets the login."
 		}
 	}
 	if s.page {
@@ -476,7 +476,7 @@ func (s *setup) view(width, height int) string {
 	case s.expect() != "":
 		status = fg(th.Warning).Width(w).Render(s.expect())
 	case !s.folder && subsonic.Exposed(s.inputs[fieldAddress].Value()):
-		status = fg(th.Warning).Width(w).Render("This address has no https, so others on the way could read what is sent and use your account.")
+		status = fg(th.Warning).Width(w).Render("This address has no https. Others on the network could read your login and use your account.")
 	}
 	done, leave := "Add", "Cancel"
 	if s.device && s.login {

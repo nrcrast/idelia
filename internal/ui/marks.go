@@ -233,7 +233,7 @@ func (a *App) queueMarks(what use) tea.Cmd {
 
 func (a *App) gotMarks(m marksMsg) tea.Cmd {
 	if m.err != nil {
-		return a.say("Nothing is added: "+m.err.Error(), true)
+		return a.say("Nothing was added: "+m.err.Error(), true)
 	}
 	a.marks.remove(m.items...)
 	return a.use(m.tracks, m.what)

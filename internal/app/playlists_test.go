@@ -115,7 +115,7 @@ func TestPlaylists(t *testing.T) {
 	s.press("down", "enter")
 	has(t, srv, "new2", "q1x", "b-1")
 	s.press("esc", "/", "n", "e", "a", "r", "enter", "P")
-	s.sees("That is only in a folder")
+	s.sees("This music is only in a folder")
 	s.press("esc", "/", "a", "l", "b", "u", "m", "enter")
 	s.sees("1 of 3 albums", " 2  Two")
 	s.press("right", "down", "P", "enter")

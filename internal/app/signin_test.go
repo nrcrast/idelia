@@ -17,7 +17,7 @@ func TestSignInToPage(t *testing.T) {
 	h := newServer(t)
 	browser, tab := &memory{}, &memory{}
 	s := openPage(t, page.Kept{Tab: tab, Browser: browser}, h.web.URL)
-	s.sees("Sign in with", "User name", "The login of your music server", "[ Sign in ]")
+	s.sees("Sign in with", "User name", "Use the login of your", "[ Sign in ]")
 	s.paste("somebody")
 	s.press("enter")
 	s.paste(subsonictest.Password)

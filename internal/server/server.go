@@ -276,7 +276,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /rest/{call}", s.music)
 	m.HandleFunc("POST /rest/{call}", s.music)
 	m.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
-		fail(w, http.StatusNotFound, errors.New("the server doesn't know this; it may be older than idelia here"))
+		fail(w, http.StatusNotFound, errors.New("the idelia server doesn't know this. It may be older than idelia here"))
 	})
 	page := http.HandlerFunc(noPage)
 	if s.o.Web != "" {
