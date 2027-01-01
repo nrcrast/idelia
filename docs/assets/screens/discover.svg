@@ -1,0 +1,775 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 924 556" width="924" height="556">
+<style>
+text{fill:currentColor;font:15px "Cascadia Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;white-space:pre}
+rect{fill:currentColor}
+path{stroke:currentColor;stroke-width:1.2;fill:none}
+.h{stroke-width:3.5}
+.b{font-weight:700}
+.i{font-style:italic}
+.u{text-decoration:underline}
+.m{text-anchor:middle}
+.c0{color:#0d1117}
+.c1{color:#30363d}
+.c2{color:#e6edf3}
+.c3{color:#bc8cff}
+.c4{color:#b190ff}
+.c5{color:#a695ff}
+.c6{color:#9998ff}
+.c7{color:#8c9cff}
+.c8{color:#7da0ff}
+.c9{color:#6ca3ff}
+.c10{color:#58a6ff}
+.c11{color:#8b949e}
+.c12{color:#3fb950}
+.c13{color:#bcc4cc}
+@media (prefers-color-scheme:light){
+.c0{color:#ffffff}
+.c1{color:#d0d7de}
+.c2{color:#1f2328}
+.c3{color:#8250df}
+.c4{color:#7855de}
+.c5{color:#6d59de}
+.c6{color:#625ddd}
+.c7{color:#5560dc}
+.c8{color:#4563db}
+.c9{color:#3166db}
+.c10{color:#0969da}
+.c11{color:#6e7781}
+.c12{color:#1a7f37}
+.c13{color:#41474e}
+}
+g{visibility:hidden}
+.z{visibility:visible}
+@media (prefers-reduced-motion:no-preference){
+g{animation:11.30s step-end infinite}
+#g0{animation-name:k0}
+@keyframes k0{0%{visibility:visible}13.274%{visibility:hidden}}
+#g1{animation-name:k1}
+@keyframes k1{0%{visibility:hidden}13.274%{visibility:visible}26.549%{visibility:hidden}}
+#g2{animation-name:k2}
+@keyframes k2{0%{visibility:hidden}26.549%{visibility:visible}28.761%{visibility:hidden}}
+#g3{animation-name:k3}
+@keyframes k3{0%{visibility:hidden}13.274%{visibility:visible}28.761%{visibility:hidden}}
+#g4{animation-name:k4}
+@keyframes k4{0%{visibility:hidden}28.761%{visibility:visible}30.973%{visibility:hidden}}
+#g5{animation-name:k5}
+@keyframes k5{0%{visibility:hidden}13.274%{visibility:visible}30.973%{visibility:hidden}}
+#g6{animation-name:k6}
+@keyframes k6{0%{visibility:hidden}13.274%{visibility:visible}38.938%{visibility:hidden}}
+#g7{animation-name:k7}
+@keyframes k7{0%{visibility:hidden}26.549%{visibility:visible}38.938%{visibility:hidden}}
+#g8{animation-name:k8}
+@keyframes k8{0%{visibility:hidden}28.761%{visibility:visible}38.938%{visibility:hidden}}
+#g9{animation-name:k9}
+@keyframes k9{0%{visibility:hidden}30.973%{visibility:visible}38.938%{visibility:hidden}}
+#g10{animation-name:k10}
+@keyframes k10{0%{visibility:visible}38.938%{visibility:hidden}}
+#g11{animation-name:k11}
+@keyframes k11{0%{visibility:hidden}38.938%{visibility:visible}58.407%{visibility:hidden}}
+#g12{animation-name:k12}
+@keyframes k12{0%{visibility:hidden}58.407%{visibility:visible}62.832%{visibility:hidden}}
+#g13{animation-name:k13}
+@keyframes k13{0%{visibility:visible}62.832%{visibility:hidden}}
+#g14{animation-name:k14}
+@keyframes k14{0%{visibility:hidden}58.407%{visibility:visible}80.531%{visibility:hidden}}
+#g15{animation-name:k15}
+@keyframes k15{0%{visibility:hidden}62.832%{visibility:visible}80.531%{visibility:hidden}}
+#g16{animation-name:k16}
+@keyframes k16{0%{visibility:hidden}13.274%{visibility:visible}}
+#g17{animation-name:k17}
+@keyframes k17{0%{visibility:hidden}58.407%{visibility:visible}}
+#g18{animation-name:k18}
+@keyframes k18{0%{visibility:hidden}80.531%{visibility:visible}}
+#g20{animation-name:k20}
+@keyframes k20{0%{visibility:hidden}62.832%{visibility:visible}}
+}
+</style>
+<rect class="c1" width="924" height="556" rx="9"/><rect class="c0" x="1" y="1" width="922" height="554" rx="8"/>
+<g id="g0">
+<rect class="c10" x="111" y="12" width="72" height="19"/>
+<text class="c3 b m" x="25.5" y="26">♫</text>
+<text class="c5 b" x="39" y="26" textLength="9">i</text>
+<text class="c6 b" x="48" y="26" textLength="9">d</text>
+<text class="c7 b" x="57" y="26" textLength="9">e</text>
+<text class="c8 b" x="66" y="26" textLength="9">l</text>
+<text class="c9 b" x="75" y="26" textLength="9">i</text>
+<text class="c10 b" x="84" y="26" textLength="9">a</text>
+<text class="c0" x="120" y="26" textLength="54">1 Home</text>
+<text class="c11" x="192" y="26" textLength="72">2 Albums</text>
+<text class="c11" x="282" y="26" textLength="81">3 Artists</text>
+<text class="c11" x="381" y="26" textLength="99">4 Playlists</text>
+<text class="c11" x="498" y="26" textLength="72">5 Search</text>
+<text class="c11" x="588" y="26" textLength="81">6 Playing</text>
+<text class="c11" x="687" y="26" textLength="45">7 New</text>
+<text class="c12 m" x="808.5" y="26">●</text>
+<text class="c12" x="822" y="26" textLength="81">Navidrome</text>
+<path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
+<text class="c3 b" x="39" y="45" textLength="36">Home</text>
+<path class="c10" transform="translate(84 31)" d="M0 9.5h819"/>
+<path class="c10" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<text class="c3 b" x="30" y="64" textLength="81">This week</text>
+<path class="c10" transform="translate(903 50)" d="M4.5 0v19"/>
+<rect class="c10" x="21" y="69" width="882" height="19"/>
+<path class="c10" transform="translate(12 69)" d="M4.5 0v19"/>
+<text class="c0" x="30" y="83" textLength="45">Reeds</text>
+<text class="c0" x="318" y="83" textLength="135">Saltmarsh Choir</text>
+<text class="c0" x="579" y="83" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c10" transform="translate(903 69)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="102" textLength="63">Inkwell</text>
+<text class="c13" x="318" y="102" textLength="81">Ada Quill</text>
+<text class="c11" x="579" y="102" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c10" transform="translate(903 88)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 107)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="121" textLength="171">Snow on the Antenna</text>
+<text class="c13" x="318" y="121" textLength="90">Orrin Fell</text>
+<text class="c11" x="579" y="121" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c10" transform="translate(903 107)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 126)" d="M4.5 0v19"/>
+<text class="c11" x="30" y="140" textLength="81">… 22 more</text>
+<path class="c10" transform="translate(903 126)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 145)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 145)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 164)" d="M4.5 0v19"/>
+<text class="c3 b" x="30" y="178" textLength="90">Rediscover</text>
+<path class="c10" transform="translate(903 164)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 183)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="197" textLength="144">Every Window Lit</text>
+<text class="c13" x="318" y="197" textLength="153">The Harbour Lamps</text>
+<text class="c11" x="579" y="197" textLength="261">last played in September 2025</text>
+<path class="c10" transform="translate(903 183)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 202)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="216" textLength="90">Rust Hymns</text>
+<text class="c13" x="318" y="216" textLength="99">Tin Orchard</text>
+<text class="c11" x="579" y="216" textLength="270">never played, yours since 2024</text>
+<path class="c10" transform="translate(903 202)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 221)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="235" textLength="153">Counting Sideways</text>
+<text class="c13" x="318" y="235" textLength="117">Velvet Abacus</text>
+<text class="c11" x="579" y="235" textLength="243">last played in October 2025</text>
+<path class="c10" transform="translate(903 221)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 240)" d="M4.5 0v19"/>
+<text class="c11" x="30" y="254" textLength="72">… 3 more</text>
+<path class="c10" transform="translate(903 240)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 259)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 259)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 278)" d="M4.5 0v19"/>
+<text class="c3 b" x="30" y="292" textLength="72">Stations</text>
+<path class="c10" transform="translate(903 278)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 297)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="311" textLength="117">+ New station</text>
+<text class="c11" x="579" y="311" textLength="153">a genre and years</text>
+<path class="c10" transform="translate(903 297)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 316)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 316)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 335)" d="M4.5 0v19"/>
+<text class="c3 b" x="30" y="349" textLength="144">Recently changed</text>
+<path class="c10" transform="translate(903 335)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 354)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="368" textLength="81">Forecasts</text>
+<text class="c13" x="318" y="368" textLength="117">Glass Almanac</text>
+<text class="c11" x="579" y="368" textLength="153">added 25 May 2025</text>
+<path class="c10" transform="translate(903 354)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 373)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="387" textLength="108">Three Chairs</text>
+<text class="c13" x="318" y="387" textLength="153">Juno Bracken Trio</text>
+<text class="c11" x="579" y="387" textLength="171">added 18 April 2025</text>
+<path class="c10" transform="translate(903 373)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 392)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="406" textLength="117">Bright Enough</text>
+<text class="c13" x="318" y="406" textLength="90">Pola Grint</text>
+<text class="c11" x="579" y="406" textLength="171">added 30 March 2025</text>
+<path class="c10" transform="translate(903 392)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 411)" d="M4.5 0v19"/>
+<text class="c11" x="30" y="425" textLength="81">… 13 more</text>
+<path class="c10" transform="translate(903 411)" d="M4.5 0v19"/>
+<text class="c3 b" x="21" y="539" textLength="45">enter</text>
+<text class="c11" x="75" y="539" textLength="36">open</text>
+<text class="c3 b" x="129" y="539" textLength="9">w</text>
+<text class="c11" x="147" y="539" textLength="72">wishlist</text>
+<text class="c3 b" x="237" y="539" textLength="9">x</text>
+<text class="c11" x="255" y="539" textLength="126">not interested</text>
+<text class="c3 b" x="399" y="539" textLength="9">i</text>
+<text class="c11" x="417" y="539" textLength="27">why</text>
+<text class="c3 b" x="462" y="539" textLength="9">.</text>
+<text class="c11" x="480" y="539" textLength="99">all actions</text>
+<text class="c3 b" x="597" y="539" textLength="9">/</text>
+<text class="c11" x="615" y="539" textLength="54">search</text>
+<text class="c3 b" x="687" y="539" textLength="9">?</text>
+<text class="c11" x="705" y="539" textLength="36">keys</text>
+<text class="c3 b" x="759" y="539" textLength="9">q</text>
+<text class="c11" x="777" y="539" textLength="36">quit</text>
+</g>
+<g id="g1">
+<rect class="c10" x="21" y="69" width="882" height="19"/>
+<path class="c10" transform="translate(12 69)" d="M4.5 0v19"/>
+<text class="c0" x="30" y="83" textLength="45">Reeds</text>
+<text class="c0" x="318" y="83" textLength="135">Saltmarsh Choir</text>
+<text class="c0" x="579" y="83" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c3 h" transform="translate(903 69)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="102" textLength="63">Inkwell</text>
+<text class="c13" x="318" y="102" textLength="81">Ada Quill</text>
+<text class="c11" x="579" y="102" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c3 h" transform="translate(903 88)" d="M4.5 0v19"/>
+</g>
+<g id="g2">
+<rect class="c10" x="21" y="88" width="882" height="19"/>
+<path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
+<text class="c0" x="30" y="102" textLength="63">Inkwell</text>
+<text class="c0" x="318" y="102" textLength="81">Ada Quill</text>
+<text class="c0" x="579" y="102" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c3 h" transform="translate(903 88)" d="M4.5 0v19"/>
+</g>
+<g id="g3">
+<path class="c10" transform="translate(12 107)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="121" textLength="171">Snow on the Antenna</text>
+<text class="c13" x="318" y="121" textLength="90">Orrin Fell</text>
+<text class="c11" x="579" y="121" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c3 h" transform="translate(903 107)" d="M4.5 0v19"/>
+</g>
+<g id="g4">
+<rect class="c10" x="21" y="107" width="882" height="19"/>
+<path class="c10" transform="translate(12 107)" d="M4.5 0v19"/>
+<text class="c0" x="30" y="121" textLength="171">Snow on the Antenna</text>
+<text class="c0" x="318" y="121" textLength="90">Orrin Fell</text>
+<text class="c0" x="579" y="121" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c3 h" transform="translate(903 107)" d="M4.5 0v19"/>
+</g>
+<g id="g5">
+<path class="c10" transform="translate(12 126)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="140" textLength="45">Steam</text>
+<text class="c13" x="318" y="140" textLength="144">Distant Kitchens</text>
+<text class="c11" x="579" y="140" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c3 h" transform="translate(903 126)" d="M4.5 0v19"/>
+</g>
+<g id="g6">
+<path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
+<text class="c3 b" x="39" y="45" textLength="81">New music</text>
+<text class="c11" x="129" y="45" textLength="153">· week of 15 June</text>
+<path class="c10" transform="translate(291 31)" d="M0 9.5h612"/>
+<path class="c10" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<text class="c3 b" x="30" y="64" textLength="81">This week</text>
+<path class="c3 h" transform="translate(903 50)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 145)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="159" textLength="81">Fold Here</text>
+<text class="c13" x="318" y="159" textLength="216">The Paper Cranes Society</text>
+<text class="c11" x="579" y="159" textLength="315">like The Harbour Lamps, Nine Quiet…</text>
+<path class="c3 h" transform="translate(903 145)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 164)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="178" textLength="81">Blue Hour</text>
+<text class="c13" x="318" y="178" textLength="117">Marit Solbakk</text>
+<text class="c11" x="579" y="178" textLength="315">like Nine Quiet Machines, Velvet A…</text>
+<path class="c3 h" transform="translate(903 164)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 183)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="197" textLength="99">Lantern Jaw</text>
+<text class="c13" x="318" y="197" textLength="117">Roan Halloway</text>
+<text class="c11" x="579" y="197" textLength="315">like The Harbour Lamps, Nine Quiet…</text>
+<path class="c3 h" transform="translate(903 183)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 202)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="216" textLength="108">Pressed Fern</text>
+<text class="c13" x="318" y="216" textLength="144">Static Herbarium</text>
+<text class="c11" x="579" y="216" textLength="315">like Nine Quiet Machines, Velvet A…</text>
+<path class="c3 h" transform="translate(903 202)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 221)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="235" textLength="126">Zero Longitude</text>
+<text class="c13" x="318" y="235" textLength="135">Hollow Meridian</text>
+<text class="c11" x="579" y="235" textLength="315">like Velvet Abacus, Copper Static,…</text>
+<path class="c10" transform="translate(903 221)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 240)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="254" textLength="81">ampersand</text>
+<text class="c13" x="318" y="254" textLength="126">The Lower Case</text>
+<text class="c11" x="579" y="254" textLength="315">like Velvet Abacus, Copper Static,…</text>
+<path class="c10" transform="translate(903 240)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 259)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="273" textLength="99">Meadow Talk</text>
+<text class="c13" x="318" y="273" textLength="207">Tamsin &amp; the Tall Grass</text>
+<text class="c11" x="579" y="273" textLength="315">like Copper Static, Ilse Marrow, J…</text>
+<path class="c10" transform="translate(903 259)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 278)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="292" textLength="72">Dovetail</text>
+<text class="c13" x="318" y="292" textLength="126">Echo Carpentry</text>
+<text class="c11" x="579" y="292" textLength="315">like Ilse Marrow, Pola Grint, Kest…</text>
+<path class="c10" transform="translate(903 278)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 297)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="311" textLength="126">Dot Dash Birch</text>
+<text class="c13" x="318" y="311" textLength="135">Birch Telegraph</text>
+<text class="c11" x="579" y="311" textLength="315">like Copper Static, Ilse Marrow, J…</text>
+<path class="c10" transform="translate(903 297)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 316)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="330" textLength="27">N29</text>
+<text class="c13" x="318" y="330" textLength="135">Night Bus Atlas</text>
+<text class="c11" x="579" y="330" textLength="315">like Pola Grint, Low Tide Bureau, …</text>
+<path class="c10" transform="translate(903 316)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 335)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="349" textLength="81">Reef Time</text>
+<text class="c13" x="318" y="349" textLength="108">Coral Minute</text>
+<text class="c11" x="579" y="349" textLength="315">like Ilse Marrow, Pola Grint, Kest…</text>
+<path class="c10" transform="translate(903 335)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 354)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="368" textLength="90">Peat Smoke</text>
+<text class="c13" x="318" y="368" textLength="99">Fen &amp; Ember</text>
+<text class="c11" x="579" y="368" textLength="315">like Low Tide Bureau, Juno Bracken…</text>
+<path class="c10" transform="translate(903 354)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 373)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="387" textLength="90">Tidal Bell</text>
+<text class="c13" x="318" y="387" textLength="135">Saltmarsh Choir</text>
+<text class="c11" x="579" y="387" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c10" transform="translate(903 373)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 392)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="406" textLength="108">Margin Notes</text>
+<text class="c13" x="318" y="406" textLength="81">Ada Quill</text>
+<text class="c11" x="579" y="406" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c10" transform="translate(903 392)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 411)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="425" textLength="108">Second Ridge</text>
+<text class="c13" x="318" y="425" textLength="90">Orrin Fell</text>
+<text class="c11" x="579" y="425" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c10" transform="translate(903 411)" d="M4.5 0v19"/>
+<text class="c3 b" x="21" y="539" textLength="45">enter</text>
+<text class="c11" x="75" y="539" textLength="36">open</text>
+<text class="c3 b" x="129" y="539" textLength="9">w</text>
+<text class="c11" x="147" y="539" textLength="72">wishlist</text>
+<text class="c3 b" x="237" y="539" textLength="9">x</text>
+<text class="c11" x="255" y="539" textLength="126">not interested</text>
+<text class="c3 b" x="399" y="539" textLength="9">i</text>
+<text class="c11" x="417" y="539" textLength="27">why</text>
+<text class="c3 b" x="462" y="539" textLength="9">.</text>
+<text class="c11" x="480" y="539" textLength="99">all actions</text>
+<text class="c3 b" x="597" y="539" textLength="9">?</text>
+<text class="c11" x="615" y="539" textLength="36">keys</text>
+<text class="c3 b" x="669" y="539" textLength="9">q</text>
+<text class="c11" x="687" y="539" textLength="36">quit</text>
+</g>
+<g id="g7">
+<path class="c10" transform="translate(12 69)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="83" textLength="45">Reeds</text>
+<text class="c13" x="318" y="83" textLength="135">Saltmarsh Choir</text>
+<text class="c11" x="579" y="83" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c3 h" transform="translate(903 69)" d="M4.5 0v19"/>
+</g>
+<g id="g8">
+<path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="102" textLength="63">Inkwell</text>
+<text class="c13" x="318" y="102" textLength="81">Ada Quill</text>
+<text class="c11" x="579" y="102" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c3 h" transform="translate(903 88)" d="M4.5 0v19"/>
+</g>
+<g id="g9">
+<path class="c10" transform="translate(12 107)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="121" textLength="171">Snow on the Antenna</text>
+<text class="c13" x="318" y="121" textLength="90">Orrin Fell</text>
+<text class="c11" x="579" y="121" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c3 h" transform="translate(903 107)" d="M4.5 0v19"/>
+<rect class="c10" x="21" y="126" width="882" height="19"/>
+<path class="c10" transform="translate(12 126)" d="M4.5 0v19"/>
+<text class="c0" x="30" y="140" textLength="45">Steam</text>
+<text class="c0" x="318" y="140" textLength="144">Distant Kitchens</text>
+<text class="c0" x="579" y="140" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c3 h" transform="translate(903 126)" d="M4.5 0v19"/>
+</g>
+<g id="g10">
+<path class="c10" transform="translate(12 430)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c10" transform="translate(21 430)" d="M0 9.5h882"/>
+<path class="c10" transform="translate(903 430)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+</g>
+<g id="g11">
+<path class="c1" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c1" transform="translate(21 31)" d="M0 9.5h9"/>
+<text class="c11" x="39" y="45" textLength="243">New music · week of 15 June</text>
+<path class="c1" transform="translate(291 31)" d="M0 9.5h612"/>
+<path class="c1" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c1" transform="translate(12 50)" d="M4.5 0v19"/>
+<text class="c3 b" x="30" y="64" textLength="81">This week</text>
+<path class="c11 h" transform="translate(903 50)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 69)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="83" textLength="45">Reeds</text>
+<text class="c13" x="318" y="83" textLength="135">Saltmarsh Choir</text>
+<text class="c11" x="579" y="83" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c11 h" transform="translate(903 69)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 88)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="102" textLength="63">Inkwell</text>
+<text class="c13" x="318" y="102" textLength="81">Ada Quill</text>
+<text class="c11" x="579" y="102" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c11 h" transform="translate(903 88)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 107)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="121" textLength="171">Snow on the Antenna</text>
+<text class="c13" x="318" y="121" textLength="90">Orrin Fell</text>
+<text class="c11" x="579" y="121" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c11 h" transform="translate(903 107)" d="M4.5 0v19"/>
+<rect class="c1" x="21" y="126" width="882" height="19"/>
+<path class="c1" transform="translate(12 126)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="140" textLength="45">Steam</text>
+<text class="c2" x="318" y="140" textLength="144">Distant Kitchens</text>
+<text class="c2" x="579" y="140" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c11 h" transform="translate(903 126)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 145)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(21 145)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c10" transform="translate(30 145)" d="M0 9.5h9"/>
+<text class="c3 b" x="48" y="159" textLength="207">Distant Kitchens · why?</text>
+<path class="c10" transform="translate(264 145)" d="M0 9.5h630"/>
+<path class="c10" transform="translate(894 145)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c11 h" transform="translate(903 145)" d="M4.5 0v19"/>
+<rect class="c10" x="30" y="164" width="864" height="19"/>
+<path class="c1" transform="translate(12 164)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(21 164)" d="M4.5 0v19"/>
+<text class="c0" x="39" y="178" textLength="216">Similar to Ottoline Vesk</text>
+<text class="c0" x="309" y="178" textLength="207">played 419 times in all</text>
+<path class="c10" transform="translate(894 164)" d="M4.5 0v19"/>
+<path class="c11 h" transform="translate(903 164)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 183)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(21 183)" d="M4.5 0v19"/>
+<text class="c2" x="39" y="197" textLength="252">Similar to The Harbour Lamps</text>
+<text class="c13" x="309" y="197" textLength="207">played 225 times in all</text>
+<path class="c10" transform="translate(894 183)" d="M4.5 0v19"/>
+<path class="c11 h" transform="translate(903 183)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 202)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(21 202)" d="M4.5 0v19"/>
+<text class="c2" x="39" y="216" textLength="216">Similar to Copper Static</text>
+<text class="c13" x="309" y="216" textLength="207">played 119 times in all</text>
+<path class="c10" transform="translate(894 202)" d="M4.5 0v19"/>
+<path class="c11 h" transform="translate(903 202)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 221)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(21 221)" d="M4.5 0v19"/>
+<text class="c2" x="39" y="235" textLength="45">Album</text>
+<text class="c13" x="309" y="235" textLength="162">Supper Club (2011)</text>
+<path class="c10" transform="translate(894 221)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(903 221)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 240)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(21 240)" d="M4.5 0v19"/>
+<text class="c2" x="39" y="254" textLength="36">Open</text>
+<text class="c13" x="309" y="254" textLength="585">https://www.qobuz.com/us-en/search/albums/Distant%20Kitchens%20S…</text>
+<path class="c10" transform="translate(894 240)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(903 240)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 259)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(21 259)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c10" transform="translate(30 259)" d="M0 9.5h864"/>
+<path class="c10" transform="translate(894 259)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<path class="c1" transform="translate(903 259)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 278)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="292" textLength="72">Dovetail</text>
+<text class="c13" x="318" y="292" textLength="126">Echo Carpentry</text>
+<text class="c11" x="579" y="292" textLength="315">like Ilse Marrow, Pola Grint, Kest…</text>
+<path class="c1" transform="translate(903 278)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 297)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="311" textLength="126">Dot Dash Birch</text>
+<text class="c13" x="318" y="311" textLength="135">Birch Telegraph</text>
+<text class="c11" x="579" y="311" textLength="315">like Copper Static, Ilse Marrow, J…</text>
+<path class="c1" transform="translate(903 297)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 316)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="330" textLength="27">N29</text>
+<text class="c13" x="318" y="330" textLength="135">Night Bus Atlas</text>
+<text class="c11" x="579" y="330" textLength="315">like Pola Grint, Low Tide Bureau, …</text>
+<path class="c1" transform="translate(903 316)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 335)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="349" textLength="81">Reef Time</text>
+<text class="c13" x="318" y="349" textLength="108">Coral Minute</text>
+<text class="c11" x="579" y="349" textLength="315">like Ilse Marrow, Pola Grint, Kest…</text>
+<path class="c1" transform="translate(903 335)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 354)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="368" textLength="90">Peat Smoke</text>
+<text class="c13" x="318" y="368" textLength="99">Fen &amp; Ember</text>
+<text class="c11" x="579" y="368" textLength="315">like Low Tide Bureau, Juno Bracken…</text>
+<path class="c1" transform="translate(903 354)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 373)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="387" textLength="90">Tidal Bell</text>
+<text class="c13" x="318" y="387" textLength="135">Saltmarsh Choir</text>
+<text class="c11" x="579" y="387" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c1" transform="translate(903 373)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 392)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="406" textLength="108">Margin Notes</text>
+<text class="c13" x="318" y="406" textLength="81">Ada Quill</text>
+<text class="c11" x="579" y="406" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c1" transform="translate(903 392)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 411)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="425" textLength="108">Second Ridge</text>
+<text class="c13" x="318" y="425" textLength="90">Orrin Fell</text>
+<text class="c11" x="579" y="425" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c1" transform="translate(903 411)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 430)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c1" transform="translate(21 430)" d="M0 9.5h882"/>
+<path class="c1" transform="translate(903 430)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<text class="c11" x="21" y="539" textLength="108">enter choose</text>
+<text class="c11 m" x="151.5" y="539">↑</text>
+<text class="c11 m" x="160.5" y="539">↓</text>
+<text class="c11" x="174" y="539" textLength="36">move</text>
+<text class="c11" x="228" y="539" textLength="72">esc back</text>
+</g>
+<g id="g12">
+<rect class="c10" x="21" y="126" width="882" height="19"/>
+<path class="c10" transform="translate(12 126)" d="M4.5 0v19"/>
+<text class="c0" x="30" y="140" textLength="45">Steam</text>
+<text class="c0" x="318" y="140" textLength="144">Distant Kitchens</text>
+<text class="c0" x="579" y="140" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c3 h" transform="translate(903 126)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 202)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="216" textLength="108">Pressed Fern</text>
+<text class="c13" x="318" y="216" textLength="144">Static Herbarium</text>
+<text class="c11" x="579" y="216" textLength="315">like Nine Quiet Machines, Velvet A…</text>
+<path class="c3 h" transform="translate(903 202)" d="M4.5 0v19"/>
+</g>
+<g id="g13">
+<path class="c1" transform="translate(12 506)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c1" transform="translate(21 506)" d="M0 9.5h882"/>
+<path class="c1" transform="translate(903 506)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+</g>
+<g id="g14">
+<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<text class="c3 b" x="30" y="64" textLength="81">This week</text>
+<path class="c3 h" transform="translate(903 50)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 69)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="83" textLength="45">Reeds</text>
+<text class="c13" x="318" y="83" textLength="135">Saltmarsh Choir</text>
+<text class="c11" x="579" y="83" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c3 h" transform="translate(903 69)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="102" textLength="63">Inkwell</text>
+<text class="c13" x="318" y="102" textLength="81">Ada Quill</text>
+<text class="c11" x="579" y="102" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c3 h" transform="translate(903 88)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 107)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="121" textLength="171">Snow on the Antenna</text>
+<text class="c13" x="318" y="121" textLength="90">Orrin Fell</text>
+<text class="c11" x="579" y="121" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c3 h" transform="translate(903 107)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 145)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="159" textLength="81">Fold Here</text>
+<text class="c13" x="318" y="159" textLength="216">The Paper Cranes Society</text>
+<text class="c11" x="579" y="159" textLength="315">like The Harbour Lamps, Nine Quiet…</text>
+<path class="c3 h" transform="translate(903 145)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 164)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="178" textLength="81">Blue Hour</text>
+<text class="c13" x="318" y="178" textLength="117">Marit Solbakk</text>
+<text class="c11" x="579" y="178" textLength="315">like Nine Quiet Machines, Velvet A…</text>
+<path class="c3 h" transform="translate(903 164)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 183)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="197" textLength="99">Lantern Jaw</text>
+<text class="c13" x="318" y="197" textLength="117">Roan Halloway</text>
+<text class="c11" x="579" y="197" textLength="315">like The Harbour Lamps, Nine Quiet…</text>
+<path class="c3 h" transform="translate(903 183)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 221)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="235" textLength="126">Zero Longitude</text>
+<text class="c13" x="318" y="235" textLength="135">Hollow Meridian</text>
+<text class="c11" x="579" y="235" textLength="315">like Velvet Abacus, Copper Static,…</text>
+<path class="c10" transform="translate(903 221)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 240)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="254" textLength="81">ampersand</text>
+<text class="c13" x="318" y="254" textLength="126">The Lower Case</text>
+<text class="c11" x="579" y="254" textLength="315">like Velvet Abacus, Copper Static,…</text>
+<path class="c10" transform="translate(903 240)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 259)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="273" textLength="99">Meadow Talk</text>
+<text class="c13" x="318" y="273" textLength="207">Tamsin &amp; the Tall Grass</text>
+<text class="c11" x="579" y="273" textLength="315">like Copper Static, Ilse Marrow, J…</text>
+<path class="c10" transform="translate(903 259)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 278)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="292" textLength="72">Dovetail</text>
+<text class="c13" x="318" y="292" textLength="126">Echo Carpentry</text>
+<text class="c11" x="579" y="292" textLength="315">like Ilse Marrow, Pola Grint, Kest…</text>
+<path class="c10" transform="translate(903 278)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 297)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="311" textLength="126">Dot Dash Birch</text>
+<text class="c13" x="318" y="311" textLength="135">Birch Telegraph</text>
+<text class="c11" x="579" y="311" textLength="315">like Copper Static, Ilse Marrow, J…</text>
+<path class="c10" transform="translate(903 297)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 316)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="330" textLength="27">N29</text>
+<text class="c13" x="318" y="330" textLength="135">Night Bus Atlas</text>
+<text class="c11" x="579" y="330" textLength="315">like Pola Grint, Low Tide Bureau, …</text>
+<path class="c10" transform="translate(903 316)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 335)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="349" textLength="81">Reef Time</text>
+<text class="c13" x="318" y="349" textLength="108">Coral Minute</text>
+<text class="c11" x="579" y="349" textLength="315">like Ilse Marrow, Pola Grint, Kest…</text>
+<path class="c10" transform="translate(903 335)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 354)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="368" textLength="90">Peat Smoke</text>
+<text class="c13" x="318" y="368" textLength="99">Fen &amp; Ember</text>
+<text class="c11" x="579" y="368" textLength="315">like Low Tide Bureau, Juno Bracken…</text>
+<path class="c10" transform="translate(903 354)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 373)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="387" textLength="90">Tidal Bell</text>
+<text class="c13" x="318" y="387" textLength="135">Saltmarsh Choir</text>
+<text class="c11" x="579" y="387" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c10" transform="translate(903 373)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 392)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="406" textLength="108">Margin Notes</text>
+<text class="c13" x="318" y="406" textLength="81">Ada Quill</text>
+<text class="c11" x="579" y="406" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c10" transform="translate(903 392)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 411)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="425" textLength="108">Second Ridge</text>
+<text class="c13" x="318" y="425" textLength="90">Orrin Fell</text>
+<text class="c11" x="579" y="425" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c10" transform="translate(903 411)" d="M4.5 0v19"/>
+</g>
+<g id="g15">
+<rect class="c10" x="21" y="126" width="882" height="19"/>
+<path class="c10" transform="translate(12 126)" d="M4.5 0v19"/>
+<text class="c0" x="30" y="140" textLength="45">Steam</text>
+<text class="c0" x="318" y="140" textLength="144">Distant Kitchens</text>
+<text class="c0" x="579" y="140" textLength="315">wishlist · like Ottoline Vesk, The…</text>
+<path class="c3 h" transform="translate(903 126)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 202)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="216" textLength="108">Pressed Fern</text>
+<text class="c13" x="318" y="216" textLength="144">Static Herbarium</text>
+<text class="c11" x="579" y="216" textLength="315">like Nine Quiet Machines, Velvet A…</text>
+<path class="c10" transform="translate(903 202)" d="M4.5 0v19"/>
+</g>
+<g id="g16" class="z">
+<rect class="c10" x="678" y="12" width="63" height="19"/>
+<text class="c3 b m" x="25.5" y="26">♫</text>
+<text class="c5 b" x="39" y="26" textLength="9">i</text>
+<text class="c6 b" x="48" y="26" textLength="9">d</text>
+<text class="c7 b" x="57" y="26" textLength="9">e</text>
+<text class="c8 b" x="66" y="26" textLength="9">l</text>
+<text class="c9 b" x="75" y="26" textLength="9">i</text>
+<text class="c10 b" x="84" y="26" textLength="9">a</text>
+<text class="c11" x="120" y="26" textLength="54">1 Home</text>
+<text class="c11" x="192" y="26" textLength="72">2 Albums</text>
+<text class="c11" x="282" y="26" textLength="81">3 Artists</text>
+<text class="c11" x="381" y="26" textLength="99">4 Playlists</text>
+<text class="c11" x="498" y="26" textLength="72">5 Search</text>
+<text class="c11" x="588" y="26" textLength="81">6 Playing</text>
+<text class="c0" x="687" y="26" textLength="45">7 New</text>
+<text class="c12 m" x="808.5" y="26">●</text>
+<text class="c12" x="822" y="26" textLength="81">Navidrome</text>
+</g>
+<g id="g17" class="z">
+<path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
+<text class="c3 b" x="39" y="45" textLength="81">New music</text>
+<text class="c11" x="129" y="45" textLength="153">· week of 15 June</text>
+<path class="c10" transform="translate(291 31)" d="M0 9.5h612"/>
+<path class="c10" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c10" transform="translate(12 430)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c10" transform="translate(21 430)" d="M0 9.5h882"/>
+<path class="c10" transform="translate(903 430)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<text class="c3 b" x="21" y="539" textLength="45">enter</text>
+<text class="c11" x="75" y="539" textLength="36">open</text>
+<text class="c3 b" x="129" y="539" textLength="9">w</text>
+<text class="c11" x="147" y="539" textLength="72">wishlist</text>
+<text class="c3 b" x="237" y="539" textLength="9">x</text>
+<text class="c11" x="255" y="539" textLength="126">not interested</text>
+<text class="c3 b" x="399" y="539" textLength="9">i</text>
+<text class="c11" x="417" y="539" textLength="27">why</text>
+<text class="c3 b" x="462" y="539" textLength="9">.</text>
+<text class="c11" x="480" y="539" textLength="99">all actions</text>
+<text class="c3 b" x="597" y="539" textLength="9">?</text>
+<text class="c11" x="615" y="539" textLength="36">keys</text>
+<text class="c3 b" x="669" y="539" textLength="9">q</text>
+<text class="c11" x="687" y="539" textLength="36">quit</text>
+</g>
+<g id="g18" class="z">
+<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<text class="c3 b" x="30" y="64" textLength="144">Similar artists&#39;</text>
+<path class="c10" transform="translate(903 50)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 69)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="83" textLength="81">Antipodes</text>
+<text class="c13" x="318" y="83" textLength="135">Hollow Meridian</text>
+<text class="c11" x="579" y="83" textLength="315">out 6 June · like Velvet Abacus, C…</text>
+<path class="c10" transform="translate(903 69)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="102" textLength="90">Second Fix</text>
+<text class="c13" x="318" y="102" textLength="126">Echo Carpentry</text>
+<text class="c11" x="579" y="102" textLength="315">coming 26 June · like Ilse Marrow,…</text>
+<path class="c10" transform="translate(903 88)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 107)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 107)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 126)" d="M4.5 0v19"/>
+<text class="c3 b" x="30" y="140" textLength="99">New artists</text>
+<path class="c10" transform="translate(903 126)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 145)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="159" textLength="135">Saltmarsh Choir</text>
+<text class="c13" x="318" y="159" textLength="63">ambient</text>
+<text class="c11" x="579" y="159" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c10" transform="translate(903 145)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 164)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="178" textLength="81">Ada Quill</text>
+<text class="c13" x="318" y="178" textLength="81">post-rock</text>
+<text class="c11" x="579" y="178" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c10" transform="translate(903 164)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 183)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="197" textLength="90">Orrin Fell</text>
+<text class="c13" x="318" y="197" textLength="36">folk</text>
+<text class="c11" x="579" y="197" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c10" transform="translate(903 183)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 202)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="216" textLength="144">Distant Kitchens</text>
+<text class="c13" x="318" y="216" textLength="63">ambient</text>
+<text class="c11" x="579" y="216" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c10" transform="translate(903 202)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 221)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="235" textLength="216">The Paper Cranes Society</text>
+<text class="c13" x="318" y="235" textLength="81">dream pop</text>
+<text class="c11" x="579" y="235" textLength="315">like The Harbour Lamps, Nine Quiet…</text>
+<path class="c10" transform="translate(903 221)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 240)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="254" textLength="117">Marit Solbakk</text>
+<text class="c13" x="318" y="254" textLength="90">electronic</text>
+<text class="c11" x="579" y="254" textLength="315">like Nine Quiet Machines, Velvet A…</text>
+<path class="c10" transform="translate(903 240)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 259)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="273" textLength="117">Roan Halloway</text>
+<text class="c13" x="318" y="273" textLength="36">folk</text>
+<text class="c11" x="579" y="273" textLength="315">like The Harbour Lamps, Nine Quiet…</text>
+<path class="c10" transform="translate(903 259)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 278)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="292" textLength="144">Static Herbarium</text>
+<text class="c13" x="318" y="292" textLength="81">dream pop</text>
+<text class="c11" x="579" y="292" textLength="315">like Nine Quiet Machines, Velvet A…</text>
+<path class="c10" transform="translate(903 278)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 297)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="311" textLength="135">Hollow Meridian</text>
+<text class="c13" x="318" y="311" textLength="36">jazz</text>
+<text class="c11" x="579" y="311" textLength="315">like Velvet Abacus, Copper Static,…</text>
+<path class="c10" transform="translate(903 297)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 316)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="330" textLength="126">The Lower Case</text>
+<text class="c13" x="318" y="330" textLength="90">electronic</text>
+<text class="c11" x="579" y="330" textLength="315">like Velvet Abacus, Copper Static,…</text>
+<path class="c3 h" transform="translate(903 316)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 335)" d="M4.5 0v19"/>
+<path class="c3 h" transform="translate(903 335)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 354)" d="M4.5 0v19"/>
+<text class="c3 b" x="30" y="368" textLength="72">Wishlist</text>
+<path class="c3 h" transform="translate(903 354)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 373)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="387" textLength="45">Steam</text>
+<text class="c13" x="318" y="387" textLength="144">Distant Kitchens</text>
+<text class="c11" x="579" y="387" textLength="126">on Supper Club</text>
+<path class="c3 h" transform="translate(903 373)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 392)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="406" textLength="72">Fjordlys</text>
+<text class="c13" x="318" y="406" textLength="117">Marit Solbakk</text>
+<path class="c3 h" transform="translate(903 392)" d="M4.5 0v19"/>
+<rect class="c10" x="21" y="411" width="882" height="19"/>
+<path class="c10" transform="translate(12 411)" d="M4.5 0v19"/>
+<text class="c0" x="30" y="425" textLength="63">Joinery</text>
+<text class="c0" x="318" y="425" textLength="126">Echo Carpentry</text>
+<path class="c3 h" transform="translate(903 411)" d="M4.5 0v19"/>
+</g>
+<g id="g19" class="z">
+<path class="c1" transform="translate(12 449)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c1" transform="translate(21 449)" d="M0 9.5h9"/>
+<text class="c11" x="39" y="463" textLength="135">Nothing playing</text>
+<path class="c1" transform="translate(183 449)" d="M0 9.5h720"/>
+<path class="c1" transform="translate(903 449)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c1" transform="translate(12 468)" d="M4.5 0v19"/>
+<text class="c11" x="30" y="482" textLength="315">Press Enter on an album or a track.</text>
+<path class="c1" transform="translate(903 468)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 487)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(903 487)" d="M4.5 0v19"/>
+</g>
+<g id="g20" class="z">
+<path class="c1" transform="translate(12 506)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c1" transform="translate(21 506)" d="M0 9.5h9"/>
+<text class="c2" x="39" y="520" textLength="396">Distant Kitchens – Steam is on your wishlist</text>
+<path class="c1" transform="translate(444 506)" d="M0 9.5h459"/>
+<path class="c1" transform="translate(903 506)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+</g>
+</svg>

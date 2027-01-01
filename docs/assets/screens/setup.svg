@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 924 518" width="924" height="518">
+<style>
+text{fill:currentColor;font:15px "Cascadia Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;white-space:pre}
+rect{fill:currentColor}
+path{stroke:currentColor;stroke-width:1.2;fill:none}
+.h{stroke-width:3.5}
+.b{font-weight:700}
+.i{font-style:italic}
+.u{text-decoration:underline}
+.m{text-anchor:middle}
+.c0{color:#0d1117}
+.c1{color:#30363d}
+.c2{color:#e6edf3}
+.c3{color:#58a6ff}
+.c4{color:#bc8cff}
+.c5{color:#b190ff}
+.c6{color:#a695ff}
+.c7{color:#9998ff}
+.c8{color:#8c9cff}
+.c9{color:#7da0ff}
+.c10{color:#6ca3ff}
+.c11{color:#8b949e}
+.c12{color:#585858}
+@media (prefers-color-scheme:light){
+.c0{color:#ffffff}
+.c1{color:#d0d7de}
+.c2{color:#1f2328}
+.c3{color:#0969da}
+.c4{color:#8250df}
+.c5{color:#7855de}
+.c6{color:#6d59de}
+.c7{color:#625ddd}
+.c8{color:#5560dc}
+.c9{color:#4563db}
+.c10{color:#3166db}
+.c11{color:#6e7781}
+.c12{color:#585858}
+}
+</style>
+<rect class="c1" width="924" height="518" rx="9"/><rect class="c0" x="1" y="1" width="922" height="516" rx="8"/>
+<path class="c3" transform="translate(156 107)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c3" transform="translate(165 107)" d="M0 9.5h585"/>
+<path class="c3" transform="translate(750 107)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c3" transform="translate(156 126)" d="M4.5 0v19"/>
+<text class="c4 b m" x="196.5" y="140">♫</text>
+<text class="c6 b" x="210" y="140" textLength="9">i</text>
+<text class="c7 b" x="219" y="140" textLength="9">d</text>
+<text class="c8 b" x="228" y="140" textLength="9">e</text>
+<text class="c9 b" x="237" y="140" textLength="9">l</text>
+<text class="c10 b" x="246" y="140" textLength="9">i</text>
+<text class="c3 b" x="255" y="140" textLength="9">a</text>
+<path class="c3" transform="translate(750 126)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(156 145)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(750 145)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(156 164)" d="M4.5 0v19"/>
+<text class="c11" x="192" y="178" textLength="459">Where is your music? You can add more places later.</text>
+<path class="c3" transform="translate(750 164)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(156 183)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(750 183)" d="M4.5 0v19"/>
+<rect class="c3" x="318" y="202" width="72" height="19"/>
+<path class="c3" transform="translate(156 202)" d="M4.5 0v19"/>
+<text class="c2" x="192" y="216" textLength="36">Kind</text>
+<text class="c0 m" x="322.5" y="216">●</text>
+<text class="c0" x="336" y="216" textLength="54">Server</text>
+<text class="c11 m" x="412.5" y="216">○</text>
+<text class="c11" x="426" y="216" textLength="54">Folder</text>
+<text class="c11 m" x="511.5" y="216">←</text>
+<text class="c11 m" x="529.5" y="216">→</text>
+<text class="c11" x="543" y="216" textLength="81">to change</text>
+<path class="c3" transform="translate(750 202)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(156 221)" d="M4.5 0v19"/>
+<text class="c2" x="192" y="235" textLength="63">Address</text>
+<text class="c12" x="318" y="235" textLength="333">https://music.example.com or nas:4533</text>
+<path class="c3" transform="translate(750 221)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(156 240)" d="M4.5 0v19"/>
+<text class="c2" x="192" y="254" textLength="81">User name</text>
+<path class="c3" transform="translate(750 240)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(156 259)" d="M4.5 0v19"/>
+<text class="c2" x="192" y="273" textLength="72">Password</text>
+<path class="c3" transform="translate(750 259)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(156 278)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(750 278)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(156 297)" d="M4.5 0v19"/>
+<text class="c11" x="192" y="311" textLength="513">Navidrome or another Subsonic server. idelia doesn&#39;t save</text>
+<path class="c3" transform="translate(750 297)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(156 316)" d="M4.5 0v19"/>
+<text class="c11" x="192" y="330" textLength="117">the password.</text>
+<path class="c3" transform="translate(750 316)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(156 335)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(750 335)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(156 354)" d="M4.5 0v19"/>
+<text class="c2" x="192" y="368" textLength="63">[ Add ]</text>
+<text class="c2" x="273" y="368" textLength="72">[ Quit ]</text>
+<text class="c11" x="363" y="368" textLength="45">Help:</text>
+<text class="c2" x="417" y="368" textLength="198">[ idelia.cra.st/docs ]</text>
+<path class="c3" transform="translate(750 354)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(156 373)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c3" transform="translate(165 373)" d="M0 9.5h585"/>
+<path class="c3" transform="translate(750 373)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+</svg>

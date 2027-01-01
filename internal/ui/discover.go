@@ -187,7 +187,7 @@ func (a *App) newRows() []newRow {
 		}
 		add(x)
 	}
-	now := time.Now()
+	now := a.now()
 	for _, p := range []struct {
 		part string
 		rs   []suggest.Release
@@ -310,7 +310,7 @@ func released(date string, now time.Time) string {
 
 // homeNews are the rows on Home: wishes that are out, and some of the week.
 func (a *App) homeNews() []homeRow {
-	now, far := time.Now(), a.howFar()
+	now, far := a.now(), a.howFar()
 	var out []homeRow
 	for _, w := range a.o.Reactions.Wishes {
 		if w.Date != "" && w.Date <= now.Format(time.DateOnly) && w.Date > now.AddDate(0, 0, -outFor).Format(time.DateOnly) {
@@ -491,10 +491,15 @@ func (a *App) openNew(x newRow) tea.Cmd {
 }
 
 func (a *App) opened(m linkMsg) tea.Cmd {
+	text := m.site + " opens in your browser: " + m.what
 	if m.err != nil {
-		return a.say("No browser opened. The page is "+m.link, true)
+		text = "No browser opened. The page is " + m.link
 	}
-	return a.say(m.site+" opens in your browser: "+m.what, false)
+	if a.setup != nil {
+		a.setup.say(text, m.err != nil)
+		return nil
+	}
+	return a.say(text, m.err != nil)
 }
 
 // why shows all that is known about a suggestion.

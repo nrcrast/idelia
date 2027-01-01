@@ -53,7 +53,7 @@ func (a *App) pick() {
 	if loading && (a.picks.made || !a.homeLate) {
 		return
 	}
-	now := time.Now()
+	now := a.now()
 	libs := a.libraries()
 	a.picks = picks{made: !loading}
 	a.picks.rediscover = music.Rediscover(a.albums, rediscover, now, func(al music.Album) bool {
@@ -81,7 +81,7 @@ func (a *App) showHome() {
 		p := &parts[len(parts)-1]
 		p.rows = append(p.rows, treelist.Group{ID: id, Data: r, Heading: r.part})
 	}
-	now := time.Now()
+	now := a.now()
 	if s := a.player.State(); s.Count > 0 && !s.Playing && !s.Over {
 		add("continue", homeRow{part: "Continue", album: a.albumOf(s.Track), note: s.Track.Title + ", at " + clock(s.Position), goOn: true})
 	}

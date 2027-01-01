@@ -38,3 +38,5 @@ go.work.sum
 docs/_site/
 docs/.jekyll-cache/
 /web/dist/
+/docs/assets/mermaid.min.js
+/docs/Gemfile.lock

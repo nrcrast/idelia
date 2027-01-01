@@ -1,14 +1,9 @@
 title: idelia
-description: A music player for the terminal
-remote_theme: just-the-docs/just-the-docs@v0.10.0
-plugins:
-  - jekyll-remote-theme
-color_scheme: dark
-mermaid:
-  version: "11.17.2"
-aux_links:
-  GitHub: https://github.com/nrcrast/idelia
-search_enabled: true
+description: A music player for the terminal and the browser
+url: https://idelia.cra.st
+defaults:
+  - scope: { path: "" }
+    values: { layout: default }
 exclude:
   - Gemfile
   - Gemfile.lock

@@ -744,9 +744,11 @@ func (a *App) helpColumn(keys [][2]string, w int) []string {
 
 func (a *App) helpView(w, h int) string {
 	iw, ih := panel.Inner(w, h)
+	head := []string{" " + a.fg(a.theme.Accent).Bold(true).Render("Documentation") + a.fg(a.theme.Fg).Render("  "+docsAt) +
+		a.fg(a.theme.Muted).Render("  enter opens it"), ""}
 	lines := a.helpColumn(helpKeys, iw)
 	// In two columns if one is too short.
-	if len(lines) > ih && iw >= 100 {
+	if len(head)+len(lines) > ih && iw >= 100 {
 		half := len(helpKeys) / 2
 		for half < len(helpKeys) && helpKeys[half-1] != [2]string{} {
 			half++
@@ -755,6 +757,7 @@ func (a *App) helpView(w, h int) string {
 		right := strings.Join(a.helpColumn(helpKeys[half:], iw-iw/2), "\n")
 		lines = strings.Split(lipgloss.JoinHorizontal(lipgloss.Top, lipgloss.NewStyle().Width(iw/2).Render(left), right), "\n")
 	}
+	lines = append(head, lines...)
 	a.helpAt = min(a.helpAt, max(len(lines)-ih, 0))
 	counter := ""
 	if len(lines) > ih {

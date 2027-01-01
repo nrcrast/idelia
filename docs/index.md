@@ -1,31 +1,41 @@
 ---
-title: Home
+title: idelia
 nav_order: 1
+tab: Start
 ---
 
 # ♫ idelia
 
-A music player for the terminal and the browser. It plays from
-[Navidrome](https://www.navidrome.org) and other servers with the Subsonic API.
-In a terminal, it also plays from folders on your computer.
+A music player for the terminal and the browser. It plays from [Navidrome](https://www.navidrome.org) and other
+servers with the Subsonic API, and in a terminal also from folders on your computer.
 
-It is at an early stage.
+![idelia: an album is found and played, then its cover, the queue and the lyrics](assets/screens/play.svg)
 
-## Start
+**[Open it in your browser](https://idelia.cra.st)** to try it with your music server. There is nothing to install.
 
-- **In a browser:** open [idelia.cra.st](https://idelia.cra.st).
-- **In a terminal:** the [README](https://github.com/nrcrast/idelia#readme) shows how to install it.
-- [Using idelia](usage.md) has all keys.
+**Or install it in a terminal**, on Linux or macOS. It needs Go to build, and [mpv](https://mpv.io) to play:
 
-## More devices
+```
+git clone https://github.com/nrcrast/idelia
+cd idelia
+make build
+bin/idelia
+```
 
-- [How it fits together](overview.md): the parts of idelia, and which ones you need.
-- [A server at home](server.md): wishes, stations and suggestions on all your devices.
-- [Plugins](plugins.md): programs of your own that work with the server.
-- [Recommendations](recommendations.md): where the suggestions come from.
+## What it does
 
-## How it is built
+- **All libraries as one:** an album that is in several places is listed once, and the best copy plays.
+- **[Radio and stations](usage.md#radio):** music like what you play, or a genre and years, without an end.
+- **[New music](usage.md#new-music):** a list for each week and new releases, with the reason for each.
+- **[Lyrics](usage.md#lyrics):** they follow the music.
+- **[Playlists](usage.md#playlists):** the ones on your server, also for your other apps.
+- **[All your devices](server.md):** an optional server shares wishes, stations and lists between them.
 
-- [Components today](components.md): the packages, and what happens when an album plays.
-- [Planned](planned.md): what isn't built yet.
-- [Architecture proposal](architecture.md): the reasons behind the structure.
+idelia is at an early stage.
+
+## Where to go next
+
+- [Using idelia](usage.md) explains each screen and its keys.
+- [How it fits together](overview.md) shows which parts you need.
+- [Contributing](contributing.md) is for reports, ideas and code.
+- [The source is on GitHub](https://github.com/nrcrast/idelia).

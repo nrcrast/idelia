@@ -1,13 +1,23 @@
 ---
 title: Using idelia
 nav_order: 2
+tab: Using
 ---
 
 # Using idelia
 
-`?` shows the keys in the app.
+`?` shows the keys in the app. Enter then opens the part of this page about the screen you came from.
+
+## The first start
+
+idelia asks where your music is: on a server, or in a folder. You can add more libraries in the
+[settings](#settings).
+
+![The first screen: a server or a folder, its address, and the login](assets/screens/setup.svg)
 
 ## Home
+
+![Home, with this week's tracks, albums to rediscover, stations, and what changed recently](assets/screens/home.svg)
 
 What you see at the start:
 
@@ -45,6 +55,8 @@ settings (`s`) changes that to 30 seconds, 2 minutes, or no limit. Playing somet
 These work on every screen, except while you type.
 
 ## Albums, artists and tracks
+
+![The albums beside the tracks of the selected one](assets/screens/albums.svg)
 
 | Key | |
 | --- | --- |
@@ -88,6 +100,8 @@ that artist or track and goes on with similar artists that you own. On the track
 plays now, the music isn't interrupted: only what comes after it changes, and Up next
 stays. "Go on with music like what plays" in the menu (`.`) does that from anywhere.
 
+![A radio starts from an album; the queue fills with similar artists](assets/screens/radio.svg)
+
 - No artist returns within five tracks, and no track within 200, unless you have too
   little music for that.
 - The artist you started from returns now and then, so that it doesn't drift away.
@@ -128,6 +142,8 @@ type your [ListenBrainz](https://listenbrainz.org) user name; your plays have to
 there, which Navidrome can do. Before that, nothing is asked. After it, ListenBrainz
 learns the name and which artists are looked up, once a day. The first time takes up
 to a minute, in the background.
+
+![A track of the week, why it is suggested, and how it goes on the wishlist](assets/screens/discover.svg)
 
 - **This week:** 25 tracks by artists you don't own or know. The list stays for the
   week; its artists then rest for four weeks. A song is never suggested twice.
@@ -216,6 +232,8 @@ computers, and new lists come without idelia being opened. It can also tell your
 These are the playlists of your server, so other apps see your changes. Folders
 have none.
 
+![Four playlists, one of them read-only](assets/screens/playlists.svg)
+
 | Key | |
 | --- | --- |
 | Enter | play the playlist; in an open one, play from that track |
@@ -279,6 +297,8 @@ Numbers are part of the text while you are in the field. After Tab or Esc, `1` t
 `6` shows the current track with its cover, beside the queue or, in windows under
 100 columns, above it.
 
+![The cover of what plays beside the queue](assets/screens/queue.svg)
+
 The queue has two parts. **Up next** is what you added with `a` or `A`. The rest
 comes from the album you started. When the current track ends, Up next plays
 first, then the rest of the album.
@@ -309,7 +329,15 @@ The queue and your place in it are kept when you quit. idelia never starts playi
 | `r` | read the libraries again, without a scan |
 | `q` | quit |
 
+## Settings
+
+`s` shows the settings. `←` and `→` change one, and the text below explains it.
+
+![The settings, in groups, with an explanation at the bottom](assets/screens/settings.svg)
+
 ## Lyrics
+
+![Lyrics beside the cover, with the current line marked](assets/screens/playing.svg)
 
 Tab on screen `6` shows the lyrics of what plays. Lyrics with times follow the music;
 scroll with `↑` `↓` or the wheel, and they follow again after five seconds. They come

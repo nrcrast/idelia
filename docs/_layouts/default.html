@@ -1,0 +1,109 @@
+{%- comment -%}
+The docs look like idelia. Pages are plain Markdown; "tab" in their front matter names their tab, and "nav_order" sorts
+them. Nothing may load from elsewhere: the web player at the same address keeps its key in the browser.
+{%- endcomment -%}
+{%- assign pages = site.pages | where_exp: "p", "p.tab" | sort: "nav_order" -%}
+{%- capture contents -%}
+{%- assign parts = content | split: '<h2 id="' -%}
+<ul>
+{%- for part in parts offset: 1 -%}
+{%- assign id = part | split: '"' | first -%}
+{%- assign head = part | split: '</h2>' | first -%}
+{%- assign start = id | append: '">' -%}
+<li><a href="#{{ id }}">{{ head | replace_first: start, '' | strip_html }}</a></li>
+{%- endfor -%}
+</ul>
+{%- endcapture -%}
+{%- assign siblings = pages | where: "tab", page.tab -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>{% if page.url == "/" %}idelia: {{ site.description | downcase }}{% else %}{{ page.title }} · idelia{% endif %}</title>
+<meta name="description" content="{{ site.description }}">
+<link rel="canonical" href="{{ page.url | replace: '.html', '' | absolute_url }}">
+<link rel="icon" type="image/svg+xml" href="{{ '/assets/icon.svg' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+<script defer src="{{ '/assets/site.js' | relative_url }}" data-mermaid="{{ '/assets/mermaid.min.js' | relative_url }}"></script>
+</head>
+<body>
+<a class="skip" href="#_main">To the text</a>
+<header class="top">
+<a class="mark" href="{{ '/' | relative_url }}"><span aria-hidden="true">♫</span> idelia</a>
+<nav class="tabs" aria-label="Pages">
+{%- assign last = "" -%}{%- assign n = 0 -%}
+{%- for p in pages -%}
+{%- if p.tab != last -%}
+{%- assign n = n | plus: 1 -%}{%- assign last = p.tab -%}
+<a href="{{ p.url | relative_url }}" data-key="{{ n }}"{% if p.tab == page.tab %} aria-current="page"{% endif %}><span class="n">{{ n }}</span> {{ p.tab }}</a>
+{%- endif -%}
+{%- endfor -%}
+</nav>
+<a class="github" href="https://github.com/nrcrast/idelia">GitHub</a>
+<a class="player" href="/" data-key="w"><span class="dot" aria-hidden="true">●</span> web player</a>
+</header>
+
+<aside class="side">
+{%- if siblings.size > 1 -%}
+<nav class="panel" aria-label="{{ page.tab }}"><h2 class="title">{{ page.tab }}</h2>
+<ul>{% for p in siblings %}<li><a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}>{{ p.title }}</a></li>{% endfor %}</ul>
+</nav>
+{%- endif -%}
+{%- if parts.size > 1 -%}
+<nav class="panel contents" aria-label="On this page"><h2 class="title">On this page</h2>{{ contents }}</nav>
+{%- endif -%}
+</aside>
+
+<div class="frame" aria-hidden="true"><span class="title">{{ page.title }}</span><span class="place"></span></div>
+
+<main id="_main" tabindex="-1">
+{%- if siblings.size > 1 -%}
+<nav class="narrow" aria-label="{{ page.tab }}">{% for p in siblings %}<a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}>{{ p.title }}</a>{% endfor %}</nav>
+{%- endif -%}
+{%- if parts.size > 1 -%}
+<details class="narrow"><summary>On this page</summary>{{ contents }}</details>
+{%- endif -%}
+<article>
+{{ content }}
+</article>
+{%- for p in pages -%}{%- if p.url == page.url -%}{%- assign at = forloop.index0 -%}{%- endif -%}{%- endfor -%}
+{%- assign before = at | minus: 1 -%}{%- assign after = at | plus: 1 -%}
+<nav class="next" aria-label="Next and previous page">
+{%- if at > 0 -%}<a rel="prev" href="{{ pages[before].url | relative_url }}">← {{ pages[before].title }}</a>{%- endif -%}
+{%- if after < pages.size -%}<a rel="next" href="{{ pages[after].url | relative_url }}">{{ pages[after].title }} →</a>{%- endif -%}
+</nav>
+<p class="source"><a href="https://github.com/nrcrast/idelia/edit/main/docs/{{ page.path }}">Change this page</a> <a href="{{ '/contributing' | relative_url }}">Contribute</a> <a href="https://github.com/nrcrast/idelia">GitHub</a></p>
+</main>
+
+<footer class="keys">
+<span class="hint"><kbd>1-7</kbd> pages</span>
+<span class="hint"><kbd>j k</kbd> move</span>
+<button type="button" class="needs-js" data-do="search"><kbd>/</kbd> search</button>
+<button type="button" class="needs-js" data-do="help"><kbd>?</kbd> keys</button>
+<a class="wide" href="/"><kbd>w</kbd> web player</a>
+</footer>
+
+<dialog id="_search" aria-label="Search">
+<h2 class="title">Search</h2>
+<input type="search" aria-label="Search the documentation" placeholder="Type to search" autocomplete="off" spellcheck="false" role="combobox" aria-controls="_found" aria-expanded="true">
+<ul id="_found" role="listbox" aria-label="Results"></ul>
+<p class="hint" aria-live="polite"></p>
+</dialog>
+<dialog id="_keys" aria-label="Keys">
+<h2 class="title">Keys</h2>
+<dl>
+<div><dt>1 to 7</dt><dd>the pages named at the top</dd></div>
+<div><dt>j k</dt><dd>down, up</dd></div>
+<div><dt>g G</dt><dd>to the start, to the end</dd></div>
+<div><dt>/</dt><dd>search</dd></div>
+<div><dt>w</dt><dd>idelia in the browser</dd></div>
+<div><dt>?</dt><dd>this help</dd></div>
+<div><dt>esc</dt><dd>back</dd></div>
+</dl>
+<form method="dialog"><button>[ Close ]</button></form>
+</dialog>
+</body>
+</html>

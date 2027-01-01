@@ -1,6 +1,6 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
-.PHONY: build linux test check page serve-page
+.PHONY: build linux test check page serve-page docs pictures demo
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-X main.version=$(VERSION)" -o bin/idelia ./cmd/idelia
 
@@ -24,3 +24,16 @@ page:
 
 serve-page: page
 	go run ./web/serve
+
+# idelia with an invented library, without a music server.
+demo:
+	go run ./tools/demo
+
+# The documentation: make docs, then open the address it prints. It needs Ruby and Bundler.
+docs:
+	.github/mermaid.sh
+	cd docs && bundle install && bundle exec jekyll serve --baseurl /docs
+
+# Draws the pictures of idelia in the docs again, after a change that is seen in them.
+pictures:
+	IDELIA_PICTURES=write go test -count=1 -run 'TestPictures$$' ./internal/app

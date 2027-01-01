@@ -43,7 +43,11 @@ func (o Options) sharing(c config.Config, j *joined) (ui.Sharing, error) {
 		// The files above are newer than the copy from now on.
 		_ = os.Remove(copied)
 		if o.ListenBrainz != nil {
-			s.Discover = SuggestOptions{CacheDir: o.CacheDir, WeeksPath: weeks, ListenBrainz: o.ListenBrainz}.lists
+			sg := SuggestOptions{CacheDir: o.CacheDir, WeeksPath: weeks, ListenBrainz: o.ListenBrainz}
+			if o.Now != nil {
+				sg.Now = o.Now()
+			}
+			s.Discover = sg.lists
 		}
 		s.HandOver = handOver(filepath.Join(dir, "handed.json"))
 		return s, nil

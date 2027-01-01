@@ -34,10 +34,11 @@ type Options struct {
 	StationsPath  string             // default: stations.json beside the queue
 	// ListenBrainz knows similar artists, for the radio; nil for none.
 	ListenBrainz *listenbrainz.Client
-	MPV          string        // the mpv program; default "mpv"
-	MPVArgs      []string      // added to mpv's arguments, for tests
-	CheckEvery   time.Duration // how often servers are asked for changes
-	Static       bool          // no blinking cursors, for tests
+	MPV          string           // the mpv program; default "mpv"
+	MPVArgs      []string         // added to mpv's arguments, for tests
+	CheckEvery   time.Duration    // how often servers are asked for changes
+	Static       bool             // no blinking cursors, for tests
+	Now          func() time.Time // for what depends on the day; default time.Now
 	// Covers is the way to draw them here, whatever the settings say; from
 	// $IDELIA_COVERS.
 	Covers string
@@ -207,6 +208,7 @@ func New(o Options) (*ui.App, func(), error) {
 		Similar:    similar,
 		Config:     c,
 		Static:     o.Static,
+		Now:        o.Now,
 		CheckEvery: o.CheckEvery,
 		Player:     p,
 		Keep:       keep,
