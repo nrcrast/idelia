@@ -36,6 +36,25 @@ type Joining struct {
 	Fetcher bool `json:"fetcher,omitempty"`
 }
 
+// Login asks for access with the login of the user whose music the server
+// plays. Each kind of music server has its own way to sign in.
+type Login struct {
+	Name     string         `json:"name"` // of the device
+	Subsonic *SubsonicLogin `json:"subsonic,omitempty"`
+}
+
+// SubsonicLogin has a salt and the hash of the password with it.
+type SubsonicLogin struct {
+	User  string `json:"user"`
+	Salt  string `json:"salt"`
+	Token string `json:"token"`
+}
+
+// For says what a code is for.
+type For struct {
+	Fetcher bool `json:"fetcher,omitempty"` // a program that fetches music
+}
+
 // Joined is the answer.
 type Joined struct {
 	Key string `json:"key"`
@@ -45,6 +64,7 @@ type Joined struct {
 type Code struct {
 	Code  string    `json:"code"`
 	Until time.Time `json:"until"`
+	For
 }
 
 // Device is one that has access.
@@ -127,7 +147,23 @@ func (c *Client) Key() string { return c.key }
 // Pair gets access with a code. After that, the client has a key.
 func (c *Client) Pair(ctx context.Context, code, name string) error {
 	var j Joined
-	if err := c.do(ctx, http.MethodPost, "pair", Joining{Code: code, Name: name}, &j); err != nil {
+	err := c.do(ctx, http.MethodPost, "pair", Joining{Code: code, Name: name}, &j)
+	return c.join(j, err)
+}
+
+// SignIn gets access with the music server's user name and password.
+func (c *Client) SignIn(ctx context.Context, user, password, name string) error {
+	x := subsonic.NewCredentials(user, password)
+	var j Joined
+	err := c.do(ctx, http.MethodPost, "signin", Login{Name: name, Subsonic: &SubsonicLogin{User: user, Salt: x.Salt, Token: x.Token}}, &j)
+	if err != nil && err.Error() == subsonic.ErrRefused.Error() {
+		return subsonic.ErrRefused
+	}
+	return c.join(j, err)
+}
+
+func (c *Client) join(j Joined, err error) error {
+	if err != nil {
 		return err
 	}
 	if j.Key == "" {
@@ -142,9 +178,15 @@ func (c *Client) Sync(ctx context.Context, q share.Request) (a share.Reply, err 
 	return a, c.do(ctx, http.MethodPost, "sync", q, &a)
 }
 
-// NewCode returns a code for another device.
-func (c *Client) NewCode(ctx context.Context) (x Code, err error) {
-	return x, c.do(ctx, http.MethodPost, "code", nil, &x)
+// NewCode returns a code for another device, or for a program.
+func (c *Client) NewCode(ctx context.Context, what For) (x Code, err error) {
+	if err := c.do(ctx, http.MethodPost, "code", what, &x); err != nil {
+		return Code{}, err
+	}
+	if x.For != what {
+		return Code{}, errors.New("the idelia server is older and has no codes for programs; update it")
+	}
+	return x, nil
 }
 
 // Devices returns those that have access.

@@ -174,6 +174,40 @@ func (k keeper) Library(name string) (config.Library, error) {
 	return c.Libraries[i], nil
 }
 
+// SignIn has the music server check a login. Only the user whose login is kept
+// here gets in, as what is shared is theirs.
+func (k keeper) SignIn(ctx context.Context, x api.Login) error {
+	c, err := config.Load(k.config)
+	if err != nil {
+		return errors.New("the server's config can't be read")
+	}
+	ls := slices.DeleteFunc(c.Libraries, func(l config.Library) bool { return l.Type == config.TypeFolder }) // has no login
+	if len(ls) == 0 {
+		return errors.New("the idelia server doesn't know your music server yet; use a code from “idelia pair”")
+	}
+	ctx, cancel := context.WithTimeout(ctx, loginLimit)
+	defer cancel()
+	tried := map[string]bool{}
+	refused, s := error(subsonic.ErrRefused), x.Subsonic
+	for _, l := range ls {
+		if l.Type != config.TypeSubsonic || s == nil || !strings.EqualFold(l.User, s.User) || s.Salt == "" || s.Token == "" || tried[l.URL] {
+			continue
+		}
+		tried[l.URL] = true
+		sv, err := subsonic.New(l.Name, l.URL, subsonic.Credentials{User: l.User, Salt: s.Salt, Token: s.Token})
+		if err == nil {
+			_, err = sv.Ping(ctx)
+		}
+		if err == nil {
+			return nil
+		}
+		if !errors.Is(err, subsonic.ErrRefused) {
+			refused = errors.New("the idelia server can't reach your music server; use a code")
+		}
+	}
+	return refused
+}
+
 // change changes the server's config.
 func (k keeper) change(ctx context.Context, do func(*config.Config) error) error {
 	return k.locked(ctx, "config.lock", func() error {

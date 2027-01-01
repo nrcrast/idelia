@@ -227,7 +227,9 @@ func (a *App) gotServer(m serverMsg) tea.Cmd {
 		}
 	} else {
 		items = append(items, menuItem{label: "Pair another device", part: "shows a code for it", run: func() tea.Cmd {
-			return a.askNewCode(m.from)
+			return a.askNewCode(m.from, api.For{})
+		}}, menuItem{label: "Pair a program", part: "shows a code for one that fetches music", run: func() tea.Cmd {
+			return a.askNewCode(m.from, api.For{Fetcher: true})
 		}})
 		items = append(items, a.serverSetup(m)...)
 		for _, d := range m.devices {
@@ -359,11 +361,11 @@ func (a *App) tell(text string, do func(context.Context) error) tea.Cmd {
 	})
 }
 
-func (a *App) askNewCode(c *api.Client) tea.Cmd {
+func (a *App) askNewCode(c *api.Client, what api.For) tea.Cmd {
 	return tea.Batch(a.say("Asking the idelia server…", false), func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), serverTime)
 		defer cancel()
-		code, err := c.NewCode(ctx)
+		code, err := c.NewCode(ctx, what)
 		return codeMsg{c, code, err}
 	})
 }
@@ -374,7 +376,11 @@ func (a *App) gotCode(m codeMsg) tea.Cmd {
 	case m.err != nil:
 		return a.say("That didn't work: "+m.err.Error(), true)
 	default:
-		a.choose("Code for another device", []menuItem{{label: m.code.Code, part: "works once, until " + m.code.Until.Local().Format("15:04"), run: func() tea.Cmd { return nil }}}, nil)
+		title := "Code for another device"
+		if m.code.Fetcher {
+			title = "Code for a program that fetches music"
+		}
+		a.choose(title, []menuItem{{label: m.code.Code, part: "works once, until " + m.code.Until.Local().Format("15:04"), run: func() tea.Cmd { return nil }}}, nil)
 	}
 	return nil
 }
