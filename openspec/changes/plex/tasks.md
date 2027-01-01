@@ -11,7 +11,7 @@ Each part works by itself and is tried by the user before the next one starts.
 - [x] 1.5 Loudness. Verify: tests of the values by track and album; levels compared with a measurement of the same files.
 - [x] 1.6 Signing in: the screen with the code, choosing a server and a library, an address typed by hand. Verify: end-to-end tests, also with a code that runs out, no server, several servers, and plex.tv not answering.
 - [x] 1.7 A Plex library beside others. Verify: an end-to-end test with an album that is also in a Subsonic library and a folder.
-- [ ] 1.8 The user tries it.
+- [x] 1.8 The user tries it.
 
 ## 2. The extras
 
