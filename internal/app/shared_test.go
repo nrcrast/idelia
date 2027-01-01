@@ -113,6 +113,7 @@ func TestServerIsAskedAgain(t *testing.T) {
 	h := emptyServer(t)
 	h.setUp(t)
 	h.z.down.Store(true)
+	h.hour = time.Hour // or a slow machine is always making them
 	h.run(t)
 	o := h.computer(t)
 	s := startHome(t, 150, 40, o)
