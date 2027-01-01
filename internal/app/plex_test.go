@@ -235,6 +235,9 @@ func TestPlexRadioAndLyrics(t *testing.T) {
 	s.sees("radio like Seed", "with 6 similar artists")
 	s.press("2", "g", "enter", "6", "tab")
 	s.sees("Lyrics · ", "▸ Begin")
+	srv.SetWordless(true)
+	s.press("tab", "2", "down", "enter", "6", "tab")
+	s.sees("can't load them now")
 }
 
 func TestPlexScan(t *testing.T) {

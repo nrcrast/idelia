@@ -112,6 +112,10 @@ func (c *Client) ArtistInfo(ctx context.Context, artistID string) (mbid string, 
 	return mbid, similar, nil
 }
 
+// errWords is for lyrics that the server lists, but can't get from the service
+// that has them.
+var errWords = errors.New("Plex lists lyrics for it, but can't load them now")
+
 // Lyrics returns the words of a track, or nil if the server has none.
 func (c *Client) Lyrics(ctx context.Context, t music.Track) (*lyrics.Lyrics, error) {
 	m, err := c.one(ctx, t.ID)
@@ -122,6 +126,7 @@ func (c *Client) Lyrics(ctx context.Context, t music.Track) (*lyrics.Lyrics, err
 		return nil, err
 	}
 	var best *lyrics.Lyrics
+	var failed error
 	if p := m.part(); p != nil {
 		for _, s := range p.Stream {
 			if s.Type != 4 || !strings.HasPrefix(s.Key, "/library/streams/") {
@@ -129,12 +134,15 @@ func (c *Client) Lyrics(ctx context.Context, t music.Track) (*lyrics.Lyrics, err
 			}
 			l, err := c.words(ctx, s.Key)
 			if err != nil {
-				return nil, err
+				failed = err // another one may work
 			}
 			if l != nil && (best == nil || l.Timed && !best.Timed) {
 				best = l
 			}
 		}
+	}
+	if best == nil {
+		return nil, failed
 	}
 	return best, nil
 }
@@ -143,7 +151,7 @@ func (c *Client) Lyrics(ctx context.Context, t music.Track) (*lyrics.Lyrics, err
 func (c *Client) words(ctx context.Context, path string) (*lyrics.Lyrics, error) {
 	resp, err := c.ask(ctx, http.MethodGet, path, nil, nil)
 	if errors.Is(err, errGone) {
-		return nil, nil
+		return nil, errWords
 	}
 	if err != nil {
 		return nil, err

@@ -17,7 +17,7 @@ albums each:
 | `albumGain` | -18 minus the loudness of the album's loudest track, in 20 of 20 albums |
 | Similar artists | 3 that are in the library, 12 names in the artist's tags |
 | "Sounds similar" | nothing |
-| Lyrics | for 18 of 40 tracks, with times |
+| Lyrics | listed for 92 of 200 tracks, mostly without times; the server answers 404 to most of them, as it gets none from Plex's service |
 | Playlists | normal and smart ones |
 | Other websites | allowed once signed in |
 | The access that ends after 7 days | works at plex.tv, also renewed with the key; the server answers 401 to it |

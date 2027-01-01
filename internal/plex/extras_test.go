@@ -211,6 +211,13 @@ func TestLyrics(t *testing.T) {
 			t.Errorf("%+v %v", w, err)
 		}
 	}
+	s.SetWordless(true)
+	if w, err := l.Lyrics(ctx, music.Track{ID: plextest.TrackKey(0, 1)}); w != nil || err == nil || !strings.Contains(err.Error(), "can't load") {
+		t.Errorf("listed, but not there: %+v %v", w, err)
+	}
+	if w, err := l.Lyrics(ctx, music.Track{ID: plextest.TrackKey(0, 2)}); w != nil || err != nil {
+		t.Errorf("not listed: %+v %v", w, err)
+	}
 }
 
 func TestScan(t *testing.T) {

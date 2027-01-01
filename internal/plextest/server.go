@@ -82,6 +82,7 @@ type Server struct {
 	calls    []string
 	hosts    []map[string]any
 	similar  map[string][]string
+	wordless bool // lyrics are listed, but can't be loaded
 	lists    []*Playlist
 	last     int // the last number given to a list or an item
 	scans    int
@@ -151,6 +152,9 @@ func (s *Server) Lose(key string) { s.do(func() { s.gone[key] = true }) }
 func (s *Server) SetSimilar(artist string, similar ...string) {
 	s.do(func() { s.similar[artist] = similar })
 }
+
+// SetWordless makes lyrics impossible to load, though they are still listed.
+func (s *Server) SetWordless(v bool) { s.do(func() { s.wordless = v }) }
 
 // SetPlaylists replaces all playlists.
 func (s *Server) SetPlaylists(ps ...Playlist) {
@@ -438,6 +442,10 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(200)
 	case r.Method == "GET" && streamPath.MatchString(path):
 		n, _ := strconv.Atoi(streamPath.FindStringSubmatch(path)[1])
+		if s.wordless {
+			http.NotFound(w, r)
+			return
+		}
 		a := s.albums[n-1]
 		var lines []any
 		timed := "1"
