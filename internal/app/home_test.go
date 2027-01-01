@@ -3,18 +3,24 @@ package app_test
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/nrcrast/idelia/internal/app"
 	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/demo"
+	"github.com/nrcrast/idelia/internal/listenbrainz"
 	"github.com/nrcrast/idelia/internal/player"
 	"github.com/nrcrast/idelia/internal/subsonic"
 	"github.com/nrcrast/idelia/internal/subsonictest"
+	"github.com/nrcrast/idelia/internal/ui/theme"
 )
 
 // withHistory starts with a server on which some albums have been played.
@@ -52,7 +58,7 @@ func kept(t *testing.T, path, want string) {
 func TestHome(t *testing.T) {
 	t.Parallel()
 	needMPV(t)
-	o, _ := withHistory(t)
+	o, srv := withHistory(t)
 	s := startHome(t, 118, 30, o)
 	s.sees("Rediscover", "last played in", "never played", "Recently changed", "added yesterday")
 	rows := slices.DeleteFunc(strings.Split(s.now(), "\n")[2:], func(l string) bool {
@@ -80,11 +86,16 @@ func TestHome(t *testing.T) {
 	kept(t, o.QueuePath, `"position":2`) // even if idelia never gets to quit
 	s.quit()
 
+	// The music goes on before the server has listed the albums.
+	release := srv.HoldLists()
+	defer release()
 	s = startHome(t, 118, 30, o)
 	s.sees("Continue", "Two, at 0:2", "Press space to go on with Two at 0:2")
 	s.press("g", "enter")
 	s.sees("Playing · 2 of 4", "0:2")
 	s.loses("Continue")
+	release()
+	s.sees("Rediscover")
 
 	// Right opens the album, / searches everything, and Esc comes back.
 	s.press("g", "right")
@@ -251,4 +262,43 @@ func TestGainSettings(t *testing.T) {
 	saved(t, o.ConfigPath, func(c config.Config) bool { return c.ReplayGain == "auto" && c.ReplayGainBoost == -2 })
 	s.press("esc")
 	s.sees("Playing")
+}
+
+// withSlowLists opens New before its lists are there; release lets them come.
+func withSlowLists(t *testing.T) (s *screen, release func()) {
+	t.Helper()
+	needMPV(t)
+	_, _, options := invented(t, theme.Terminal{})
+	arrive := make(chan struct{})
+	release = sync.OnceFunc(func() { close(arrive) })
+	lists := demo.ListenBrainz(pictureDay)
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-arrive; lists.ServeHTTP(w, r) }))
+	t.Cleanup(func() { release(); slow.Close() })
+	o := options(nil)
+	o.ListenBrainz = listenbrainz.At(slow.URL, slow.URL, "test")
+	s = startHome(t, 100, 24, o)
+	s.press("7")
+	s.sees("Wishlist", "Fjordlys", "Joinery")
+	return s, release
+}
+
+// New opens at its start, also when that arrives after the wishlist.
+func TestNewStartsAtTheTop(t *testing.T) {
+	t.Parallel()
+	s, release := withSlowLists(t)
+	release()
+	s.sees("Saltmarsh Choir")
+	s.press("i")
+	s.sees("Saltmarsh Choir · why?", "This week")
+}
+
+// Whoever has moved in the list stays on the same row.
+func TestNewStaysWhereTheUserIs(t *testing.T) {
+	t.Parallel()
+	s, release := withSlowLists(t)
+	s.press("down")
+	release()
+	s.sees("New artists", "Joinery")
+	s.press("i")
+	s.sees("Echo Carpentry · why?")
 }
