@@ -58,6 +58,9 @@ The first device also sends the login of your music server and your ListenBrainz
 
 1. On a paired device, press `s` and choose "idelia server".
 2. Choose "Pair another device". idelia shows a code.
+
+   ![The menu of the idelia server: pair a device or a plugin, and what has access](assets/screens/server.svg)
+
 3. On the new device, press `s` and choose "idelia server". Type the address, then the code.
 
 ## Give it an address
@@ -84,6 +87,8 @@ you trust everyone. Never open this port to the internet.
 
 1. Open the address of your idelia server in a desktop browser.
 2. Sign in with the user name and password of your music server.
+
+![The first screen in the browser, with the address of the idelia server filled in](assets/screens/web.svg)
 
 - **First device:** a new idelia server doesn't know your music server yet. Choose "Code" instead of the login.
 - **Who can sign in:** only the user whose music the idelia server plays.

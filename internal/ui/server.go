@@ -88,7 +88,7 @@ func (a *App) openServer() tea.Cmd {
 	case c == nil:
 		return a.askServer("")
 	}
-	return tea.Batch(a.say("Asking the idelia server…", false), func() tea.Msg {
+	return tea.Batch(a.say(askingServer, false), func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), serverTime)
 		defer cancel()
 		m := serverMsg{from: c}
@@ -216,6 +216,7 @@ func (a *App) shareAs(c config.Config) (tea.Cmd, bool) {
 
 // gotServer shows the menu of the server.
 func (a *App) gotServer(m serverMsg) tea.Cmd {
+	a.answered()
 	if m.from != a.o.Server || a.settings == nil || a.covered() {
 		return nil // the user has gone on
 	}
@@ -372,7 +373,7 @@ func (a *App) askLeave(m serverMsg) tea.Cmd {
 // tell does something on the server, and says so.
 func (a *App) tell(text string, do func(context.Context) error) tea.Cmd {
 	c := a.o.Server
-	return tea.Batch(a.say("Asking the idelia server…", false), func() tea.Msg {
+	return tea.Batch(a.say(askingServer, false), func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), serverTime)
 		defer cancel()
 		return toldMsg{c, text, do(ctx)}
@@ -380,7 +381,7 @@ func (a *App) tell(text string, do func(context.Context) error) tea.Cmd {
 }
 
 func (a *App) askNewCode(c *api.Client, what api.For) tea.Cmd {
-	return tea.Batch(a.say("Asking the idelia server…", false), func() tea.Msg {
+	return tea.Batch(a.say(askingServer, false), func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), serverTime)
 		defer cancel()
 		code, err := c.NewCode(ctx, what)
@@ -388,7 +389,17 @@ func (a *App) askNewCode(c *api.Client, what api.For) tea.Cmd {
 	})
 }
 
+const askingServer = "Asking the idelia server…"
+
+// answered takes away that the server is being asked, once it has answered.
+func (a *App) answered() {
+	if a.notice == askingServer {
+		a.notice = ""
+	}
+}
+
 func (a *App) gotCode(m codeMsg) tea.Cmd {
+	a.answered()
 	switch {
 	case m.from != a.o.Server || a.covered():
 	case m.err != nil:

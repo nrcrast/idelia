@@ -140,7 +140,7 @@ func (a *App) hand(m handMsg) tea.Cmd {
 	}
 	monday := a.disc.lists.Monday
 	if monday.IsZero() {
-		monday = suggest.Monday(time.Now())
+		monday = suggest.Monday(a.now())
 	}
 	msg := suggest.NewMessage(monday, a.disc.lists.Week, a.o.Reactions, a.disc.owned, there)
 	type tried struct {

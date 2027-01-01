@@ -5,6 +5,8 @@ A music player for the terminal and the browser. It plays from
 In a terminal, it also plays from folders on your computer. Show each library by
 itself, or all of them as one.
 
+![idelia: an album is found and played, then its cover, the queue and the lyrics](docs/assets/screens/play.svg)
+
 It is at an early stage.
 
 - **Try it in a browser:** [idelia.cra.st](https://idelia.cra.st) needs no installation.
@@ -63,6 +65,11 @@ lists the rest. [How it works](https://idelia.cra.st/docs/recommendations).
 Enter plays, Space pauses, `a` adds to the queue, `/` filters, `1` to `7` change
 the screen, `.` shows what can be done, and `?` shows all keys. [Using idelia](https://idelia.cra.st/docs/usage)
 explains the rest.
+
+## Contributing
+
+Reports, ideas and code are welcome. `make demo` starts idelia with an invented library, without a music server. See
+the [guidelines](CONTRIBUTING.md).
 
 ## Licence
 

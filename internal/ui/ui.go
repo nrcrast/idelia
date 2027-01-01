@@ -118,6 +118,8 @@ type Options struct {
 	Look theme.Terminal
 	// Static stops cursors blinking, for tests.
 	Static bool
+	// Now is the time for what depends on the day; default time.Now.
+	Now func() time.Time
 }
 
 type pane int
@@ -616,6 +618,14 @@ func (a *App) tellNews(text string) tea.Cmd {
 		return tea.Tick(time.Second, func(time.Time) tea.Msg { return newsMsg{text} })
 	}
 	return a.say(text, false)
+}
+
+// now is the time for what depends on the day.
+func (a *App) now() time.Time {
+	if a.o.Now != nil {
+		return a.o.Now()
+	}
+	return time.Now()
 }
 
 func (a *App) say(text string, isErr bool) tea.Cmd {

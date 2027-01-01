@@ -17,6 +17,7 @@ import (
 	"github.com/nrcrast/idelia/internal/subsonictest"
 	"github.com/nrcrast/idelia/internal/suggest"
 	"github.com/nrcrast/idelia/internal/ui"
+	"github.com/nrcrast/idelia/internal/ui/theme"
 )
 
 // memory is a browser's storage.
@@ -50,6 +51,11 @@ func (m *memory) has(text string) bool {
 // openPage opens idelia in a tab. from is the server that the page is from.
 func openPage(t *testing.T, k page.Kept, from string) *screen {
 	t.Helper()
+	return openPageAs(t, k, from, theme.Terminal{}, 120, 44)
+}
+
+func openPageAs(t *testing.T, k page.Kept, from string, look theme.Terminal, w, h int) *screen {
+	t.Helper()
 	a := &page.App{Kept: k, Name: "Firefox on Linux"}
 	o, err := a.Options(context.Background(), from)
 	if err != nil {
@@ -57,12 +63,15 @@ func openPage(t *testing.T, k page.Kept, from string) *screen {
 	}
 	p := player.New(player.Options{Source: a.Servers.Source, Check: a.Servers.Check, Report: a.Servers.Report, Args: []string{"--ao=null"}}, player.Saved{Volume: 50})
 	o.Player, o.Static, o.Keep, o.CheckEvery = p, true, func() error { return nil }, 100*time.Millisecond
+	if look != (theme.Terminal{}) {
+		o.Look = look
+	}
 	x, err := ui.New(o)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &screen{t: t, w: 120, h: 44}
-	s.prog = tea.NewProgram(model{x, s}, tea.WithInput(nil), tea.WithoutRenderer(), tea.WithoutSignalHandler(), tea.WithWindowSize(120, 44))
+	s := &screen{t: t, w: w, h: h}
+	s.prog = tea.NewProgram(model{x, s}, tea.WithInput(nil), tea.WithoutRenderer(), tea.WithoutSignalHandler(), tea.WithWindowSize(w, h))
 	done := make(chan struct{})
 	go func() { _, _ = s.prog.Run(); close(done) }()
 	s.quit = sync.OnceFunc(func() { s.prog.Quit(); <-done; p.Close() })

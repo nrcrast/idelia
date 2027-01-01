@@ -37,8 +37,8 @@ main:focus { outline: none; }
 .tabs a:hover { color: var(--fg); }
 .tabs a[aria-current] { background: var(--accent); color: var(--selected-fg); font-weight: 700; }
 .tabs a:focus-visible { outline-offset: -2px; }
-.player { color: var(--muted); }
-.player:hover { color: var(--fg); }
+.player, .github { color: var(--muted); }
+.player:hover, .github:hover { color: var(--fg); }
 .dot { color: var(--success); }
 
 /* Panels */
@@ -60,14 +60,13 @@ main:focus { outline: none; }
 .place { position: absolute; top: -.8em; right: 1ch; padding: 0 1ch; background: var(--bg); color: var(--muted); }
 .place:empty { display: none; }
 main { margin: 0 1ch 0 calc(var(--side) + 2ch); padding: calc(var(--top) + 1.2rem) 3ch calc(var(--bottom) + 2rem); min-height: 100vh; }
-article > *, .next { max-width: 92ch; margin-left: auto; margin-right: auto; }
+article > *, .next, .source { max-width: 92ch; margin-left: auto; margin-right: auto; }
 
 /* The bottom row */
 .keys { position: fixed; inset: auto 0 0; height: calc(var(--bottom) + .4rem); z-index: 3; display: flex; align-items: end; gap: 2ch; padding: 0 2ch .25rem; background: var(--bg); color: var(--muted); white-space: nowrap; }
 .keys kbd { color: var(--accent); font: inherit; font-weight: 700; }
 .keys a, .keys button { color: inherit; text-decoration: none; }
 .keys a:hover, .keys button:hover { color: var(--fg); }
-.source { margin-left: auto; }
 html:not(.js) :is(.needs-js, .hint, kbd) { display: none; }
 
 /* Text */
@@ -121,6 +120,9 @@ article > .diagram { max-width: none; margin-block: 1.4rem; overflow-x: auto; te
 .next { display: flex; justify-content: space-between; gap: 2ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .next a { text-decoration: none; }
 .next a[rel=next] { margin-left: auto; text-align: right; }
+.source { display: flex; flex-wrap: wrap; gap: 0 3ch; margin-top: 1rem; margin-bottom: 0; }
+.source a { color: var(--muted); }
+.source a:hover { color: var(--fg); }
 
 /* Search and help */
 dialog { overflow: visible; width: min(76ch, calc(100vw - 4ch)); margin: 12vh auto auto; padding: 1.1rem 2ch .8rem; border: 1px solid var(--focus); border-radius: 7px; background: var(--bg); color: var(--fg); }
@@ -142,7 +144,7 @@ dialog .title { color: var(--fg); }
 .narrow { display: none; }
 @media (max-width: 62rem) {
   :root { --top: 2.9rem; --bottom: 0rem; }
-  .side, .frame, .keys, .player { display: none; }
+  .side, .frame, .keys, .player, .github { display: none; }
   .top { padding-bottom: 0; border-bottom: 1px solid var(--border); }
   main { margin: 0; padding: calc(var(--top) + 1rem) 2ch 3rem; }
   nav.narrow { display: flex; flex-wrap: wrap; gap: .3rem 2ch; margin: 0 auto 1rem; max-width: 92ch; }
@@ -157,8 +159,10 @@ dialog .title { color: var(--fg); }
 @media (max-width: 40rem) {
   body, button, input { font-size: 14px; }
   input { font-size: 16px; }
+  article p:has(> img:only-child) { overflow-x: auto; }
+  article p > img:only-child { width: 660px; max-width: none; }
   .mark { font-size: 0; }
   .mark span { font-size: 16px; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-@media print { .top, .side, .frame, .keys, .next, .copy, .narrow { display: none !important; } main { margin: 0; padding: 0; } }
+@media print { .top, .side, .frame, .keys, .next, .copy, .narrow, .source { display: none !important; } main { margin: 0; padding: 0; } }

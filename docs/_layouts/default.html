@@ -42,6 +42,7 @@ them. Nothing may load from elsewhere: the web player at the same address keeps 
 {%- endif -%}
 {%- endfor -%}
 </nav>
+<a class="github" href="https://github.com/nrcrast/idelia">GitHub</a>
 <a class="player" href="/" data-key="w"><span class="dot" aria-hidden="true">●</span> web player</a>
 </header>
 
@@ -74,6 +75,7 @@ them. Nothing may load from elsewhere: the web player at the same address keeps 
 {%- if at > 0 -%}<a rel="prev" href="{{ pages[before].url | relative_url }}">← {{ pages[before].title }}</a>{%- endif -%}
 {%- if after < pages.size -%}<a rel="next" href="{{ pages[after].url | relative_url }}">{{ pages[after].title }} →</a>{%- endif -%}
 </nav>
+<p class="source"><a href="https://github.com/nrcrast/idelia/edit/main/docs/{{ page.path }}">Change this page</a> <a href="{{ '/contributing' | relative_url }}">Contribute</a> <a href="https://github.com/nrcrast/idelia">GitHub</a></p>
 </main>
 
 <footer class="keys">
@@ -82,7 +84,6 @@ them. Nothing may load from elsewhere: the web player at the same address keeps 
 <button type="button" class="needs-js" data-do="search"><kbd>/</kbd> search</button>
 <button type="button" class="needs-js" data-do="help"><kbd>?</kbd> keys</button>
 <a class="wide" href="/"><kbd>w</kbd> web player</a>
-<a class="source" href="https://github.com/nrcrast/idelia">GitHub</a>
 </footer>
 
 <dialog id="_search" aria-label="Search">

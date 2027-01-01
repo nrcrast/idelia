@@ -1,0 +1,220 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 924 594" width="924" height="594">
+<style>
+text{fill:currentColor;font:15px "Cascadia Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;white-space:pre}
+rect{fill:currentColor}
+path{stroke:currentColor;stroke-width:1.2;fill:none}
+.h{stroke-width:3.5}
+.b{font-weight:700}
+.i{font-style:italic}
+.u{text-decoration:underline}
+.m{text-anchor:middle}
+.c0{color:#0d1117}
+.c1{color:#30363d}
+.c2{color:#e6edf3}
+.c3{color:#bc8cff}
+.c4{color:#b190ff}
+.c5{color:#a695ff}
+.c6{color:#9998ff}
+.c7{color:#8c9cff}
+.c8{color:#7da0ff}
+.c9{color:#6ca3ff}
+.c10{color:#58a6ff}
+.c11{color:#8b949e}
+.c12{color:#3fb950}
+.c13{color:#bcc4cc}
+@media (prefers-color-scheme:light){
+.c0{color:#ffffff}
+.c1{color:#d0d7de}
+.c2{color:#1f2328}
+.c3{color:#8250df}
+.c4{color:#7855de}
+.c5{color:#6d59de}
+.c6{color:#625ddd}
+.c7{color:#5560dc}
+.c8{color:#4563db}
+.c9{color:#3166db}
+.c10{color:#0969da}
+.c11{color:#6e7781}
+.c12{color:#1a7f37}
+.c13{color:#41474e}
+}
+</style>
+<rect class="c1" width="924" height="594" rx="9"/><rect class="c0" x="1" y="1" width="922" height="592" rx="8"/>
+<rect class="c10" x="579" y="12" width="99" height="19"/>
+<text class="c3 b m" x="25.5" y="26">♫</text>
+<text class="c5 b" x="39" y="26" textLength="9">i</text>
+<text class="c6 b" x="48" y="26" textLength="9">d</text>
+<text class="c7 b" x="57" y="26" textLength="9">e</text>
+<text class="c8 b" x="66" y="26" textLength="9">l</text>
+<text class="c9 b" x="75" y="26" textLength="9">i</text>
+<text class="c10 b" x="84" y="26" textLength="9">a</text>
+<text class="c11" x="120" y="26" textLength="54">1 Home</text>
+<text class="c11" x="192" y="26" textLength="72">2 Albums</text>
+<text class="c11" x="282" y="26" textLength="81">3 Artists</text>
+<text class="c11" x="381" y="26" textLength="99">4 Playlists</text>
+<text class="c11" x="498" y="26" textLength="72">5 Search</text>
+<text class="c0" x="588" y="26" textLength="81">6 Playing</text>
+<text class="c11" x="687" y="26" textLength="45">7 New</text>
+<text class="c12 m" x="808.5" y="26">●</text>
+<text class="c12" x="822" y="26" textLength="81">Navidrome</text>
+<path class="c1" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c1" transform="translate(21 31)" d="M0 9.5h9"/>
+<text class="c11" x="39" y="45" textLength="135">Paused · 1 of 6</text>
+<path class="c1" transform="translate(183 31)" d="M0 9.5h198"/>
+<path class="c1" transform="translate(381 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c10" transform="translate(390 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c10" transform="translate(399 31)" d="M0 9.5h9"/>
+<text class="c3 b" x="417" y="45" textLength="45">Queue</text>
+<text class="c11" x="471" y="45" textLength="153">· 6 tracks, 31:11</text>
+<path class="c10" transform="translate(633 31)" d="M0 9.5h270"/>
+<path class="c10" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<rect class="c10" x="399" y="50" width="504" height="19"/>
+<path class="c1" transform="translate(12 50)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 50)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 50)" d="M4.5 0v19"/>
+<text class="c0 m" x="403.5" y="64">▸</text>
+<text class="c0" x="417" y="64" textLength="180">Harbour, Before Dawn</text>
+<text class="c0" x="624" y="64" textLength="189">Mirrorfen · Lanterns…</text>
+<text class="c0" x="858" y="64" textLength="36">4:12</text>
+<path class="c10" transform="translate(903 50)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 69)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 69)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 69)" d="M4.5 0v19"/>
+<text class="c2" x="417" y="83" textLength="72">Lanterns</text>
+<text class="c13" x="624" y="83" textLength="189">Mirrorfen · Lanterns…</text>
+<text class="c11" x="858" y="83" textLength="36">5:03</text>
+<path class="c10" transform="translate(903 69)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 88)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 88)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 88)" d="M4.5 0v19"/>
+<text class="c2" x="417" y="102" textLength="144">The Ferry Sleeps</text>
+<text class="c13" x="624" y="102" textLength="189">Mirrorfen · Lanterns…</text>
+<text class="c11" x="858" y="102" textLength="36">3:47</text>
+<path class="c10" transform="translate(903 88)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 107)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 107)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 107)" d="M4.5 0v19"/>
+<text class="c2" x="417" y="121" textLength="99">Salt Meadow</text>
+<text class="c13" x="624" y="121" textLength="189">Mirrorfen · Lanterns…</text>
+<text class="c11" x="858" y="121" textLength="36">6:20</text>
+<path class="c10" transform="translate(903 107)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 126)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 126)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 126)" d="M4.5 0v19"/>
+<text class="c2" x="417" y="140" textLength="144">Undertow, Slowly</text>
+<text class="c13" x="624" y="140" textLength="189">Mirrorfen · Lanterns…</text>
+<text class="c11" x="858" y="140" textLength="36">4:38</text>
+<path class="c10" transform="translate(903 126)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 145)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 145)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 145)" d="M4.5 0v19"/>
+<text class="c2" x="417" y="159" textLength="189">All the Lights at On…</text>
+<text class="c13" x="624" y="159" textLength="189">Mirrorfen · Lanterns…</text>
+<text class="c11" x="858" y="159" textLength="36">7:11</text>
+<path class="c10" transform="translate(903 145)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 164)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 164)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 164)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 164)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 183)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 183)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 183)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 183)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 202)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 202)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 202)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 202)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 221)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 221)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 221)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 221)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 240)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 240)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 240)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 240)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 259)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 259)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 259)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 259)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 278)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 278)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 278)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 278)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 297)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 297)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 297)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 297)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 316)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 316)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 316)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 316)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 335)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 335)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 335)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 335)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 354)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 354)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 354)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 354)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 373)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 373)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 373)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 373)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 392)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 392)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 392)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 392)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 411)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 411)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 411)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 411)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 430)" d="M4.5 0v19"/>
+<text class="c3 b" x="30" y="444" textLength="180">Harbour, Before Dawn</text>
+<path class="c1" transform="translate(381 430)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 430)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 430)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 449)" d="M4.5 0v19"/>
+<text class="c13" x="30" y="463" textLength="81">Mirrorfen</text>
+<path class="c1" transform="translate(381 449)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 449)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 449)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 468)" d="M4.5 0v19"/>
+<text class="c11" x="30" y="482" textLength="342">Lanterns for the Tide · 2019 · track …</text>
+<path class="c1" transform="translate(381 468)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 468)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 468)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 487)" d="M4.5 0v19"/>
+<text class="c11" x="30" y="501" textLength="126">Navidrome FLAC</text>
+<path class="c1" transform="translate(381 487)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 487)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 487)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 506)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(381 506)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(390 506)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 506)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 525)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c1" transform="translate(21 525)" d="M0 9.5h360"/>
+<path class="c1" transform="translate(381 525)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<path class="c10" transform="translate(390 525)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c10" transform="translate(399 525)" d="M0 9.5h504"/>
+<path class="c10" transform="translate(903 525)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<text class="c2" x="21" y="558" textLength="36">1:00</text>
+<path class="c3 h" transform="translate(66 544)" d="M0 9.5h189"/>
+<path class="c1" transform="translate(255 544)" d="M0 9.5h603"/>
+<text class="c2" x="867" y="558" textLength="36">4:12</text>
+<text class="c3 b" x="21" y="577" textLength="45">space</text>
+<text class="c11" x="75" y="577" textLength="36">play</text>
+<text class="c3 b" x="129" y="577" textLength="45">enter</text>
+<text class="c11" x="183" y="577" textLength="126">play from here</text>
+<text class="c3 b" x="327" y="577" textLength="27">tab</text>
+<text class="c11" x="363" y="577" textLength="54">lyrics</text>
+<text class="c3 b" x="435" y="577" textLength="9">x</text>
+<text class="c11" x="453" y="577" textLength="54">remove</text>
+<text class="c3 b" x="525" y="577" textLength="9">.</text>
+<text class="c11" x="543" y="577" textLength="99">all actions</text>
+<text class="c3 b" x="660" y="577" textLength="9">?</text>
+<text class="c11" x="678" y="577" textLength="36">keys</text>
+<text class="c3 b" x="732" y="577" textLength="9">q</text>
+<text class="c11" x="750" y="577" textLength="36">quit</text>
+<image x="30" y="50" width="342" height="361" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAFACAMAAAD6TlWYAAAAM1BMVEUUIT2IYif8oxHCghxOQTInR3F8g5E6bqXl5eXwxHu6x9WPqcXq1LD2s0Zki7WVmZCbiFtVOWbKAAAFFklEQVR42uyd3XLjNgxGIVJbU3/Zvv/Tdjqd6bip7UgkSBHgOXd7k1hnPgAUpHUEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD6YPoXXFwVF16AyFPuwg9gsUAeEt8zxXCJiMMn5ov2/iHOmBMRkSlkQwwzw0cMlfQNrlBD38gKlfT9TRRhdJQxUb3U8X3xGy2Ec6zhb5wQTqEaQ4Qwhor4H8dzqMyMPwze6s+1wRiaEPGHwVv9OTXY0J9Lg039OTTY2J87g1NoziSc/zgP3unPk8FwEwwQBsmt/pwYnMONzDTA4dtgvFdgpIAHL+JwOxTwyEU8hw6YCeCwEewigJYjGDpBhCXgkKvBEIigiwBajWDsR2AURvB4gziGQAS9BNBiBKe+BNobI6EzqODBangKgRr2VMEhUMFD1fAUAjXsq4KN1TAC3VWwrRpGoMMKNlXDCHRYwZZqGIGedqkWt6oh0AQRiEC7AqcQmCIIRCACEYhABIpwI2LvViR0CwIRiEAEIlCEY4zvYwwCEYhABCIQgZ5eDjT2imCvAgWBCESg4SnCuzEIRKDpJigIHEYg70gjkBq2XMEI9FjDpiqY/63psIZFqOFxKpjvTPBXwyLU8EgV3F0E7fnju7NcjZFZiOBoAewqgiYD2FEEbQawowgaDWA3EbQaQL7J3EkE7Qawk9sRy/5k4i7YehFH2/74m0rWi3gS80QK2HARz4LB4f3x113NGnTjj79wbdOgI3+3GHTl7waDzvw1N+jOX+NRHMUhU+AO2EgVzyIYxN9tBh37E5mrj5Lo2l/9YRzFPRPjt99GOMsYRE/l++uZP64z5VDFYMz6KBmX/OsZeTyTrrME0ywZl/x4Rv7zrzXjx9kWmHHB6weB22gRzAngpixwtyxwVxaY0wTTYdffkUpboIbAfawAfha4DhXBIxXPkO8Ct6EiuKfiFqgi0OxJJukLzGqCaRnnDPO9Bf5PIFwEgQhEIAIRCAhEIAIRCAhEoAOBX1smv/80w+/ca/w6ITBvo2VrLbjnXuN2QuAj94enw/Um+tUuS1ng7j6A5wSu3iOYH8D1lMDNewT3pNcCdQUaeTiSKgvMb4Jp8fso5E0LVBaYfAfwrMDVdQSXpDlDXgrcXEcwqbZAdYGH3zPMeYElTXD3e4Z52QLZxuhvYwCBCEQgAgGBCEQgAgGBCLQpsGQh0+tKYS+7pq2lwORsEXhd4KPwty2uNtFvd1n1BCZ3AbwqcPUWwdIArhcFbt4imOq0wHoCDz+PQrIEFjfB3dUZ5m0LrCcwHa4CeF3g6iqCe6o0Q94L3DxF8Ei1WmBNgYufM0yOwMdWTD8vlZdfC9uYxtsYQCACEYhAQCACEYhAQCACbQosX8jc/3BE5RK2WwUetheBJQIfKr99N72J/rjObyMwHdYDmC9wtR5BnQCu2QI34xE8UvUW2ETgYvdRSKFApSaYTJ9hPrfANgIX0wEsEbiajmBK9WfIDwI3yxFcUoMW2EjgbvcMUyYQipYJgEAEIhCBgEAEIhCBgEAE2hT4telh553yD19dflWg1kKm4cORQ/Ejb10JXGwtAnUEPhQ/TTK1if55nd9e4GItgBoCV2sR1Py8q4LAzVgEl9SyBbYWuNt5FKImULUJpsPSGeZEC2wucDcVQB2Bq6UIHqntDDkjcLMUwT21bYFnBGreDVe/Idb9rF8qAgGBCEQgAgGBCEQgAgGBCESgK/4aAMsXTxsvbCioAAAAAElFTkSuQmCC"/>
+</svg>

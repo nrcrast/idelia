@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 924 632" width="924" height="632">
+<style>
+text{fill:currentColor;font:15px "Cascadia Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;white-space:pre}
+rect{fill:currentColor}
+path{stroke:currentColor;stroke-width:1.2;fill:none}
+.h{stroke-width:3.5}
+.b{font-weight:700}
+.i{font-style:italic}
+.u{text-decoration:underline}
+.m{text-anchor:middle}
+.c0{color:#0d1117}
+.c1{color:#30363d}
+.c2{color:#e6edf3}
+.c3{color:#bc8cff}
+.c4{color:#b190ff}
+.c5{color:#a695ff}
+.c6{color:#9998ff}
+.c7{color:#8c9cff}
+.c8{color:#7da0ff}
+.c9{color:#6ca3ff}
+.c10{color:#58a6ff}
+.c11{color:#8b949e}
+.c12{color:#3fb950}
+@media (prefers-color-scheme:light){
+.c0{color:#ffffff}
+.c1{color:#d0d7de}
+.c2{color:#1f2328}
+.c3{color:#8250df}
+.c4{color:#7855de}
+.c5{color:#6d59de}
+.c6{color:#625ddd}
+.c7{color:#5560dc}
+.c8{color:#4563db}
+.c9{color:#3166db}
+.c10{color:#0969da}
+.c11{color:#6e7781}
+.c12{color:#1a7f37}
+}
+</style>
+<rect class="c1" width="924" height="632" rx="9"/><rect class="c0" x="1" y="1" width="922" height="630" rx="8"/>
+<rect class="c10" x="678" y="12" width="63" height="19"/>
+<text class="c3 b m" x="25.5" y="26">♫</text>
+<text class="c5 b" x="39" y="26" textLength="9">i</text>
+<text class="c6 b" x="48" y="26" textLength="9">d</text>
+<text class="c7 b" x="57" y="26" textLength="9">e</text>
+<text class="c8 b" x="66" y="26" textLength="9">l</text>
+<text class="c9 b" x="75" y="26" textLength="9">i</text>
+<text class="c10 b" x="84" y="26" textLength="9">a</text>
+<text class="c11" x="120" y="26" textLength="54">1 Home</text>
+<text class="c11" x="192" y="26" textLength="72">2 Albums</text>
+<text class="c11" x="282" y="26" textLength="81">3 Artists</text>
+<text class="c11" x="381" y="26" textLength="99">4 Playlists</text>
+<text class="c11" x="498" y="26" textLength="72">5 Search</text>
+<text class="c11" x="588" y="26" textLength="81">6 Playing</text>
+<text class="c0" x="687" y="26" textLength="45">7 New</text>
+<text class="c12 m" x="808.5" y="26">●</text>
+<text class="c12" x="822" y="26" textLength="81">Navidrome</text>
+<path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
+<text class="c3 b" x="39" y="45" textLength="72">Settings</text>
+<text class="c11" x="120" y="45" textLength="81">· 1 of 12</text>
+<path class="c10" transform="translate(210 31)" d="M0 9.5h693"/>
+<path class="c10" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<text class="c11" x="30" y="64" textLength="72">Playback</text>
+<path class="c10" transform="translate(903 50)" d="M4.5 0v19"/>
+<rect class="c10" x="21" y="69" width="882" height="19"/>
+<path class="c10" transform="translate(12 69)" d="M4.5 0v19"/>
+<text class="c0" x="48" y="83" textLength="126">Preferred copy</text>
+<text class="c0 m" x="250.5" y="83">‹</text>
+<text class="c0" x="264" y="83" textLength="72">Lossless</text>
+<text class="c0 m" x="349.5" y="83">›</text>
+<path class="c10" transform="translate(903 69)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
+<text class="c2" x="48" y="102" textLength="126">Equal loudness</text>
+<text class="c2" x="264" y="102" textLength="27">Off</text>
+<path class="c10" transform="translate(903 88)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 107)" d="M4.5 0v19"/>
+<text class="c2" x="48" y="121" textLength="135">Loudness change</text>
+<text class="c2" x="264" y="121" textLength="36">0 dB</text>
+<path class="c10" transform="translate(903 107)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 126)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 126)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 145)" d="M4.5 0v19"/>
+<text class="c11" x="30" y="159" textLength="153">Shuffle and radio</text>
+<path class="c10" transform="translate(903 145)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 164)" d="M4.5 0v19"/>
+<text class="c2" x="48" y="178" textLength="153">Skip short tracks</text>
+<text class="c2" x="264" y="178" textLength="126">Under 1 minute</text>
+<path class="c10" transform="translate(903 164)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 183)" d="M4.5 0v19"/>
+<text class="c2" x="48" y="197" textLength="108">Tracks ahead</text>
+<text class="c2" x="264" y="197" textLength="18">25</text>
+<path class="c10" transform="translate(903 183)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 202)" d="M4.5 0v19"/>
+<text class="c2" x="48" y="216" textLength="153">Tracks per refill</text>
+<text class="c2" x="264" y="216" textLength="18">50</text>
+<path class="c10" transform="translate(903 202)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 221)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 221)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 240)" d="M4.5 0v19"/>
+<text class="c11" x="30" y="254" textLength="63">Display</text>
+<path class="c10" transform="translate(903 240)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 259)" d="M4.5 0v19"/>
+<text class="c2" x="48" y="273" textLength="54">Covers</text>
+<text class="c2" x="264" y="273" textLength="81">Automatic</text>
+<path class="c10" transform="translate(903 259)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 278)" d="M4.5 0v19"/>
+<text class="c2" x="48" y="292" textLength="63">Colours</text>
+<text class="c2" x="264" y="292" textLength="63">default</text>
+<path class="c10" transform="translate(903 278)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 297)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 297)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 316)" d="M4.5 0v19"/>
+<text class="c11" x="30" y="330" textLength="99">Connections</text>
+<path class="c10" transform="translate(903 316)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 335)" d="M4.5 0v19"/>
+<text class="c2" x="48" y="349" textLength="99">Guitar tabs</text>
+<text class="c2" x="264" y="349" textLength="135">Ultimate Guitar</text>
+<path class="c10" transform="translate(903 335)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 354)" d="M4.5 0v19"/>
+<text class="c2" x="48" y="368" textLength="117">idelia server</text>
+<text class="c2" x="264" y="368" textLength="117">Not connected</text>
+<path class="c10" transform="translate(903 354)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 373)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(903 373)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 392)" d="M4.5 0v19"/>
+<text class="c11" x="30" y="406" textLength="81">Libraries</text>
+<path class="c10" transform="translate(903 392)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 411)" d="M4.5 0v19"/>
+<text class="c2" x="48" y="425" textLength="81">Navidrome</text>
+<text class="c2" x="264" y="425" textLength="81">16 albums</text>
+<path class="c10" transform="translate(903 411)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 430)" d="M4.5 0v19"/>
+<text class="c2" x="48" y="444" textLength="135">+ Add a library</text>
+<path class="c10" transform="translate(903 430)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 449)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(21 449)" d="M0 9.5h882"/>
+<path class="c10" transform="translate(903 449)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 468)" d="M4.5 0v19"/>
+<text class="c11" x="30" y="482" textLength="864">If several libraries have an album, the lossless copy plays. If the copies are equal, the one on</text>
+<path class="c10" transform="translate(903 468)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 487)" d="M4.5 0v19"/>
+<text class="c11" x="30" y="501" textLength="180">this computer plays.</text>
+<path class="c10" transform="translate(903 487)" d="M4.5 0v19"/>
+<path class="c10" transform="translate(12 506)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c10" transform="translate(21 506)" d="M0 9.5h882"/>
+<path class="c10" transform="translate(903 506)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<path class="c1" transform="translate(12 525)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c1" transform="translate(21 525)" d="M0 9.5h9"/>
+<text class="c11" x="39" y="539" textLength="288">Paused · 1 of 6 · Navidrome FLAC</text>
+<path class="c1" transform="translate(336 525)" d="M0 9.5h567"/>
+<path class="c1" transform="translate(903 525)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c1" transform="translate(12 544)" d="M4.5 0v19"/>
+<text class="c2 b" x="30" y="558" textLength="180">Harbour, Before Dawn</text>
+<text class="c11" x="228" y="558" textLength="297">Mirrorfen · Lanterns for the Tide</text>
+<path class="c1" transform="translate(903 544)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 563)" d="M4.5 0v19"/>
+<text class="c2" x="30" y="577" textLength="36">1:00</text>
+<path class="c3 h" transform="translate(75 563)" d="M0 9.5h180"/>
+<path class="c1" transform="translate(255 563)" d="M0 9.5h594"/>
+<text class="c2" x="858" y="577" textLength="36">4:12</text>
+<path class="c1" transform="translate(903 563)" d="M4.5 0v19"/>
+<path class="c1" transform="translate(12 582)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c1" transform="translate(21 582)" d="M0 9.5h882"/>
+<path class="c1" transform="translate(903 582)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<text class="c3 b" x="21" y="615" textLength="45">space</text>
+<text class="c11" x="75" y="615" textLength="36">play</text>
+<text class="c3 b m" x="133.5" y="615">←</text>
+<text class="c3 b m" x="142.5" y="615">→</text>
+<text class="c11" x="156" y="615" textLength="54">change</text>
+<text class="c3 b" x="228" y="615" textLength="9">a</text>
+<text class="c11" x="246" y="615" textLength="117">add a library</text>
+<text class="c3 b" x="381" y="615" textLength="9">x</text>
+<text class="c11" x="399" y="615" textLength="54">remove</text>
+<text class="c3 b" x="471" y="615" textLength="27">esc</text>
+<text class="c11" x="507" y="615" textLength="36">back</text>
+<text class="c3 b" x="561" y="615" textLength="9">?</text>
+<text class="c11" x="579" y="615" textLength="36">keys</text>
+</svg>

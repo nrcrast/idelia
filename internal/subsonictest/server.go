@@ -1,5 +1,5 @@
-// Package subsonictest is a fake Subsonic server for tests. Its music is
-// silence.
+// Package subsonictest is a fake Subsonic server for tests and for the demo.
+// Its music is silence.
 package subsonictest
 
 import (
@@ -37,13 +37,30 @@ type Album struct {
 	Changed           time.Time // default: Created
 	Plays             int
 	Played            time.Time
-	Folder            string   // the library it is in; default "Main"
-	PerDisc           int      // tracks on each disc; default all
-	DiscTitles        []string // may be shorter than there are discs
-	By                string   // its tracks' artist; default Artist
-	Cover             []byte   // a picture; none if empty
-	Lyrics            []Line   // of its first track
-	Untimed           bool     // the lyrics have no times
+	Folder            string          // the library it is in; default "Main"
+	PerDisc           int             // tracks on each disc; default all
+	DiscTitles        []string        // may be shorter than there are discs
+	By                string          // its tracks' artist; default Artist
+	Cover             []byte          // a picture; none if empty
+	Lyrics            []Line          // of its first track
+	Untimed           bool            // the lyrics have no times
+	Lengths           []time.Duration // of its tracks; default the server's
+}
+
+// long returns how long track i lasts, counted from 0.
+func (a Album) long(i int, otherwise time.Duration) time.Duration {
+	if i < len(a.Lengths) {
+		return a.Lengths[i]
+	}
+	return otherwise
+}
+
+func (a Album) seconds(otherwise time.Duration) int {
+	n := 0
+	for i := range a.Tracks {
+		n += int(a.long(i, otherwise).Seconds())
+	}
+	return n
 }
 
 // Line is a line of lyrics.
@@ -76,9 +93,15 @@ type Server struct {
 
 // New starts a server with albums whose tracks last length each.
 func New(t testing.TB, length time.Duration, albums ...Album) *Server {
+	s := Start(length, albums...)
+	t.Cleanup(s.Close)
+	return s
+}
+
+// Start is New without a test. The caller closes the server.
+func Start(length time.Duration, albums ...Album) *Server {
 	s := &Server{albums: albums, length: length, missing: map[string]bool{}, played: map[string]time.Time{}, counts: map[string]int{}, held: map[string]chan struct{}{}}
 	s.Server = httptest.NewServer(http.HandlerFunc(s.serve))
-	t.Cleanup(s.Close)
 	return s
 }
 
@@ -344,7 +367,15 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		music := Silence(s.length)
+		length := s.length
+		for _, a := range s.albums {
+			for i := range a.Lengths {
+				if fmt.Sprintf("%s-%d", a.ID, i+1) == q.Get("id") {
+					length = a.Lengths[i]
+				}
+			}
+		}
+		music := Silence(length)
 		if s.cut {
 			broken(w, r, music)
 			return
@@ -378,7 +409,7 @@ func (s *Server) albumsJSON(as []Album) []map[string]any {
 	out := []map[string]any{}
 	for _, a := range as {
 		x := map[string]any{"id": a.ID, "name": a.Title, "artist": a.Artist, "year": a.Year,
-			"songCount": len(a.Tracks), "duration": len(a.Tracks) * int(s.length.Seconds())}
+			"songCount": len(a.Tracks), "duration": a.seconds(s.length)}
 		if len(a.Genres) > 0 {
 			gs := []map[string]string{}
 			for _, g := range a.Genres {
@@ -416,7 +447,7 @@ func (s *Server) songs(a Album) []map[string]any {
 	}
 	for i, t := range a.Tracks {
 		out = append(out, map[string]any{"id": fmt.Sprintf("%s-%d", a.ID, i+1), "title": t, "artist": by, "album": a.Title, "albumId": a.ID, "coverArt": "al-" + a.ID,
-			"track": i%per + 1, "discNumber": i/per + 1, "suffix": suffix, "bitRate": 256, "duration": int(s.length.Seconds())})
+			"track": i%per + 1, "discNumber": i/per + 1, "suffix": suffix, "bitRate": 256, "duration": int(a.long(i, s.length).Seconds())})
 	}
 	return out
 }

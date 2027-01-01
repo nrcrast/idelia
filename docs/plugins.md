@@ -48,6 +48,8 @@ To remove a plugin, choose it in the same menu, then "Remove its access".
 These two calls need the permission `wanted`. A plugin asks what is wanted, gets the music in its own way, and reports
 how far it is. idelia shows the reports beside your wishes and the tracks of the week.
 
+![This week's tracks: one is downloading, and one was not found](assets/screens/plugin.svg)
+
 ### Ask what is wanted
 
 ```
