@@ -1,0 +1,86 @@
+# Design
+
+## Context
+
+Checked on 1 January 2027, only reading, against a server with version 1.43.6 and two music libraries of about 2,500
+albums each:
+
+| | Result |
+| --- | --- |
+| Signing in with a code of 4 characters | works; the server refused the access at first and accepted it after plex.tv was asked for the list of servers |
+| All albums of a library | 2 to 3 seconds in one answer, with years, genres, dates, plays and mostly MusicBrainz IDs, but without the number of tracks |
+| Albums asked for by number | with the number of tracks; 200 in 0.4 seconds |
+| All tracks of a library | 7 to 10 seconds, 15 to 28 MB |
+| Original files, also parts of them | work |
+| Loudness | for all tracks that were looked at; equal to a measurement of 3 files within 0.1 dB |
+| `gain` of a track | always the album's, in 225 of 225 tracks |
+| `albumGain` | -18 minus the loudness of the album's loudest track, in 20 of 20 albums |
+| Similar artists | 3 that are in the library, 12 names in the artist's tags |
+| "Sounds similar" | nothing |
+| Lyrics | for 18 of 40 tracks, with times |
+| Playlists | normal and smart ones |
+| Other websites | allowed once signed in |
+| Files that are gone | in one library, half of 60 tracks answered 404, as it hadn't been scanned for long |
+| Four files at once | 3 of 120 answered 503 |
+
+## Goals / Non-Goals
+
+**Goals:** Plex works like any other library. The screens don't know which kind of server they show.
+
+**Non-Goals:** what only Plex has, such as its recommendations.
+
+## Decisions
+
+**A package of its own, `internal/plex`,** with the same methods as `internal/subsonic`, so that the optional
+interfaces for playlists, radio, covers and scans fit without changes.
+
+**Plex's lasting access, not the one that ends after 7 days.** Plex recommends the short one for new programs. It has
+to be renewed at plex.tv, so music at home would stop a week after the internet does. The lasting one was tried and
+works, and the user can take it back in their Plex account. Should Plex end it, only `internal/plex` changes.
+
+**A code, not a link that leads back.** The same way works in a terminal over SSH and in a browser. idelia shows the
+code, opens plex.tv/link, and asks every 2 seconds whether it was entered.
+
+**The server comes from plex.tv's list,** which has its addresses and its own access. Only servers that the user owns
+are offered. The address at home with HTTPS (`*.plex.direct`) comes first. Some routers don't resolve that name; then
+the user can type an address.
+
+**The access is sent only to plex.tv and the chosen server,** and follows no redirects to others.
+
+**One library for all music of the server,** unless the user chooses one of Plex's libraries. `folder` in the config
+does that already.
+
+**Albums show at once, and the number of tracks follows** in batches of 200. idelia needs it to find the same album in
+another library.
+
+**Loudness:** the track's value is -18 minus its loudness, as ReplayGain 2 has it. `gain` is not used for it. The
+album's value is Plex's, which goes by the loudest track, so albums can play a little quieter than with values in the
+files. That keeps the differences inside an album, which is what matters.
+
+**Plays:** Plex marks a track as played without a time. What is reported late therefore counts, but with the time of
+the report.
+
+**The browser still speaks Subsonic to the idelia server.** For Plex, the server answers these calls itself from the
+library, in place of passing them on. The page stays as it is, and the list of allowed calls stays the limit.
+
+**The web player signs in with a code** if the server plays from Plex. Checking a Plex login there would need another
+way through plex.tv.
+
+## Risks / Trade-offs
+
+- **Access is for the whole Plex account** → the config is readable by its owner only, as today; the docs say how to
+  take it back.
+- **Plex could change or end its API** → only documented calls, and a stand-in server that fails on any other one.
+- **Files that are gone** → skipped with a message, as today. Three in a row stop the music, so the message also says
+  that a scan in Plex helps.
+- **503 when many files are read at once or during maintenance** → try again after the time that the answer names.
+- **The user's playlists and plays are real** → tests use the stand-in. Tries on a real server change only a playlist
+  made for it.
+
+## Open Questions
+
+- Does reporting what plays now already count as a play? If so, idelia may only do one of the two.
+- Does `scannedAt` change with every scan, also if nothing is new?
+- Can an access be given in the address of a file, as mpv and `<audio>` need it?
+
+The first task answers them.
