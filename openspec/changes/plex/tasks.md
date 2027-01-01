@@ -4,7 +4,7 @@ Each part works by itself and is tried by the user before the next one starts.
 
 ## 1. In the terminal
 
-- [ ] 1.1 The open questions of the design, on the user's server with their consent. Verify: the answers are in the design.
+- [x] 1.1 The open questions of the design, on the user's server with their consent. Verify: the answers are in the design.
 - [x] 1.2 A stand-in for a Plex server and plex.tv. Verify: it refuses calls that aren't documented, and its answers have the shape of the real ones.
 - [x] 1.3 The key, the code and renewing. Verify: tests of renewing early, after the end, without plex.tv, by several requests at once, and after the user took the access back; the signature is checked by the stand-in.
 - [x] 1.4 `internal/plex`: albums, tracks, search, files, covers, plays. Verify: tests with 5,000 albums, pages, files that are gone, 503 with a time to wait, and no access in any error.

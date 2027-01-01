@@ -45,14 +45,15 @@ type plexSetup struct {
 
 // plexPlace is where music is: a server, or one of its libraries.
 type plexPlace struct {
-	host, address, folder string
+	host            plex.Host
+	address, folder string
 }
 
 func (p plexPlace) String() string {
 	if p.folder == "" {
-		return p.host + " · all music"
+		return p.host.Name + " · all music"
 	}
-	return p.host + " · " + p.folder
+	return p.host.Name + " · " + p.folder
 }
 
 // plexMsg is an answer of plex.tv, or of a server.
@@ -194,7 +195,7 @@ func plexLook(ctx context.Context, a plex.Account, token string) plexMsg {
 	}
 	for _, h := range m.hosts {
 		if at := plexReach(ctx, h); at != "" {
-			ps, err := plexMusic(ctx, a, token, h, at)
+			ps, err := plexMusic(ctx, a, h, at)
 			if err != nil && len(m.hosts) == 1 {
 				m.err = err
 			}
@@ -224,9 +225,9 @@ func plexReach(ctx context.Context, h plex.Host) string {
 
 // plexMusic returns a server's libraries with music, and before them all
 // together if there are several.
-func plexMusic(ctx context.Context, a plex.Account, token string, h plex.Host, at string) ([]plexPlace, error) {
-	x := plex.NewAccess(a, "")
-	x.Start(token)
+func plexMusic(ctx context.Context, a plex.Account, h plex.Host, at string) ([]plexPlace, error) {
+	x := plex.NewAccess(a, h.ID, "")
+	x.Start(h.Token)
 	c, err := plex.New(h.Name, at, x)
 	if err != nil {
 		return nil, err
@@ -238,10 +239,10 @@ func plexMusic(ctx context.Context, a plex.Account, token string, h plex.Host, a
 	if len(names) == 0 {
 		return nil, errors.New("your Plex server has no library with music")
 	}
-	out := []plexPlace{{host: h.Name, address: at}}
+	out := []plexPlace{{host: h, address: at}}
 	if len(names) > 1 {
 		for _, n := range names {
-			out = append(out, plexPlace{h.Name, at, n})
+			out = append(out, plexPlace{h, at, n})
 		}
 	}
 	return out, nil
@@ -267,7 +268,7 @@ func (s *setup) plexTyped() tea.Cmd {
 			m.err = errors.New("this Plex server isn't one of yours")
 			return m
 		}
-		m.places, m.err = plexMusic(ctx, p.account, p.token, p.hosts[i], at)
+		m.places, m.err = plexMusic(ctx, p.account, p.hosts[i], at)
 		return m
 	})
 }
@@ -275,12 +276,12 @@ func (s *setup) plexTyped() tea.Cmd {
 // plexLibrary returns the library for the place that is chosen.
 func (s *setup) plexLibrary() *config.Library {
 	p := s.px.places[s.px.at]
-	name := p.host
+	name := p.host.Name
 	if p.folder != "" {
 		name = p.folder
 	}
 	d := s.px.account.Device
-	return &config.Library{Name: name, Type: config.TypePlex, URL: p.address, Folder: p.folder, Device: d.ID, Key: d.Key}
+	return &config.Library{Name: name, Type: config.TypePlex, URL: p.address, Folder: p.folder, Host: p.host.ID, Device: d.ID, Key: d.Key}
 }
 
 // plexKey handles a key while Plex is chosen. handled is false for those that

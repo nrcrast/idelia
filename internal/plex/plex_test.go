@@ -49,9 +49,13 @@ func signedIn(t *testing.T, s *plextest.Server) (*plex.Client, plex.Account, str
 	if err != nil || token == "" {
 		t.Fatal(token, err)
 	}
+	hs, err := a.Hosts(ctx, token)
+	if err != nil {
+		t.Fatal(err)
+	}
 	file := filepath.Join(t.TempDir(), "access.json")
-	x := plex.NewAccess(a, file)
-	x.Start(token)
+	x := plex.NewAccess(a, hs[0].ID, file)
+	x.Start(hs[0].Token)
 	l, err := plex.New("Plex", s.URL, x)
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +65,7 @@ func signedIn(t *testing.T, s *plextest.Server) (*plex.Client, plex.Account, str
 
 func again(t *testing.T, s *plextest.Server, a plex.Account, file string) *plex.Client {
 	t.Helper()
-	l, err := plex.New("Plex", s.URL, plex.NewAccess(a, file))
+	l, err := plex.New("Plex", s.URL, plex.NewAccess(a, plextest.ID, file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +121,7 @@ func TestHosts(t *testing.T) {
 	}
 }
 
-// Access is renewed before it ends without anyone waiting, and lives on in its
+// Access is renewed after some days without anyone waiting, and lives on in its
 // file.
 func TestRenewedEarly(t *testing.T) {
 	s := plextest.New(t, time.Second, album("One", "Ann", "a"))
@@ -125,33 +129,40 @@ func TestRenewedEarly(t *testing.T) {
 	if err := l.Check(ctx); err != nil || s.Renewed() != 0 {
 		t.Fatal(err, s.Renewed())
 	}
-	c.add(3*24*time.Hour + time.Hour)
+	c.add(30 * 24 * time.Hour)
 	s.SetAway(true)
 	if err := again(t, s, a, file).Check(ctx); err != nil {
 		t.Errorf("plex.tv is away, and the access still works: %v", err)
 	}
+	for end := time.Now().Add(5 * time.Second); len(s.Calls("GET /api/v2/auth/nonce")) == 0; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("it doesn't try to renew")
+		}
+	}
 	s.SetAway(false)
 	l = again(t, s, a, file)
-	if err := l.Check(ctx); err != nil {
-		t.Fatal(err)
+	for range 20 {
+		if err := l.Check(ctx); err != nil {
+			t.Fatal(err)
+		}
 	}
-	for end := time.Now().Add(5 * time.Second); s.Renewed() == 0; time.Sleep(5 * time.Millisecond) {
+	for end := time.Now().Add(5 * time.Second); len(s.Calls("GET /api/v2/resources")) < 2; time.Sleep(5 * time.Millisecond) {
 		if time.Now().After(end) {
 			t.Fatal("it isn't renewed")
 		}
 	}
-	c.add(5 * 24 * time.Hour) // the first has ended
 	time.Sleep(50 * time.Millisecond)
-	s.SetAway(true)
-	if err := again(t, s, a, file).Check(ctx); err != nil {
-		t.Errorf("the new access isn't used: %v", err)
+	if err := again(t, s, a, file).Check(ctx); err != nil || s.Renewed() != 1 {
+		t.Errorf("renewed %d times; %v", s.Renewed(), err)
 	}
 }
 
+// The server doesn't accept the access any more.
 func TestRenewedLate(t *testing.T) {
 	s := plextest.New(t, time.Second, album("One", "Ann", "a"))
 	_, a, file, c := signedIn(t, s)
 	c.add(40 * 24 * time.Hour)
+	s.Revoke()
 	s.SetAway(true)
 	l := again(t, s, a, file)
 	if err := l.Check(ctx); !errors.Is(err, music.ErrUnreachable) || !strings.Contains(err.Error(), "plex.tv") {
@@ -173,6 +184,11 @@ func TestRenewedLate(t *testing.T) {
 	}
 	// The file is lost: the key is enough.
 	if err := again(t, s, a, filepath.Join(t.TempDir(), "none")).Check(ctx); err != nil {
+		t.Error(err)
+	}
+	// The server isn't in the account any more.
+	s.SetHosts()
+	if err := again(t, s, a, filepath.Join(t.TempDir(), "none")).Check(ctx); !errors.Is(err, music.ErrRefused) {
 		t.Error(err)
 	}
 }
@@ -272,6 +288,33 @@ func TestTracks(t *testing.T) {
 		if _, err := l.Tracks(ctx, bad); err == nil {
 			t.Errorf("tracks of %q", bad)
 		}
+	}
+}
+
+// By title first, then by artist; each once, and only from the chosen library.
+func TestSearch(t *testing.T) {
+	more := album("Three", "Night", "x")
+	more.Folder = "More"
+	s := plextest.New(t, time.Second, album("One", "Night", "a", "Night bus"), album("Two", "Ann", "Good night"), more)
+	l, _, _, _ := signedIn(t, s)
+	titles := func(l *plex.Client) (out []string) {
+		ts, err := l.Search(ctx, "night")
+		if err != nil {
+			t.Error(err)
+		}
+		for _, x := range ts {
+			out = append(out, x.Title)
+		}
+		return out
+	}
+	if got := titles(l); !slices.Equal(got, []string{"Night bus", "Good night", "a", "x"}) {
+		t.Errorf("everywhere: %q", got)
+	}
+	if got := titles(l.In("More")); !slices.Equal(got, []string{"x"}) {
+		t.Errorf("in one library: %q", got)
+	}
+	if ts, err := l.Search(ctx, "nothing like it"); len(ts) != 0 || err != nil {
+		t.Error(ts, err)
 	}
 }
 

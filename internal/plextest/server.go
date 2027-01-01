@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -55,7 +56,8 @@ type Server struct {
 	devices  map[string]ed25519.PublicKey
 	pinned   map[string]ed25519.PublicKey // not yet let in
 	nonces   map[string]bool
-	tokens   map[string]time.Time // and when they end
+	tokens   map[string]time.Time // for plex.tv, and when they end
+	access   map[string]string    // of devices, to the music
 	renewed  int
 	down     bool // the music
 	away     bool // plex.tv
@@ -72,7 +74,7 @@ type Server struct {
 // New starts a server with albums whose tracks last length each.
 func New(t testing.TB, length time.Duration, albums ...Album) *Server {
 	s := &Server{t: t, albums: albums, length: length, now: time.Now, left: 15 * time.Minute, devices: map[string]ed25519.PublicKey{}, pinned: map[string]ed25519.PublicKey{},
-		nonces: map[string]bool{}, tokens: map[string]time.Time{}, gone: map[string]bool{}, counts: map[string]int{}}
+		nonces: map[string]bool{}, tokens: map[string]time.Time{}, access: map[string]string{}, gone: map[string]bool{}, counts: map[string]int{}}
 	s.sections = []string{"Music"}
 	for _, a := range albums {
 		if a.Folder != "" && !slices.Contains(s.sections, a.Folder) {
@@ -87,7 +89,7 @@ func New(t testing.TB, length time.Duration, albums ...Album) *Server {
 
 // Host is an entry of plex.tv's list: a server at this address.
 func (s *Server) Host(name, id string, owned bool) map[string]any {
-	return map[string]any{"name": name, "clientIdentifier": id, "provides": "server", "owned": owned, "accessToken": "another", "connections": []map[string]any{
+	return map[string]any{"name": name, "clientIdentifier": id, "provides": "server", "owned": owned, "connections": []map[string]any{
 		{"uri": "https://relay.invalid", "protocol": "https", "local": false, "relay": true},
 		{"uri": "https://away.invalid", "protocol": "https", "local": false, "relay": false},
 		{"uri": s.URL, "protocol": "http", "local": true, "relay": false}}}
@@ -117,11 +119,11 @@ func (s *Server) SetBusy(times int, wait string) { s.do(func() { s.busy, s.wait 
 
 // Forget takes the access of all devices back.
 func (s *Server) Forget() {
-	s.do(func() { clear(s.devices); clear(s.tokens) })
+	s.do(func() { clear(s.devices); clear(s.tokens); clear(s.access) })
 }
 
-// Revoke ends all access, while the devices can get new one.
-func (s *Server) Revoke() { s.do(func() { clear(s.tokens) }) }
+// Revoke ends the access to the music, while the devices can get new one.
+func (s *Server) Revoke() { s.do(func() { clear(s.access) }) }
 
 // Lose makes a track's file go away.
 func (s *Server) Lose(key string) { s.do(func() { s.gone[key] = true }) }
@@ -195,6 +197,7 @@ var (
 	allPath      = regexp.MustCompile(`^/library/sections/(\d+)/all$`)
 	metadataPath = regexp.MustCompile(`^/library/metadata/([\d,]+)$`)
 	childrenPath = regexp.MustCompile(`^/library/metadata/(\d+)/children$`)
+	leavesPath   = regexp.MustCompile(`^/library/metadata/9(\d+)/allLeaves$`) // of an artist
 	partPath     = regexp.MustCompile(`^/library/parts/(\d+)/1/file\.\w+$`)
 )
 
@@ -230,11 +233,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	} else if r.URL.Query().Has("X-Plex-Token") {
 		s.t.Errorf("the access is in the address of %s", path)
 	}
-	if end, ok := s.tokens[token]; !ok {
+	// Access to plex.tv doesn't open the music.
+	if token == "" || s.access[device] != token && !(partPath.MatchString(path) && s.access[r.URL.Query().Get("X-Plex-Client-Identifier")] == token) {
 		w.WriteHeader(http.StatusUnauthorized)
-		return
-	} else if !s.now().Before(end) {
-		w.WriteHeader(498)
 		return
 	}
 	if s.busy > 0 {
@@ -292,11 +293,22 @@ func (s *Server) account(w http.ResponseWriter, r *http.Request, device string) 
 		s.renewed++
 		answer(w, 200, map[string]any{"auth_token": s.token()})
 	case r.Method == "GET" && path == "/api/v2/resources":
-		if _, ok := s.tokens[r.Header.Get("X-Plex-Token")]; !ok {
+		if end, ok := s.tokens[r.Header.Get("X-Plex-Token")]; !ok || !s.now().Before(end) {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
-		answer(w, 200, s.hosts)
+		if s.access[device] == "" {
+			s.access[device] = rand.Text()[:20]
+		}
+		hs := []map[string]any{}
+		for _, h := range s.hosts {
+			h = maps.Clone(h)
+			if h["accessToken"] = "another"; h["clientIdentifier"] == ID {
+				h["accessToken"] = s.access[device]
+			}
+			hs = append(hs, h)
+		}
+		answer(w, 200, hs)
 	default:
 		s.t.Errorf("plex.tv doesn't have %s %s", r.Method, path)
 		http.NotFound(w, r)
@@ -363,18 +375,44 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 		}
 		list(ms, nil)
 	case r.Method == "GET" && path == "/hubs/search":
-		ms := []map[string]any{}
+		// Tracks match by title only.
+		has := func(s string) bool { return strings.Contains(strings.ToLower(s), strings.ToLower(q.Get("query"))) }
+		ms, artists, names := []map[string]any{}, []map[string]any{}, map[string]bool{}
 		for i, a := range s.albums {
+			if name := fmt.Sprint(s.section(a), a.Artist); has(a.Artist) && !names[name] {
+				names[name] = true
+				artists = append(artists, map[string]any{"ratingKey": "9" + Key(i), "type": "artist", "title": a.Artist, "librarySectionID": s.section(a), "score": "0.92000"})
+			}
 			for n, t := range a.Tracks {
-				if strings.Contains(strings.ToLower(t+" "+a.Artist), strings.ToLower(q.Get("query"))) {
+				if has(t) {
 					m := s.metadata(TrackKey(i, n+1))
 					delete(m, "Media")
 					ms = append(ms, m)
 				}
 			}
 		}
+		if len(artists) == 0 && len(s.albums) > 0 { // Plex guesses
+			artists = append(artists, map[string]any{"ratingKey": "9" + Key(0), "type": "artist", "title": s.albums[0].Artist, "librarySectionID": s.section(s.albums[0]), "score": "0.32000"})
+		}
 		answer(w, 200, map[string]any{"MediaContainer": map[string]any{"Hub": []any{
-			map[string]any{"type": "album", "Metadata": []any{map[string]any{"ratingKey": Key(0), "type": "album"}}}, map[string]any{"type": "track", "Metadata": ms}}}})
+			map[string]any{"type": "artist", "Metadata": artists}, map[string]any{"type": "album", "Metadata": []any{}}, map[string]any{"type": "track", "Metadata": ms}}}})
+	case r.Method == "GET" && leavesPath.MatchString(path):
+		of := s.index(leavesPath.FindStringSubmatch(path)[1])
+		if of < 0 {
+			http.NotFound(w, r)
+			return
+		}
+		var ms []map[string]any
+		for i, a := range s.albums {
+			if x := s.albums[of]; a.Artist == x.Artist && a.Folder == x.Folder {
+				for n := range a.Tracks {
+					m := s.metadata(TrackKey(i, n+1))
+					delete(m, "Media")
+					ms = append(ms, m)
+				}
+			}
+		}
+		list(ms, nil)
 	case r.Method == "PUT" && path == "/:/scrobble" && q.Get("identifier") == "com.plexapp.plugins.library":
 		s.counts[q.Get("key")]++
 		w.WriteHeader(200)

@@ -21,14 +21,16 @@ import (
 )
 
 const (
-	timeout  = 30 * time.Second
-	pageSize = 1000 // albums listed at a time
-	batch    = 200  // things asked for by number at a time
-	atOnce   = 3    // requests; a server refuses many
-	found    = 100  // tracks of a search
-	maxBody  = 64 << 20
-	maxWait  = 5 * time.Second // for a server that is busy
-	tries    = 3
+	timeout      = 30 * time.Second
+	pageSize     = 1000 // albums listed at a time
+	batch        = 200  // things asked for by number at a time
+	atOnce       = 3    // requests; a server refuses many
+	found        = 100  // tracks of a search
+	foundArtists = 3    // whose tracks a search adds
+	likely       = 0.5  // the score of an artist who was meant; Plex also guesses, with about 0.3
+	maxBody      = 64 << 20
+	maxWait      = 5 * time.Second // for a server that is busy
+	tries        = 3
 
 	// reference is the loudness, in LUFS, that ReplayGain values lead to.
 	reference = -18
@@ -275,13 +277,14 @@ func (c *Client) tracks(ctx context.Context, ms []metadata) ([]music.Track, erro
 	return out, err
 }
 
-// Search returns tracks that match a text, the best ones first.
+// Search returns tracks whose title matches a text, the best ones first, and
+// then those of the artists whose name does: Plex's tracks match by title only.
 func (c *Client) Search(ctx context.Context, text string) ([]music.Track, error) {
 	keys, err := c.sections(ctx)
 	if err != nil {
 		return nil, err
 	}
-	var ms []metadata
+	var ms, artists []metadata
 	for _, k := range keys {
 		r, err := c.get(ctx, "/hubs/search", url.Values{"query": {text}, "sectionId": {k}, "limit": {strconv.Itoa(found)}})
 		if err != nil {
@@ -289,14 +292,39 @@ func (c *Client) Search(ctx context.Context, text string) ([]music.Track, error)
 		}
 		for _, h := range r.Hub {
 			for _, m := range h.Metadata {
-				// sectionId only changes the order.
-				if s := string(m.Section); h.Type == "track" && (s == "" || s == k) && !slices.ContainsFunc(ms, func(x metadata) bool { return x.Key == m.Key }) {
+				if s := string(m.Section); s != "" && s != k {
+					continue // sectionId only changes the order
+				}
+				switch h.Type {
+				case "track":
 					ms = append(ms, m)
+				case "artist":
+					if m.Score >= likely {
+						artists = append(artists, m)
+					}
 				}
 			}
 		}
 	}
-	return c.tracks(ctx, ms)
+	slices.SortStableFunc(artists, func(a, b metadata) int { return cmp.Compare(b.Score, a.Score) })
+	for _, a := range artists[:min(len(artists), foundArtists)] {
+		id, err := number(string(a.Key))
+		if err != nil || len(ms) >= found {
+			break
+		}
+		r, err := c.get(ctx, "/library/metadata/"+id+"/allLeaves", nil)
+		if err != nil {
+			return nil, err
+		}
+		ms = append(ms, r.Metadata...)
+	}
+	seen := map[string]bool{}
+	ms = slices.DeleteFunc(ms, func(m metadata) bool {
+		k := string(m.Key)
+		defer func() { seen[k] = true }()
+		return seen[k]
+	})
+	return c.tracks(ctx, ms[:min(len(ms), found)])
 }
 
 // Played counts a track as played. Plex takes the time of the call.

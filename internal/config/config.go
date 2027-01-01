@@ -39,8 +39,9 @@ type Library struct {
 	Name string `yaml:"name"`
 	Type string `yaml:"type"`
 
-	// For TypePlex. Device is what Plex calls this one, and Key proves that it
+	// For TypePlex. Host is the server's ID. Device is what Plex calls this one, and Key proves that it
 	// is the same. They are as good as the password.
+	Host   string `yaml:"host,omitempty"`
 	Device string `yaml:"device,omitempty"`
 	Key    string `yaml:"key,omitempty"`
 

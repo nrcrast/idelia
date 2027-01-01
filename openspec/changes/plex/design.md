@@ -2,12 +2,12 @@
 
 ## Context
 
-Checked on 1 January 2027, only reading, against a server with version 1.43.6 and two music libraries of about 2,500
+Checked on 1 January 2027 against a server with version 1.43.6 and two music libraries of about 2,500
 albums each:
 
 | | Result |
 | --- | --- |
-| Signing in with a code of 4 characters | works; the server refused the access at first and accepted it after plex.tv was asked for the list of servers |
+| Signing in with a code of 4 characters | works, also together with a key |
 | All albums of a library | 2 to 3 seconds in one answer, with years, genres, dates, plays and mostly MusicBrainz IDs, but without the number of tracks |
 | Albums asked for by number | with the number of tracks; 200 in 0.4 seconds |
 | All tracks of a library | 7 to 10 seconds, 15 to 28 MB |
@@ -20,7 +20,10 @@ albums each:
 | Lyrics | for 18 of 40 tracks, with times |
 | Playlists | normal and smart ones |
 | Other websites | allowed once signed in |
-| The access that ends after 7 days | not tried; all of this was read with the lasting one |
+| The access that ends after 7 days | works at plex.tv, also renewed with the key; the server answers 401 to it |
+| The access in plex.tv's list of servers | the server accepts it, also in the address of a file; 20 characters, and nothing says when it ends |
+| Reporting what plays now | doesn't count as a play; marking it as played counts one |
+| Search | tracks match by title; artists are a list of their own, in which real matches have a score from 0.5 and guesses about 0.3 |
 | Files that are gone | in one library, half of 60 tracks answered 404, as it hadn't been scanned for long |
 | Four files at once | 3 of 120 answered 503 |
 
@@ -39,12 +42,17 @@ interfaces for playlists, radio, covers and scans fit without changes.
 this. idelia makes an Ed25519 key when the user signs in and gives Plex the public half. With the private half it gets
 new access from plex.tv, also after the old one has ended.
 
-**Renewed early and in the background.** From 4 days before the end, idelia tries at each start and every hour, and
-goes on with the old access meanwhile. So music at home stops only if plex.tv can't be reached for 4 days or more, or
-if idelia starts without internet after a break of a week. idelia then says that it needs plex.tv once.
+**Two steps to the music.** The access of 7 days opens only plex.tv. idelia gets it with the key, asks plex.tv for the
+list of servers, and takes the access to the chosen server from there. Only that one is used for music. Plex doesn't say
+how long it is valid, and it looks like the lasting kind: the server at home accepted no other. Removing the device in
+Plex is the way to end it.
 
-**The key is in the config, the access isn't.** The access is in the cache folder, readable by its owner only. If it is
-lost, the key gets a new one. Nothing has to write the config every week.
+**Renewed in the background.** After 3 days, idelia asks plex.tv for it again, at most once an hour until that works,
+and goes on with the old one meanwhile. If the server refuses it, idelia asks at once. So music at home doesn't depend
+on plex.tv as long as the server accepts what idelia has.
+
+**The key is in the config, the access isn't.** The access to the server is in the cache folder, readable by its owner
+only. If it is lost, the key gets a new one. The access to plex.tv isn't kept at all.
 
 **Every device signs in by itself.** A key belongs to one device in the user's Plex account. The idelia server doesn't
 get a device's key; it makes its own and shows its own code, in the settings of a paired device.
@@ -71,6 +79,9 @@ use for a file without any, already limited so that nothing clips.
 album's value is Plex's, which goes by the loudest track, so albums can play a little quieter than with values in the
 files. That keeps the differences inside an album, which is what matters.
 
+**Search adds the tracks of artists.** Plex lists artists apart from tracks. idelia adds the tracks of up to 3 artists who
+match.
+
 **The order by last change is the order by date added.** Plex's own date also moves when it reads descriptions again.
 
 **Plays:** Plex marks a track as played without a time. What is reported late therefore counts, but with the time of
@@ -95,10 +106,5 @@ way through plex.tv.
 
 ## Open Questions
 
-- Does the server at home accept the access of 7 days, or one that plex.tv derives from it, and how long is that valid?
-- Does a short code work together with a key? The documentation shows it only with a long code and a link.
-- Does reporting what plays now already count as a play? If so, idelia may only do one of the two.
-- Does `scannedAt` change with every scan, also if nothing is new?
-- Can an access be given in the address of a file, as mpv and `<audio>` need it?
-
-The first task answers them.
+- Does `scannedAt` change with every scan, also if nothing is new? It matters for noticing scans, in the second part.
+- When does a server stop accepting its access? Renewing it every 3 days and when it is refused should cover any answer.

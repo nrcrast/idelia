@@ -17,7 +17,7 @@ It SHALL send the access only to plex.tv and to the chosen server, and SHALL NOT
 - **THEN** idelia says so and offers a new one
 
 #### Scenario: plex.tv can't be reached for a while
-- **WHEN** idelia was used within the last 3 days and there is no internet connection
+- **WHEN** there is no internet connection, and the server still accepts the access that idelia has
 - **THEN** the music at home still plays
 
 #### Scenario: After a long break
@@ -25,7 +25,7 @@ It SHALL send the access only to plex.tv and to the chosen server, and SHALL NOT
 - **THEN** it plays from Plex without signing in again
 
 #### Scenario: A long break without internet
-- **WHEN** the access has ended and plex.tv can't be reached
+- **WHEN** the server refuses the access and plex.tv can't be reached
 - **THEN** idelia says that it needs plex.tv once, and not that the login is wrong
 
 #### Scenario: Access was taken back

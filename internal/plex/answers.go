@@ -39,6 +39,7 @@ type (
 		Grandparent string `json:"grandparentTitle"`
 		Thumb       string `json:"thumb"`
 		Section     text   `json:"librarySectionID"`
+		Score       value  `json:"score"` // in a search: how well it matches, up to 1
 		Index       int    `json:"index"`
 		ParentIndex int    `json:"parentIndex"`
 		Year        int    `json:"year"`

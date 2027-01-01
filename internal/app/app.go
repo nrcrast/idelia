@@ -59,8 +59,8 @@ type Options struct {
 type sources struct {
 	mu   sync.Mutex
 	libs map[string]music.Library
-	// plex has the access of each device, so that two libraries with the same
-	// one don't renew it twice.
+	// plex has the access of each device to each server, so that two libraries
+	// with the same one don't renew it twice.
 	plex map[string]*plex.Access
 }
 
@@ -160,12 +160,13 @@ func open(l config.Library, cacheDir string) (music.Library, error) {
 func (s *sources) openPlex(l config.Library, at, cacheDir string) (music.Library, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	x := s.plex[l.Device]
+	id := l.Device + " " + l.Host
+	x := s.plex[id]
 	if x == nil {
 		a := plex.Account{Device: plex.Device{ID: l.Device, Key: l.Key}, At: at}
-		sum := sha256.Sum256([]byte(l.Device)) // the config could have anything
-		x = plex.NewAccess(a, filepath.Join(cacheDir, "plex", hex.EncodeToString(sum[:8])+".json"))
-		s.plex[l.Device] = x
+		sum := sha256.Sum256([]byte(id)) // the config could have anything
+		x = plex.NewAccess(a, l.Host, filepath.Join(cacheDir, "plex", hex.EncodeToString(sum[:8])+".json"))
+		s.plex[id] = x
 	}
 	c, err := plex.New(l.Name, l.URL, x)
 	if err != nil {

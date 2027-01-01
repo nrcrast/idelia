@@ -34,11 +34,10 @@ const (
 	accounts = "https://clients.plex.tv"
 	product  = "idelia"
 
-	// Access lasts 7 days. It is renewed from renewAt before its end.
-	lasts   = 7 * 24 * time.Hour
-	renewAt = 4 * 24 * time.Hour
-	again   = time.Hour        // until the next try, if plex.tv can't be reached
-	rest    = 20 * time.Second // between renewals that somebody waits for
+	// Access is renewed after renewAfter, so that it is never old.
+	renewAfter = 3 * 24 * time.Hour
+	again      = time.Hour        // until the next try, if plex.tv can't be reached
+	rest       = 20 * time.Second // between renewals that somebody waits for
 
 	mostAccount = 8 << 20
 )
@@ -145,7 +144,7 @@ func (a Account) Begin(ctx context.Context) (Code, error) {
 	return Code{Text: music.Printable(r.Code), Until: a.now().Add(left), id: r.ID}, nil
 }
 
-// Typed returns the access once the user has typed the code, and "" before.
+// Typed returns the access to plex.tv once the user has typed the code, and "" before.
 func (a Account) Typed(ctx context.Context, c Code) (string, error) {
 	if !a.now().Before(c.Until) {
 		return "", ErrExpired
@@ -164,7 +163,7 @@ func (a Account) Typed(ctx context.Context, c Code) (string, error) {
 	return r.Token, err
 }
 
-// renew gets new access with the device's key.
+// renew gets new access to plex.tv with the device's key.
 func (a Account) renew(ctx context.Context) (string, error) {
 	var n struct {
 		Nonce string `json:"nonce"`
@@ -193,6 +192,7 @@ func (a Account) renew(ctx context.Context) (string, error) {
 type Host struct {
 	Name, ID  string
 	Addresses []string // the best ones first
+	Token     string   // the access to it
 }
 
 // Hosts returns the user's own servers.
@@ -202,6 +202,7 @@ func (a Account) Hosts(ctx context.Context, token string) ([]Host, error) {
 		ID          string `json:"clientIdentifier"`
 		Provides    string `json:"provides"`
 		Owned       bool   `json:"owned"`
+		Token       string `json:"accessToken"`
 		Connections []struct {
 			URI      string `json:"uri"`
 			Protocol string `json:"protocol"`
@@ -225,7 +226,7 @@ func (a Account) Hosts(ctx context.Context, token string) ([]Host, error) {
 		}) bool {
 			return c.Relay || !c.Local && c.Protocol != "https"
 		})
-		h := Host{Name: cmp.Or(music.Printable(r.Name), "Plex"), ID: r.ID}
+		h := Host{Name: cmp.Or(music.Printable(r.Name), "Plex"), ID: r.ID, Token: r.Token}
 		for _, home := range []bool{true, false} {
 			for _, c := range cs {
 				if c.Local == home {
@@ -289,16 +290,19 @@ func about(req *http.Request, device, token string) {
 	}
 }
 
-// Access is what a device may use at the moment. It is renewed by itself, and
-// safe for concurrent use.
+// Access is what opens one server for a device. plex.tv hands it out to the
+// device's own access, which lasts 7 days; how long this one does, Plex doesn't
+// say. So it is fetched again now and then, and when the server refuses it. It
+// is safe for concurrent use.
 type Access struct {
 	account Account
+	host    string // the server's ID
 	file    string // where it is kept; "" for nowhere
 
 	mu     sync.Mutex
 	token  string
-	until  time.Time
-	tried  time.Time     // the last time that it couldn't be renewed early
+	since  time.Time
+	tried  time.Time     // the last time that it was to be fetched early
 	asking chan struct{} // closed when the renewal that runs is over
 	failed error         // of the last renewal
 	asked  time.Time     // when it began
@@ -306,17 +310,18 @@ type Access struct {
 
 type kept struct {
 	Token string    `json:"token"`
-	Until time.Time `json:"until"`
+	Since time.Time `json:"since"`
 }
 
-// NewAccess returns the access of a device, as far as the file has it.
-func NewAccess(a Account, file string) *Access {
-	x := &Access{account: a, file: file}
+// NewAccess returns the access of a device to a server, as far as the file has
+// it.
+func NewAccess(a Account, host, file string) *Access {
+	x := &Access{account: a, host: host, file: file}
 	if file != "" {
 		if b, err := os.ReadFile(file); err == nil {
 			var k kept
 			if json.Unmarshal(b, &k) == nil {
-				x.token, x.until = k.Token, k.Until
+				x.token, x.since = k.Token, k.Since
 			}
 		}
 	}
@@ -331,46 +336,29 @@ func (x *Access) Start(token string) {
 }
 
 func (x *Access) keep(token string) {
-	x.token, x.until, x.tried = token, ends(token, x.account.now()), time.Time{}
+	x.token, x.since, x.tried = token, x.account.now(), time.Time{}
 	if x.file == "" {
 		return
 	}
-	if b, err := json.Marshal(kept{x.token, x.until}); err == nil {
+	if b, err := json.Marshal(kept{x.token, x.since}); err == nil {
 		_ = file.Write(x.file, b) // without it, the next start renews
 	}
 }
 
-// ends reads when access ends. Only plex.tv can check the signature, and
-// nothing depends on it here.
-func ends(token string, now time.Time) time.Time {
-	latest := now.Add(lasts)
-	if p := strings.Split(token, "."); len(p) == 3 {
-		var c struct {
-			Exp int64 `json:"exp"`
-		}
-		if b, err := encoded.DecodeString(p[1]); err == nil && json.Unmarshal(b, &c) == nil && c.Exp > 0 && time.Unix(c.Exp, 0).Before(latest) {
-			return time.Unix(c.Exp, 0)
-		}
-	}
-	return latest
-}
-
-// Token returns access that still works. Shortly before its end it is renewed
-// in the background; only after that does anyone wait.
+// Token returns the access. After some days it is renewed in the background;
+// only without any does anyone wait.
 func (x *Access) Token(ctx context.Context) (string, error) {
 	x.mu.Lock()
-	now := x.account.now()
-	if x.token != "" && now.Before(x.until) {
-		defer x.mu.Unlock()
-		if x.until.Sub(now) < renewAt && x.asking == nil && now.Sub(x.tried) >= again {
-			x.tried = now
-			x.ask()
-		}
-		return x.token, nil
+	if x.token == "" {
+		x.mu.Unlock()
+		return x.Renew(ctx, "")
 	}
-	old := x.token
-	x.mu.Unlock()
-	return x.Renew(ctx, old)
+	defer x.mu.Unlock()
+	if now := x.account.now(); now.Sub(x.since) > renewAfter && x.asking == nil && now.Sub(x.tried) >= again {
+		x.tried = now
+		x.ask()
+	}
+	return x.token, nil
 }
 
 // Renew replaces access that was refused. If somebody else has done so
@@ -400,10 +388,10 @@ func (x *Access) Renew(ctx context.Context, old string) (string, error) {
 	}
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	if x.token != old && x.token != "" {
-		return x.token, nil
-	}
-	if errors.Is(x.failed, music.ErrRefused) {
+	switch {
+	case x.failed == nil:
+		return x.token, nil // it may be the same one, which the server knows by now
+	case errors.Is(x.failed, music.ErrRefused):
 		return "", ErrRefused
 	}
 	return "", errRenew
@@ -416,7 +404,7 @@ func (x *Access) ask() {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
-		token, err := x.account.renew(ctx)
+		token, err := x.fetch(ctx)
 		x.mu.Lock()
 		defer x.mu.Unlock()
 		if x.failed = err; err == nil {
@@ -425,4 +413,21 @@ func (x *Access) ask() {
 		x.asking = nil
 		close(done)
 	}()
+}
+
+func (x *Access) fetch(ctx context.Context) (string, error) {
+	own, err := x.account.renew(ctx)
+	if err != nil {
+		return "", err
+	}
+	hs, err := x.account.Hosts(ctx, own)
+	if err != nil {
+		return "", err
+	}
+	for _, h := range hs {
+		if h.ID == x.host && h.Token != "" {
+			return h.Token, nil
+		}
+	}
+	return "", ErrRefused
 }

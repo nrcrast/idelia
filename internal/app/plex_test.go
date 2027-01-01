@@ -50,7 +50,7 @@ func TestPlexSignIn(t *testing.T) {
 	s.runs(1)
 	c := mustLoad(t, o.ConfigPath)
 	l := c.Libraries[0]
-	if l.Name != "Attic" || l.Type != config.TypePlex || l.URL != srv.URL || l.Key == "" || l.Device == "" || l.Token != "" {
+	if l.Name != "Attic" || l.Type != config.TypePlex || l.URL != srv.URL || l.Host != plextest.ID || l.Key == "" || l.Device == "" || l.Token != "" {
 		t.Errorf("%+v", l)
 	}
 	s.quit()
@@ -134,7 +134,7 @@ func TestPlexBesideOthers(t *testing.T) {
 	cred := subsonic.NewCredentials(subsonictest.User, subsonictest.Password)
 	o := app.Options{ConfigPath: filepath.Join(t.TempDir(), "config.yaml"), CacheDir: t.TempDir(), PlexAt: srv.URL}
 	if err := config.Save(o.ConfigPath, config.Config{PreferCopy: "server", Libraries: []config.Library{
-		{Name: "Attic", Type: config.TypePlex, URL: srv.URL, Device: d.ID, Key: d.Key},
+		{Name: "Attic", Type: config.TypePlex, URL: srv.URL, Host: plextest.ID, Device: d.ID, Key: d.Key},
 		{Name: "Far", Type: config.TypeSubsonic, URL: far.URL, User: cred.User, Salt: cred.Salt, Token: cred.Token},
 		{Name: "Disk", Type: config.TypeFolder, Path: dir}}}); err != nil {
 		t.Fatal(err)
