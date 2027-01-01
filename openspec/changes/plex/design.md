@@ -64,6 +64,9 @@ does that already.
 **Albums show at once, and the number of tracks follows** in batches of 200. idelia needs it to find the same album in
 another library.
 
+**Loudness reaches mpv as its fallback.** mpv reads the values in a file's tags. It gets Plex's for each track as what to
+use for a file without any, already limited so that nothing clips.
+
 **Loudness:** the track's value is -18 minus its loudness, as ReplayGain 2 has it. `gain` is not used for it. The
 album's value is Plex's, which goes by the loudest track, so albums can play a little quieter than with values in the
 files. That keeps the differences inside an album, which is what matters.

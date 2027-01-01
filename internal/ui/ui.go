@@ -22,6 +22,7 @@ import (
 	"github.com/nrcrast/idelia/internal/lyrics"
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/player"
+	"github.com/nrcrast/idelia/internal/plex"
 	"github.com/nrcrast/idelia/internal/suggest"
 	"github.com/nrcrast/idelia/internal/ui/actionbar"
 	"github.com/nrcrast/idelia/internal/ui/overlay"
@@ -107,6 +108,8 @@ type Options struct {
 	Terminal io.Writer
 	// CheckEvery is how often servers are asked for changes; default a minute.
 	CheckEvery time.Duration
+	// Plex returns plex.tv for a device; nil if Plex can't be used here.
+	Plex func(plex.Device) plex.Account
 	// OnlyServers leaves out folders, where there are none, as in a page.
 	OnlyServers bool
 	// Page is set in a browser.
@@ -402,6 +405,15 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, cmd
 		}
 		return a, a.key(msg)
+	case plexMsg:
+		if a.setup == nil {
+			return a, nil
+		}
+		lib, cmd := a.setup.plexAnswer(msg)
+		if lib != nil {
+			return a, a.finishSetup(*lib)
+		}
+		return a, cmd
 	case checkedMsg:
 		if a.setup == nil || !a.setup.checked(msg) {
 			return a, nil

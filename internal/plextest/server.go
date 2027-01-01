@@ -44,34 +44,41 @@ func TrackKey(i, n int) string { return strconv.Itoa((i+1)*1000 + n) }
 // Server is both fakes at one address.
 type Server struct {
 	*httptest.Server
-	t       testing.TB
-	mu      sync.Mutex
-	albums  []Album
-	length  time.Duration
-	now     func() time.Time
-	typed   bool // the code
-	left    time.Duration
-	devices map[string]ed25519.PublicKey
-	pinned  map[string]ed25519.PublicKey // not yet let in
-	nonces  map[string]bool
-	tokens  map[string]time.Time // and when they end
-	renewed int
-	down    bool // the music
-	away    bool // plex.tv
-	busy    int  // answers that are 503
-	wait    string
-	gone    map[string]bool
-	counts  map[string]int
-	calls   []string
-	hosts   []map[string]any
-	most    int // requests at once
-	running int
+	t        testing.TB
+	mu       sync.Mutex
+	albums   []Album
+	sections []string // the names of the libraries; their keys count from 3
+	length   time.Duration
+	now      func() time.Time
+	typed    bool // the code
+	left     time.Duration
+	devices  map[string]ed25519.PublicKey
+	pinned   map[string]ed25519.PublicKey // not yet let in
+	nonces   map[string]bool
+	tokens   map[string]time.Time // and when they end
+	renewed  int
+	down     bool // the music
+	away     bool // plex.tv
+	busy     int  // answers that are 503
+	wait     string
+	gone     map[string]bool
+	counts   map[string]int
+	calls    []string
+	hosts    []map[string]any
+	most     int // requests at once
+	running  int
 }
 
 // New starts a server with albums whose tracks last length each.
 func New(t testing.TB, length time.Duration, albums ...Album) *Server {
 	s := &Server{t: t, albums: albums, length: length, now: time.Now, left: 15 * time.Minute, devices: map[string]ed25519.PublicKey{}, pinned: map[string]ed25519.PublicKey{},
 		nonces: map[string]bool{}, tokens: map[string]time.Time{}, gone: map[string]bool{}, counts: map[string]int{}}
+	s.sections = []string{"Music"}
+	for _, a := range albums {
+		if a.Folder != "" && !slices.Contains(s.sections, a.Folder) {
+			s.sections = append(s.sections, a.Folder)
+		}
+	}
 	s.Server = httptest.NewServer(http.HandlerFunc(s.serve))
 	s.hosts = []map[string]any{s.Host("Attic", ID, true)}
 	t.Cleanup(s.Close)
@@ -296,19 +303,7 @@ func (s *Server) account(w http.ResponseWriter, r *http.Request, device string) 
 	}
 }
 
-// sections are the names of the libraries; their keys count from 3, and 1 and
-// 2 have films.
-func (s *Server) sections() []string {
-	out := []string{"Music"}
-	for _, a := range s.albums {
-		if a.Folder != "" && !slices.Contains(out, a.Folder) {
-			out = append(out, a.Folder)
-		}
-	}
-	return out
-}
-
-func (s *Server) section(a Album) int { return 3 + max(slices.Index(s.sections(), a.Folder), 0) }
+func (s *Server) section(a Album) int { return 3 + max(slices.Index(s.sections, a.Folder), 0) }
 
 func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 	q, path := r.URL.Query(), r.URL.Path
@@ -322,7 +317,7 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == "GET" && path == "/library/sections/all":
 		ds := []map[string]any{{"key": "1", "type": "movie", "title": "Films"}}
-		for i, n := range s.sections() {
+		for i, n := range s.sections {
 			ds = append(ds, map[string]any{"key": strconv.Itoa(3 + i), "type": "artist", "title": n, "scannedAt": 1, "refreshing": false})
 		}
 		answer(w, 200, map[string]any{"MediaContainer": map[string]any{"size": len(ds), "Directory": ds}})

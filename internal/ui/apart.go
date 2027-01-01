@@ -40,7 +40,7 @@ func (a *App) views() []string {
 // sameServer reports whether two libraries are on one server, for one user.
 // Its playlists, scans and IDs are the same.
 func sameServer(x, y config.Library) bool {
-	return x.Type == config.TypeSubsonic && y.Type == x.Type && x.URL == y.URL && x.User == y.User
+	return x.Type != config.TypeFolder && y.Type == x.Type && x.URL == y.URL && x.User == y.User
 }
 
 // home returns the shelf that stands for the server of another: it has the
