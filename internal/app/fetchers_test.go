@@ -163,7 +163,7 @@ func TestFetchers(t *testing.T) {
 
 	// It is among the devices. Without access, its states are gone.
 	s.toServer()
-	s.sees("Fetcher robot", "learns what you want")
+	s.sees("Plugin robot", "sees what you want")
 	s.press("esc", "esc", "7")
 	ds, err := other.Devices(context.Background())
 	if err != nil {

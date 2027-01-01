@@ -42,9 +42,9 @@ func TestSignInToPage(t *testing.T) {
 	}
 
 	s.toServer()
-	s.sees("Pair a program")
+	s.sees("Pair a plugin")
 	s.press("g", "down", "enter")
-	s.sees("Code for a program that fetches music", "works once, until")
+	s.sees("Code for a plugin", "works once, until")
 	code := aCode.FindString(s.now())
 	r := &robot{t: t, url: h.web.URL}
 	var got struct{ Key string }

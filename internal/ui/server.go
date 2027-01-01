@@ -228,7 +228,7 @@ func (a *App) gotServer(m serverMsg) tea.Cmd {
 	} else {
 		items = append(items, menuItem{label: "Pair another device", part: "shows a code for it", run: func() tea.Cmd {
 			return a.askNewCode(m.from, api.For{})
-		}}, menuItem{label: "Pair a program", part: "shows a code for one that fetches music", run: func() tea.Cmd {
+		}}, menuItem{label: "Pair a plugin", part: "shows a code for it", run: func() tea.Cmd {
 			return a.askNewCode(m.from, api.For{Fetcher: true})
 		}})
 		items = append(items, a.serverSetup(m)...)
@@ -239,7 +239,7 @@ func (a *App) gotServer(m serverMsg) tea.Cmd {
 			}
 			label := "Device "
 			if d.Fetcher {
-				label, part = "Fetcher ", part+"; learns what you want"
+				label, part = "Plugin ", part+"; sees what you want"
 			}
 			items = append(items, menuItem{label: label + music.Printable(d.Name), part: part, run: func() tea.Cmd { return a.askRemove(m, d) }})
 		}
@@ -378,7 +378,7 @@ func (a *App) gotCode(m codeMsg) tea.Cmd {
 	default:
 		title := "Code for another device"
 		if m.code.Fetcher {
-			title = "Code for a program that fetches music"
+			title = "Code for a plugin"
 		}
 		a.choose(title, []menuItem{{label: m.code.Code, part: "works once, until " + m.code.Until.Local().Format("15:04"), run: func() tea.Cmd { return nil }}}, nil)
 	}

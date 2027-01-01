@@ -6,11 +6,11 @@ nav_order: 8
 # Programs that fetch music
 
 An [idelia server](server.md) can tell a program of yours what music you want, and show in idelia how far that
-program is. idelia doesn't come with one. This page is for those who write their own; `curl` is enough to try it.
+program is. idelia calls such a program a plugin, and doesn't come with one. This page is for those who write their own; `curl` is enough to try it.
 
 ## Access
 
-In idelia, open the settings with `s`, then the server's row, and choose "Pair a program". Or get a
+In idelia, open the settings with `s`, then the server's row, and choose "Pair a plugin". Or get a
 code on the server:
 
 ```

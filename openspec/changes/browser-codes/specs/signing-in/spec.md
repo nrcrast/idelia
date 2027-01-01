@@ -28,5 +28,5 @@ have the music server check it, and SHALL give the browser a key as after pairin
 A paired device SHALL be able to show a code for a program that fetches music.
 
 #### Scenario: From the menu
-- **WHEN** the user chooses "Pair a program"
+- **WHEN** the user chooses "Pair a plugin"
 - **THEN** a code is shown that only pairs such a program
