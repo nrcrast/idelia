@@ -57,18 +57,19 @@ func tone(length time.Duration, gains map[string]string) []byte {
 	return b.Bytes()
 }
 
-// TestGain measures how loud mpv writes three tracks: two of one album, and
-// one without any values.
+// TestGain measures how loud mpv writes four tracks: two of one album, one
+// without any values, and one for which only its server has them.
 func TestGain(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
 		gain Gain
-		want [3]float64 // dB
+		want [4]float64 // dB
 	}{
-		{Gain{Mode: GainOff, Boost: 3}, [3]float64{0, 0, 0}},
-		{Gain{Mode: GainTrack}, [3]float64{-12, -3, noGain}},
-		{Gain{Mode: GainAlbum, Boost: -2}, [3]float64{-11, -11, noGain - 2}},
-		{Gain{Mode: GainAuto}, [3]float64{-9, -9, noGain}},
+		{Gain{Mode: GainOff, Boost: 3}, [4]float64{0, 0, 0, 0}},
+		{Gain{Mode: GainTrack}, [4]float64{-12, -3, noGain, -10}},
+		{Gain{Mode: GainAlbum, Boost: -2}, [4]float64{-11, -11, noGain - 2, -16}},
+		{Gain{Mode: GainAuto}, [4]float64{-9, -9, noGain, -10}},
+		{Gain{Mode: GainTrack, Boost: 12}, [4]float64{0, 0, noGain + 12, -3}}, // without clipping
 	} {
 		t.Run(fmt.Sprint(c.gain), func(t *testing.T) {
 			t.Parallel()
@@ -79,13 +80,17 @@ func TestGain(t *testing.T) {
 			var ts []music.Track
 			for i, gains := range []map[string]string{
 				{"REPLAYGAIN_TRACK_GAIN": "-12.00 dB", "REPLAYGAIN_ALBUM_GAIN": "-9.00 dB"},
-				{"REPLAYGAIN_TRACK_GAIN": "-3.00 dB", "REPLAYGAIN_ALBUM_GAIN": "-9.00 dB"}, nil,
+				{"REPLAYGAIN_TRACK_GAIN": "-3.00 dB", "REPLAYGAIN_ALBUM_GAIN": "-9.00 dB"}, nil, nil,
 			} {
 				id := fmt.Sprint(i)
 				if err := os.WriteFile(filepath.Join(dir, id+".wav"), tone(2*time.Second, gains), 0o600); err != nil {
 					t.Fatal(err)
 				}
-				ts = append(ts, music.Track{ID: id, AlbumID: fmt.Sprint("album ", i/2), Length: 2 * time.Second})
+				tr := music.Track{ID: id, AlbumID: fmt.Sprint("album ", max(i-1, 0)), Length: 2 * time.Second}
+				if i == 3 {
+					tr.TrackGain, tr.AlbumGain = &music.Gain{DB: -10, Peak: 1.4125}, &music.Gain{DB: -14}
+				}
+				ts = append(ts, tr)
 			}
 			p.SetGain(c.gain)
 			if err := p.Play(ts, 0); err != nil {
@@ -97,12 +102,12 @@ func TestGain(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got, want := len(raw), 3*2*48000*2; got < want*98/100 || got > want*102/100 {
+			if got, want := len(raw), 4*2*48000*2; got < want*98/100 || got > want*102/100 {
 				t.Fatalf("%d bytes of sound, want %d", got, want)
 			}
 			for i, want := range c.want {
 				peak := 0
-				from, to := len(raw)*(3*i+1)/9, len(raw)*(3*i+2)/9 // its middle
+				from, to := len(raw)*(3*i+1)/12, len(raw)*(3*i+2)/12 // its middle
 				for at := from &^ 1; at < to-1; at += 2 {
 					peak = max(peak, int(int16(binary.LittleEndian.Uint16(raw[at:]))))
 				}

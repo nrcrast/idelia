@@ -13,7 +13,9 @@ type link interface {
 	send(reply func(message), command ...any)
 	// load is send for a track, which plays now ("replace") or after the
 	// current one ("append-play").
-	load(reply func(message), it *item, src, how, gain string)
+	// untold is what to add to a file that has no ReplayGain values, in
+	// decibels.
+	load(reply func(message), it *item, src, how, gain string, untold float64)
 	// reply returns what to do with the answer msg, or nil.
 	reply(msg message) func(message)
 	// messages yields what is said until the connection ends.

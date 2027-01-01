@@ -634,7 +634,7 @@ func (p *Player) give(it *item, src, how string) {
 		if p.early == r.Data.Entry {
 			p.started(p.early)
 		}
-	}, it, src, how, p.gainOf(it))
+	}, it, src, how, p.gainOf(it), p.untold(it))
 }
 
 // started is called when mpv goes to another entry: by itself at the end of

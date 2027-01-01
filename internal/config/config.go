@@ -16,6 +16,7 @@ import (
 // The kinds of libraries.
 const (
 	TypeSubsonic = "subsonic" // on a server with the Subsonic API
+	TypePlex     = "plex"     // on a Plex Media Server
 	TypeFolder   = "folder"   // in a folder on this machine
 )
 
@@ -38,7 +39,13 @@ type Library struct {
 	Name string `yaml:"name"`
 	Type string `yaml:"type"`
 
+	// For TypePlex. Device is what Plex calls this one, and Key proves that it
+	// is the same. They are as good as the password.
+	Device string `yaml:"device,omitempty"`
+	Key    string `yaml:"key,omitempty"`
+
 	// For TypeSubsonic. Salt and Token sign in instead of the password.
+	// TypePlex has a URL and a Folder, too.
 	URL   string `yaml:"url,omitempty"`
 	User  string `yaml:"user,omitempty"`
 	Salt  string `yaml:"salt,omitempty"`
@@ -130,7 +137,7 @@ func Load(path string) (Config, error) {
 	}
 	names := map[string]bool{}
 	for i, l := range c.Libraries {
-		if l.Type != TypeSubsonic && l.Type != TypeFolder {
+		if l.Type != TypeSubsonic && l.Type != TypePlex && l.Type != TypeFolder {
 			return c, fmt.Errorf("%s: library %d has the unknown type %q", path, i+1, l.Type)
 		}
 		if l.Name == "" || names[l.Name] {
