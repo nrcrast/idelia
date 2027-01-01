@@ -10,10 +10,39 @@ tab: Using
 
 ## The first start
 
-idelia asks where your music is: on a server, or in a folder. You can add more libraries in the
+idelia asks where your music is: on a server, on [Plex](#plex), or in a folder. You can add more libraries in the
 [settings](#settings).
 
-![The first screen: a server or a folder, its address, and the login](assets/screens/setup.svg)
+![The first screen: a server, Plex or a folder, its address, and the login](assets/screens/setup.svg)
+
+## Plex
+
+idelia plays from a Plex server of your own. Servers that others share with you don't work. You sign in on Plex's own
+page, so idelia never sees your password:
+
+1. Choose "Plex", then "Get a code".
+2. Open [plex.tv/link](https://plex.tv/link) on any device, and type the code there.
+3. If you have several servers or music libraries, choose one. You can add the others later.
+
+If idelia can't reach your server at the addresses that Plex knows, it asks for one, such as `192.168.1.5:32400`.
+
+Some things are different with Plex:
+
+- **Playlists:** Plex keeps each track only once in a playlist. Smart playlists are read-only.
+- **Equal loudness:** idelia uses the values that Plex has measured.
+- **Plays:** Plex gives each play the time at which it arrives, also if idelia sends it later.
+- **Lyrics:** sometimes Plex lists lyrics but can't load them. idelia then says so.
+
+**What Plex learns:** idelia asks plex.tv for your servers when you sign in, and for new access every few days.
+Plex then sees your internet address and a device with the name "idelia". idelia sends plex.tv nothing about what you
+play. Your own Plex server gets your plays, and what it does with them depends on its settings.
+
+**Without the internet,** your music at home still plays as long as your Plex server accepts the access that idelia
+has.
+
+**To take the access back,** open the settings of your Plex account, then "Authorized Devices", and remove "idelia".
+Each computer with idelia, and the idelia server, is a device of its own there. The access is for your whole Plex
+account, so keep `config.yaml` to yourself.
 
 ## Home
 
@@ -139,7 +168,7 @@ Home".
 
 `7` shows music you don't have, with the reason for each. Press Enter there once and
 type your [ListenBrainz](https://listenbrainz.org) user name; your plays have to go
-there, which Navidrome can do. Before that, nothing is asked. After it, ListenBrainz
+there. Navidrome can do that; Plex needs another program for it. Before that, nothing is asked. After it, ListenBrainz
 learns the name and which artists are looked up, once a day. The first time takes up
 to a minute, in the background.
 
@@ -252,7 +281,7 @@ If you have the album in a folder and on the server, the server's copy is added.
 Music that is only in a folder can't be added.
 
 Tracks that the playlist already has are left out, and idelia says how many. If it
-has all of them, choosing it once more with `P` adds them again. The same song from
+has all of them, choosing it once more with `P` adds them again, except on Plex. The same song from
 another album counts as another track.
 
 ### Several at once
@@ -391,7 +420,7 @@ covers are always coarse unless you choose otherwise.
 
 ## Equal loudness
 
-Some albums are much louder than others. If your files have ReplayGain values, idelia
+Some albums are much louder than others. If your files have ReplayGain values, or Plex has measured them, idelia
 can even that out. It is off at first. "Equal loudness" in the settings (`s`) has:
 
 | | |
@@ -423,7 +452,7 @@ libraries that is for.
 - **The server or drive is gone, or the sound output fails:** the music stops and
   keeps its place. Space goes on from there.
 - **Plays that couldn't be counted** are kept and sent when the server is back,
-  with the time they were played.
+  with the time they were played. Plex notes the time when they arrive.
 
 ## Files
 

@@ -145,6 +145,7 @@ always means that a service says so.
 | To | What | When |
 | --- | --- | --- |
 | Your music server | IDs of your artists. It may ask its own services. | about once a day |
+| plex.tv, if you use Plex | that idelia needs new access, not what you play | every few days |
 | ListenBrainz | your user name, and IDs of your artists and of possible suggestions | about once a day, and only after you give the name |
 | ListenBrainz | the ID of an artist | when you start a radio |
 | Qobuz | one search text | when you open a suggestion, in the browser |

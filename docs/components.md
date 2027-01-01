@@ -27,6 +27,7 @@ flowchart TD
     member["member<br/>a device's copy of<br/>what is shared"]
     share["share<br/>what is shared,<br/>how changes combine"]
     subsonic["subsonic<br/>music servers"]
+    plex["plex<br/>Plex servers, plex.tv"]
     local["local<br/>folders"]
     suggest["suggest<br/>suggestions, weekly list"]
     lb["listenbrainz"]
@@ -35,6 +36,7 @@ flowchart TD
     app --> player
     app --> member
     app --> subsonic
+    app --> plex
     app --> local
     app --> suggest
     app -- "serve, pair" --> server
@@ -61,7 +63,7 @@ An arrow means "imports". The diagram leaves out some arrows and these packages:
 | `lyrics`, `cover` | reading lyrics; drawing covers in a terminal |
 | `file` | writing a file so that a crash can't damage it |
 | `ui/…` | the parts of a screen: lists, panels, themes |
-| `subsonictest` | a small music server for the tests |
+| `subsonictest`, `plextest` | a small music server and a small Plex for the tests |
 
 The page can't start programs or read folders, so `app`, `local` and mpv aren't in it. `ui` uses `local` only
 to check a folder in the setup screen.
@@ -88,6 +90,7 @@ classDiagram
         +Check(ctx) error
     }
     class Client["subsonic.Client"]
+    class Plex["plex.Client"]
     class Folder["local.Library"]
     class Member["member.Member"] {
         -copy of what is shared
@@ -98,6 +101,7 @@ classDiagram
     App "1" o-- "many" Library
     App --> Member : with an idelia server
     Library <|.. Client
+    Library <|.. Plex
     Library <|.. Folder
 ```
 
@@ -175,6 +179,7 @@ flowchart LR
     device["device"] -- "POST /api/sync" --> keeper
     browser["browser"] -- "GET /rest/…<br/>with its own key" --> music["music<br/>a fixed list of calls"]
     music -- "with the real login" --> ms["music server"]
+    music -- "answers from the library" --> plex["Plex"]
     plugin["plugin"] -- "GET /api/wanted<br/>PUT /api/fetched" --> keeper
     new["new device"] -- "POST /api/pair<br/>POST /api/signin" --> devices[("devices<br/>and their keys")]
     keeper["Keeper"] <--> data[("wishes, stations,<br/>settings, lists")]
@@ -183,6 +188,8 @@ flowchart LR
 ```
 
 - Each device, browser and plugin has its own key. A plugin's key opens only the calls that its permissions allow.
+- The page always speaks the Subsonic API. The server passes these calls on to a music server that has this API. For
+  Plex, it answers them itself, so the browser never gets the access.
 - `server` defines the `Keeper` interface, and `app` implements it with files.
 
 ## How devices share

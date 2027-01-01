@@ -8,7 +8,6 @@ tab: Inside
 
 These are ideas without dates. None of them is in idelia.
 
-- **Plex as a music server.** idelia would play from Plex in the same way as from Navidrome.
 - **Media keys.** They would play, pause and skip while another window is in front. Linux has MPRIS for this, if
   the desktop passes the keys on. macOS needs its own code.
 - **Sound output.** A setting would choose the device, such as a DAC, and the screen would show the path of the sound.
