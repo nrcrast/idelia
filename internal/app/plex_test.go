@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -153,4 +154,98 @@ func TestPlexBesideOthers(t *testing.T) {
 	srv.Forget()
 	s.press("up", "enter")
 	s.runs(1)
+}
+
+// withPlex returns options with a Plex library that is signed in.
+func withPlex(t *testing.T, srv *plextest.Server) app.Options {
+	t.Helper()
+	d := plex.NewDevice()
+	srv.Enter(d.ID, d.Key)
+	o := app.Options{ConfigPath: filepath.Join(t.TempDir(), "config.yaml"), CacheDir: t.TempDir(), QueuePath: filepath.Join(t.TempDir(), "queue.json"), PlexAt: srv.URL}
+	if err := config.Save(o.ConfigPath, config.Config{MixAhead: 10, MixBatch: 15, Libraries: []config.Library{
+		{Name: "Attic", Type: config.TypePlex, URL: srv.URL, Host: plextest.ID, Device: d.ID, Key: d.Key}}}); err != nil {
+		t.Fatal(err)
+	}
+	return o
+}
+
+func TestPlexPlaylists(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	srv := plextest.New(t, time.Minute, plexAlbum("", "Harbour", "Ann", "One", "Two", "Three"))
+	srv.SetPlaylists(plextest.Playlist{ID: "77", Name: "Mine", Tracks: []string{"1001", "1002", "1003"}}, plextest.Playlist{ID: "78", Name: "Rules", Smart: true, Tracks: []string{"1002"}})
+	has := func(id string, want ...string) {
+		t.Helper()
+		for end := time.Now().Add(5 * time.Second); !slices.Equal(srv.Playlist(id), want); time.Sleep(10 * time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatalf("the server has %q, want %q", srv.Playlist(id), want)
+			}
+		}
+	}
+	s := startHome(t, 118, 30, withPlex(t, srv))
+	s.press("4")
+	s.sees("2 playlists", "Mine", "3 tracks", "Rules", "read-only")
+	s.press("right")
+	s.sees("Three")
+	s.press("J")
+	has("77", "Mine", "1002", "1001", "1003")
+	s.loses("saving…")
+	s.press("x")
+	has("77", "Mine", "1002", "1003")
+	s.loses("saving…")
+	s.press("enter")
+	s.sees("Playing · 2 of 2")
+	s.press("esc", "down")
+	s.sees("2 playlists")
+	s.press("D")
+	s.sees("Rules can't be changed")
+	s.press("N")
+	s.sees("Name of the new playlist on Attic")
+	s.press("q", "enter")
+	s.sees("3 playlists")
+	has("q", "q")
+	s.press("2")
+	s.sees("Harbour")
+	s.press("P")
+	s.sees("Add Harbour to")
+	s.press("down", "down", "enter")
+	s.sees("Harbour")
+	for end := time.Now().Add(5 * time.Second); len(srv.Playlist("q"))+len(srv.Playlist("77")) != 1+3+3; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatalf("not added: %q %q", srv.Playlist("q"), srv.Playlist("77"))
+		}
+	}
+}
+
+func TestPlexRadioAndLyrics(t *testing.T) {
+	t.Parallel()
+	needMPV(t)
+	near := []string{"Near 1", "Near 2", "Near 3", "Near 4", "Near 5", "Near 6"}
+	var as []plextest.Album
+	for _, a := range artists(append([]string{"Seed"}, near...)...) {
+		a.Lyrics = []subsonictest.Line{{At: 0, Text: "Begin"}, {At: 50 * time.Second, Text: "End"}}
+		as = append(as, plextest.Album{Album: a})
+	}
+	srv := plextest.New(t, time.Minute, as...)
+	srv.SetSimilar("Seed", near...)
+	s := startHome(t, 130, 30, withPlex(t, srv))
+	s.press("3")
+	s.sees("7 artists")
+	s.press("G", "R")
+	s.sees("radio like Seed", "with 6 similar artists")
+	s.press("2", "g", "enter", "6", "tab")
+	s.sees("Lyrics · ", "▸ Begin")
+}
+
+func TestPlexScan(t *testing.T) {
+	t.Parallel()
+	srv := plextest.New(t, time.Minute, plexAlbum("", "Harbour", "Ann", "One"))
+	o := withPlex(t, srv)
+	o.CheckEvery = 50 * time.Millisecond
+	s := start(t, 118, 30, o)
+	s.sees("Harbour", "1 album")
+	time.Sleep(200 * time.Millisecond) // it notes the last scan
+	srv.Add(plexAlbum("", "Lanterns", "Bo", "Two"))
+	srv.Scanned()
+	s.sees("Lanterns", "2 albums")
 }

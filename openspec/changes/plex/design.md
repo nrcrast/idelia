@@ -82,6 +82,11 @@ files. That keeps the differences inside an album, which is what matters.
 **Search adds the tracks of artists.** Plex lists artists apart from tracks. idelia adds the tracks of up to 3 artists who
 match.
 
+**Playlists change by single tracks.** Plex can add, move and take out tracks, but not replace a list. idelia adds
+first, moves as few as possible, and takes out last. If it stops on the way, nothing is lost.
+
+**Shuffling draws from each library by its size,** so that every track is as likely as any other.
+
 **The order by last change is the order by date added.** Plex's own date also moves when it reads descriptions again.
 
 **Plays:** Plex marks a track as played without a time. What is reported late therefore counts, but with the time of
@@ -106,5 +111,7 @@ way through plex.tv.
 
 ## Open Questions
 
+- Does the real server take the name of a new playlist, an empty one, and the same track twice, as the stand-in does? The
+  documentation is thin there.
 - Does `scannedAt` change with every scan, also if nothing is new? It matters for noticing scans, in the second part.
 - When does a server stop accepting its access? Renewing it every 3 days and when it is refused should cover any answer.

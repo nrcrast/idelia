@@ -23,11 +23,13 @@ type (
 		} `json:"Hub"`
 	}
 	directory struct {
-		Key   string `json:"key"`
-		Type  string `json:"type"`
-		Title string `json:"title"`
+		Key        string `json:"key"`
+		Type       string `json:"type"`
+		Title      string `json:"title"`
+		Scanned    int64  `json:"scannedAt"`
+		Refreshing truth  `json:"refreshing"`
 	}
-	// metadata is an album or a track.
+	// metadata is an artist, an album, a track or a playlist.
 	metadata struct {
 		Key         string `json:"ratingKey"`
 		Type        string `json:"type"`
@@ -48,7 +50,17 @@ type (
 		Added       int64  `json:"addedAt"`
 		Viewed      int64  `json:"lastViewedAt"`
 		Views       int    `json:"viewCount"`
-		Genre       []struct {
+		Updated     int64  `json:"updatedAt"`
+		Children    int    `json:"childCount"`
+		Smart       truth  `json:"smart"`          // a playlist that is filled by rules
+		Item        int64  `json:"playlistItemID"` // a place in a playlist
+		Guid        []struct {
+			ID string `json:"id"`
+		} `json:"Guid"`
+		Similar []struct {
+			Tag string `json:"tag"`
+		} `json:"Similar"`
+		Genre []struct {
 			Tag string `json:"tag"`
 		} `json:"Genre"`
 		Media []struct {
@@ -63,6 +75,7 @@ type (
 	}
 	stream struct {
 		Type      int    `json:"streamType"`
+		Key       string `json:"key"`
 		Loudness  *value `json:"loudness"`
 		Peak      value  `json:"peak"`
 		AlbumGain *value `json:"albumGain"`
@@ -70,6 +83,8 @@ type (
 	}
 	// text is a text or a number.
 	text string
+	// truth is a yes or no, which Plex writes in several ways.
+	truth bool
 	// value is a number, which Plex writes as a text.
 	value float64
 )
@@ -82,6 +97,12 @@ func (v *value) UnmarshalJSON(b []byte) error {
 		f = 0
 	}
 	*v = value(f)
+	return nil
+}
+
+func (t *truth) UnmarshalJSON(b []byte) error {
+	s := strings.Trim(string(b), `"`)
+	*t = s == "1" || s == "true"
 	return nil
 }
 

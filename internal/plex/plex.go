@@ -447,13 +447,13 @@ func (c *Client) call(ctx context.Context, verb, path string, q url.Values, h ht
 	if err != nil {
 		return container{}, withoutAddress("the server", err)
 	}
-	if verb != http.MethodGet {
-		return container{}, nil // these answer with little or nothing
-	}
 	var r struct {
 		Container *container `json:"MediaContainer"`
 	}
 	if json.Unmarshal(b, &r) != nil || r.Container == nil {
+		if verb != http.MethodGet {
+			return container{}, nil // these may answer with nothing
+		}
 		return container{}, errors.New("that address doesn't answer like a Plex server")
 	}
 	return *r.Container, nil

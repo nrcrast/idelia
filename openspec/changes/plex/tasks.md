@@ -15,9 +15,9 @@ Each part works by itself and is tried by the user before the next one starts.
 
 ## 2. The extras
 
-- [ ] 2.1 Playlists; smart ones only play. Verify: the tests that the Subsonic client has, and one that was changed elsewhere meanwhile.
-- [ ] 2.2 Similar artists for radio and the lists of new music. Verify: tests, also with an artist that Plex doesn't know.
-- [ ] 2.3 Lyrics, random tracks, looking for new files, and noticing scans. Verify: tests, and the end-to-end tests of these with Plex.
+- [x] 2.1 Playlists; smart ones only play. Verify: the tests that the Subsonic client has, and one that was changed elsewhere meanwhile.
+- [x] 2.2 Similar artists for radio and the lists of new music. Verify: tests, also with an artist that Plex doesn't know.
+- [x] 2.3 Lyrics, random tracks, looking for new files, and noticing scans. Verify: tests, and the end-to-end tests of these with Plex.
 - [ ] 2.4 The user tries it.
 
 ## 3. The idelia server

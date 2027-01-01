@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	mixed "math/rand/v2"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -42,6 +43,19 @@ type Album struct {
 func Key(i int) string         { return strconv.Itoa((i + 1) * 1000) }
 func TrackKey(i, n int) string { return strconv.Itoa((i+1)*1000 + n) }
 
+// ArtistKey returns the number of the artist of album i.
+func ArtistKey(i int) string { return strconv.Itoa(artists + i) }
+
+const artists = 900_000_000
+
+// Playlist is a list of tracks by their numbers.
+type Playlist struct {
+	ID, Name string
+	Smart    bool
+	Tracks   []string
+	items    []int // the number of each track in this list
+}
+
 // Server is both fakes at one address.
 type Server struct {
 	*httptest.Server
@@ -67,6 +81,11 @@ type Server struct {
 	counts   map[string]int
 	calls    []string
 	hosts    []map[string]any
+	similar  map[string][]string
+	lists    []*Playlist
+	last     int // the last number given to a list or an item
+	scans    int
+	busyScan int // answers until the scan is over
 	most     int // requests at once
 	running  int
 }
@@ -74,7 +93,7 @@ type Server struct {
 // New starts a server with albums whose tracks last length each.
 func New(t testing.TB, length time.Duration, albums ...Album) *Server {
 	s := &Server{t: t, albums: albums, length: length, now: time.Now, left: 15 * time.Minute, devices: map[string]ed25519.PublicKey{}, pinned: map[string]ed25519.PublicKey{},
-		nonces: map[string]bool{}, tokens: map[string]time.Time{}, access: map[string]string{}, gone: map[string]bool{}, counts: map[string]int{}}
+		nonces: map[string]bool{}, tokens: map[string]time.Time{}, access: map[string]string{}, gone: map[string]bool{}, counts: map[string]int{}, similar: map[string][]string{}, last: 800_000_000}
 	s.sections = []string{"Music"}
 	for _, a := range albums {
 		if a.Folder != "" && !slices.Contains(s.sections, a.Folder) {
@@ -127,6 +146,45 @@ func (s *Server) Revoke() { s.do(func() { clear(s.access) }) }
 
 // Lose makes a track's file go away.
 func (s *Server) Lose(key string) { s.do(func() { s.gone[key] = true }) }
+
+// SetSimilar sets the artists similar to one.
+func (s *Server) SetSimilar(artist string, similar ...string) {
+	s.do(func() { s.similar[artist] = similar })
+}
+
+// SetPlaylists replaces all playlists.
+func (s *Server) SetPlaylists(ps ...Playlist) {
+	s.do(func() {
+		s.lists = nil
+		for _, p := range ps {
+			p.items = nil
+			for range p.Tracks {
+				s.last++
+				p.items = append(p.items, s.last)
+			}
+			s.lists = append(s.lists, &p)
+		}
+	})
+}
+
+// Playlist returns the name of a playlist and its tracks, or nil. The ID may
+// also be its name.
+func (s *Server) Playlist(id string) (out []string) {
+	s.do(func() {
+		for _, p := range s.lists {
+			if p.ID == id || p.Name == id {
+				out = append([]string{p.Name}, p.Tracks...)
+			}
+		}
+	})
+	return out
+}
+
+// Add adds an album, which shows after the next scan as on any server.
+func (s *Server) Add(a Album) { s.do(func() { s.albums = append(s.albums, a) }) }
+
+// Scanned says that a scan is over.
+func (s *Server) Scanned() { s.do(func() { s.scans++ }) }
 
 // Count returns how often a track was counted as played.
 func (s *Server) Count(key string) (n int) { s.do(func() { n = s.counts[key] }); return n }
@@ -197,7 +255,10 @@ var (
 	allPath      = regexp.MustCompile(`^/library/sections/(\d+)/all$`)
 	metadataPath = regexp.MustCompile(`^/library/metadata/([\d,]+)$`)
 	childrenPath = regexp.MustCompile(`^/library/metadata/(\d+)/children$`)
-	leavesPath   = regexp.MustCompile(`^/library/metadata/9(\d+)/allLeaves$`) // of an artist
+	leavesPath   = regexp.MustCompile(`^/library/metadata/(\d+)/allLeaves$`) // of an artist
+	refreshPath  = regexp.MustCompile(`^/library/sections/(\d+)/refresh$`)
+	streamPath   = regexp.MustCompile(`^/library/streams/(\d+)$`)
+	playlistPath = regexp.MustCompile(`^/playlists/(\d+)(/items)?(?:/(\d+)(/move)?)?$`)
 	partPath     = regexp.MustCompile(`^/library/parts/(\d+)/1/file\.\w+$`)
 )
 
@@ -330,7 +391,12 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 	case r.Method == "GET" && path == "/library/sections/all":
 		ds := []map[string]any{{"key": "1", "type": "movie", "title": "Films"}}
 		for i, n := range s.sections {
-			ds = append(ds, map[string]any{"key": strconv.Itoa(3 + i), "type": "artist", "title": n, "scannedAt": 1, "refreshing": false})
+			ds = append(ds, map[string]any{"key": strconv.Itoa(3 + i), "type": "artist", "title": n, "scannedAt": 1 + s.scans, "refreshing": s.busyScan > 0})
+		}
+		if s.busyScan > 0 {
+			if s.busyScan--; s.busyScan == 0 {
+				s.scans++
+			}
 		}
 		answer(w, 200, map[string]any{"MediaContainer": map[string]any{"size": len(ds), "Directory": ds}})
 	case r.Method == "GET" && allPath.MatchString(path) && q.Get("type") == "9":
@@ -341,14 +407,68 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 				ms = append(ms, map[string]any{"ratingKey": Key(i), "type": "album", "title": a.Title, "parentTitle": a.Artist})
 			}
 		}
-		total := len(ms)
-		from, _ := strconv.Atoi(r.Header.Get("X-Plex-Container-Start"))
-		size, err := strconv.Atoi(r.Header.Get("X-Plex-Container-Size"))
-		if err != nil {
-			s.t.Error("a long list was asked for as a whole")
+		s.page(r, ms, list)
+	case r.Method == "GET" && allPath.MatchString(path) && (q.Get("type") == "8" || q.Get("type") == "10" && q.Get("sort") == "random"):
+		key, _ := strconv.Atoi(allPath.FindStringSubmatch(path)[1])
+		var ms []map[string]any
+		names := map[string]map[string]any{}
+		for i, a := range s.albums {
+			if s.section(a) != key {
+				continue
+			}
+			if q.Get("type") == "10" {
+				for n := range a.Tracks {
+					m := s.metadata(TrackKey(i, n+1))
+					delete(m, "Media")
+					ms = append(ms, m)
+				}
+			} else if m := names[a.Artist]; m != nil {
+				m["childCount"] = m["childCount"].(int) + 1
+			} else {
+				names[a.Artist] = map[string]any{"ratingKey": ArtistKey(i), "type": "artist", "title": a.Artist, "childCount": 1}
+				ms = append(ms, names[a.Artist])
+			}
 		}
-		from = min(from, total)
-		list(ms[from:min(from+size, total)], map[string]any{"totalSize": total, "offset": from})
+		if q.Get("type") == "10" {
+			mixed.Shuffle(len(ms), func(i, j int) { ms[i], ms[j] = ms[j], ms[i] })
+		}
+		s.page(r, ms, list)
+	case r.Method == "POST" && refreshPath.MatchString(path):
+		s.busyScan = 2
+		w.WriteHeader(200)
+	case r.Method == "GET" && streamPath.MatchString(path):
+		n, _ := strconv.Atoi(streamPath.FindStringSubmatch(path)[1])
+		a := s.albums[n-1]
+		var lines []any
+		timed := "1"
+		for _, l := range a.Lyrics {
+			x := map[string]any{"Span": []any{map[string]any{"text": l.Text}}}
+			if a.Untimed {
+				timed = "0"
+			} else {
+				x["startOffset"] = l.At.Milliseconds()
+				x["Span"] = []any{map[string]any{"text": l.Text, "startOffset": l.At.Milliseconds()}}
+			}
+			lines = append(lines, x)
+		}
+		answer(w, 200, map[string]any{"MediaContainer": map[string]any{"size": 1, "Lyrics": []any{map[string]any{"timed": timed, "provider": "com.plexapp.agents.lyricfind", "Line": lines}}}})
+	case r.Method == "GET" && path == "/playlists" && q.Get("playlistType") == "audio":
+		var ms []map[string]any
+		for _, p := range s.lists {
+			ms = append(ms, s.playlist(p))
+		}
+		s.page(r, ms, list)
+	case r.Method == "POST" && path == "/playlists":
+		s.last++
+		p := &Playlist{ID: strconv.Itoa(s.last), Name: q.Get("title")}
+		s.lists = append(s.lists, p)
+		if q.Has("uri") && !s.add(p, q.Get("uri")) {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		list([]map[string]any{s.playlist(p)}, nil)
+	case playlistPath.MatchString(path):
+		s.change(w, r, playlistPath.FindStringSubmatch(path), list)
 	case r.Method == "GET" && metadataPath.MatchString(path):
 		var ms []map[string]any
 		for k := range strings.SplitSeq(metadataPath.FindStringSubmatch(path)[1], ",") {
@@ -381,7 +501,7 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 		for i, a := range s.albums {
 			if name := fmt.Sprint(s.section(a), a.Artist); has(a.Artist) && !names[name] {
 				names[name] = true
-				artists = append(artists, map[string]any{"ratingKey": "9" + Key(i), "type": "artist", "title": a.Artist, "librarySectionID": s.section(a), "score": "0.92000"})
+				artists = append(artists, map[string]any{"ratingKey": ArtistKey(i), "type": "artist", "title": a.Artist, "librarySectionID": s.section(a), "score": "0.92000"})
 			}
 			for n, t := range a.Tracks {
 				if has(t) {
@@ -392,12 +512,12 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if len(artists) == 0 && len(s.albums) > 0 { // Plex guesses
-			artists = append(artists, map[string]any{"ratingKey": "9" + Key(0), "type": "artist", "title": s.albums[0].Artist, "librarySectionID": s.section(s.albums[0]), "score": "0.32000"})
+			artists = append(artists, map[string]any{"ratingKey": ArtistKey(0), "type": "artist", "title": s.albums[0].Artist, "librarySectionID": s.section(s.albums[0]), "score": "0.32000"})
 		}
 		answer(w, 200, map[string]any{"MediaContainer": map[string]any{"Hub": []any{
 			map[string]any{"type": "artist", "Metadata": artists}, map[string]any{"type": "album", "Metadata": []any{}}, map[string]any{"type": "track", "Metadata": ms}}}})
 	case r.Method == "GET" && leavesPath.MatchString(path):
-		of := s.index(leavesPath.FindStringSubmatch(path)[1])
+		of := s.artist(leavesPath.FindStringSubmatch(path)[1])
 		if of < 0 {
 			http.NotFound(w, r)
 			return
@@ -438,6 +558,107 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// page answers with the part of a list that was asked for.
+func (s *Server) page(r *http.Request, ms []map[string]any, list func([]map[string]any, map[string]any)) {
+	total := len(ms)
+	from, _ := strconv.Atoi(r.Header.Get("X-Plex-Container-Start"))
+	size, err := strconv.Atoi(r.Header.Get("X-Plex-Container-Size"))
+	if err != nil {
+		s.t.Error("a long list was asked for as a whole")
+	}
+	from = min(from, total)
+	list(ms[from:min(from+size, total)], map[string]any{"totalSize": total, "offset": from})
+}
+
+func (s *Server) playlist(p *Playlist) map[string]any {
+	return map[string]any{"ratingKey": p.ID, "key": "/playlists/" + p.ID + "/items", "type": "playlist", "playlistType": "audio", "title": p.Name, "smart": p.Smart,
+		"leafCount": len(p.Tracks), "duration": int64(len(p.Tracks)) * s.length.Milliseconds(), "updatedAt": s.now().Unix()}
+}
+
+// add puts tracks at the end of a playlist.
+func (s *Server) add(p *Playlist, uri string) bool {
+	ids, ok := strings.CutPrefix(uri, "server://"+ID+"/com.plexapp.plugins.library/library/metadata/")
+	for id := range strings.SplitSeq(ids, ",") {
+		if ok = ok && s.metadata(id) != nil; !ok {
+			return false
+		}
+		s.last++
+		p.Tracks, p.items = append(p.Tracks, id), append(p.items, s.last)
+	}
+	return ok
+}
+
+// change answers a call about a playlist: m has its ID, "/items", the number
+// of an item and "/move", as far as the path has them.
+func (s *Server) change(w http.ResponseWriter, r *http.Request, m []string, list func([]map[string]any, map[string]any)) {
+	at := slices.IndexFunc(s.lists, func(p *Playlist) bool { return p.ID == m[1] })
+	if at < 0 {
+		http.NotFound(w, r)
+		return
+	}
+	p, q := s.lists[at], r.URL.Query()
+	n, _ := strconv.Atoi(m[3])
+	item := slices.Index(p.items, n)
+	if m[3] != "" && item < 0 {
+		http.NotFound(w, r)
+		return
+	}
+	if m[2] != "" && r.Method != "GET" && p.Smart {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	switch what := r.Method + m[2]; {
+	case what == "GET":
+	case what == "PUT" && q.Get("title") != "":
+		p.Name = q.Get("title")
+	case what == "DELETE":
+		s.lists = slices.Delete(s.lists, at, at+1)
+		w.WriteHeader(http.StatusNoContent)
+		return
+	case what == "GET/items" && m[3] == "":
+		var ms []map[string]any
+		for i, k := range p.Tracks {
+			if x := s.metadata(k); x != nil { // what is gone is only counted
+				delete(x, "Media")
+				x["playlistItemID"] = p.items[i]
+				ms = append(ms, x)
+			}
+		}
+		s.page(r, ms, list)
+		return
+	case what == "PUT/items" && m[3] == "":
+		if !s.add(p, q.Get("uri")) {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+	case what == "DELETE/items" && m[3] == "":
+		p.Tracks, p.items = nil, nil
+	case what == "DELETE/items" && m[4] == "":
+		p.Tracks, p.items = slices.Delete(p.Tracks, item, item+1), slices.Delete(p.items, item, item+1)
+	case what == "PUT/items" && m[4] != "":
+		track, to := p.Tracks[item], 0
+		p.Tracks, p.items = slices.Delete(p.Tracks, item, item+1), slices.Delete(p.items, item, item+1)
+		if after := q.Get("after"); after != "" {
+			x, _ := strconv.Atoi(after)
+			if to = slices.Index(p.items, x) + 1; to == 0 {
+				s.t.Errorf("moved after %s, which isn't there", after)
+			}
+		}
+		p.Tracks, p.items = slices.Insert(p.Tracks, to, track), slices.Insert(p.items, to, n)
+	default:
+		s.t.Errorf("Plex doesn't document %s %s", r.Method, r.URL.RequestURI())
+	}
+	list([]map[string]any{s.playlist(p)}, nil)
+}
+
+// artist returns the first album of an artist, or -1.
+func (s *Server) artist(key string) int {
+	if n, _ := strconv.Atoi(key); n >= artists && n-artists < len(s.albums) {
+		return n - artists
+	}
+	return -1
+}
+
 func (s *Server) index(key string) int {
 	n, _ := strconv.Atoi(key)
 	if i := n/1000 - 1; n%1000 == 0 && i >= 0 && i < len(s.albums) {
@@ -448,6 +669,14 @@ func (s *Server) index(key string) int {
 
 // metadata returns an album or a track with all that the server knows.
 func (s *Server) metadata(key string) map[string]any {
+	if i := s.artist(key); i >= 0 {
+		name := s.albums[i].Artist
+		similar := []map[string]string{}
+		for _, x := range s.similar[name] {
+			similar = append(similar, map[string]string{"tag": x})
+		}
+		return map[string]any{"ratingKey": key, "type": "artist", "title": name, "Similar": similar, "Guid": []any{map[string]string{"id": "mbid://mb-" + name}}}
+	}
 	n, _ := strconv.Atoi(key)
 	i, track := n/1000-1, n%1000
 	if i < 0 || i >= len(s.albums) || track > len(s.albums[i].Tracks) {
@@ -460,7 +689,7 @@ func (s *Server) metadata(key string) map[string]any {
 		for _, g := range a.Genres {
 			gs = append(gs, map[string]string{"tag": g})
 		}
-		m := map[string]any{"ratingKey": key, "type": "album", "title": a.Title, "parentTitle": a.Artist, "parentRatingKey": "9" + key, "leafCount": len(a.Tracks),
+		m := map[string]any{"ratingKey": key, "type": "album", "title": a.Title, "parentTitle": a.Artist, "parentRatingKey": ArtistKey(i), "leafCount": len(a.Tracks),
 			"addedAt": max(a.Created.Unix(), 0), "updatedAt": s.now().Unix(), "Genre": gs, "thumb": thumb, "librarySectionID": s.section(a)}
 		if a.Year > 0 {
 			m["year"] = a.Year
@@ -483,10 +712,14 @@ func (s *Server) metadata(key string) map[string]any {
 		gain := fmt.Sprintf("%.2f", -18-loudest)
 		audio["gain"], audio["albumGain"], audio["albumPeak"], audio["peak"], audio["loudness"] = gain, gain, "1.000000", "0.500000", fmt.Sprintf("%.2f", a.Loud[track-1])
 	}
-	m := map[string]any{"ratingKey": key, "type": "track", "title": a.Tracks[track-1], "parentTitle": a.Title, "parentRatingKey": Key(i), "grandparentTitle": a.Artist,
+	streams := []any{audio}
+	if track == 1 && len(a.Lyrics) > 0 {
+		streams = append(streams, map[string]any{"id": i + 1, "key": fmt.Sprint("/library/streams/", i+1), "streamType": 4, "codec": "lrc", "format": "lrc"})
+	}
+	m := map[string]any{"ratingKey": key, "type": "track", "title": a.Tracks[track-1], "parentTitle": a.Title, "parentRatingKey": Key(i), "grandparentRatingKey": ArtistKey(i), "grandparentTitle": a.Artist,
 		"parentThumb": thumb, "index": track, "parentIndex": 1, "duration": s.length.Milliseconds(), "librarySectionID": s.section(a),
 		"Media": []any{map[string]any{"id": n, "audioCodec": suffix, "container": suffix, "Part": []any{
-			map[string]any{"id": n, "key": "/library/parts/" + key + "/1/file." + suffix, "Stream": []any{audio}}}}}}
+			map[string]any{"id": n, "key": "/library/parts/" + key + "/1/file." + suffix, "Stream": streams}}}}}
 	if a.By != "" {
 		m["originalTitle"] = a.By
 	}
