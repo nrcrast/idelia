@@ -109,7 +109,7 @@ func shots(t *testing.T, look theme.Terminal) []shot {
 	take(s, "playlists", "")
 	s.press("7")
 	s.size(100, 32)
-	s.sees("New artists")
+	s.sees("This week", "Saltmarsh Choir")
 	s.press("s")
 	s.sees("Settings")
 	take(s, "settings", "")
@@ -129,9 +129,7 @@ func shots(t *testing.T, look theme.Terminal) []shot {
 	m := startHome(t, 100, 32, o)
 	r := h.robot(t)
 	m.press("7")
-	m.sees("New artists", "Fjordlys")
-	m.press("g")
-	m.sees("This week")
+	m.sees("This week", "Saltmarsh Choir")
 	w := r.wants("the week and wishes", func(w wanted) bool { return len(w.Tracks) > 20 && len(w.Wishes) > 1 })
 	r.says(
 		map[string]string{"artist": w.Tracks[0].Artist, "title": w.Tracks[0].Title, "state": "downloading"},
@@ -334,9 +332,7 @@ var recordings = []struct {
 		c.sees("Rediscover", "This week", "Saltmarsh Choir")
 		c.shoot(1500 * time.Millisecond)
 		c.press("7")
-		c.sees("New artists")
-		c.press("g")
-		c.sees("This week")
+		c.sees("week of 15 June", "Snow on the Antenna")
 		c.shoot(1500 * time.Millisecond)
 		for range 2 {
 			c.does("down", 250*time.Millisecond)

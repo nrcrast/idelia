@@ -331,7 +331,11 @@ func (a *App) showNew() {
 	for _, x := range a.newRows() {
 		gs = append(gs, treelist.Group{ID: x.id, Data: x, Heading: x.part})
 	}
+	top := a.newList.AtTop()
 	a.newList.SetGroups(headOnce(gs))
+	if top { // what comes first may arrive last
+		a.newList.Top()
+	}
 }
 
 // newKey handles the keys for new music. on is what is under the cursor, if
