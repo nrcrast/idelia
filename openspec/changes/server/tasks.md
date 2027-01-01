@@ -14,7 +14,7 @@
 
 ## 3. Container
 
-- [ ] 3.1 `Dockerfile`, `compose.yaml`, and a workflow for amd64 and arm64. Verify: the workflow starts the image, pairs, syncs, starts it again with the same volume, and syncs with the same key.
+- [x] 3.1 `Dockerfile`, `compose.yaml`, and a workflow for amd64 and arm64. Verify: the workflow starts the image, pairs, syncs, starts it again with the same volume, and syncs with the same key.
 
 ## 4. Result
 

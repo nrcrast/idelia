@@ -17,5 +17,5 @@
 
 ## 4. Result
 
-- [ ] 4.1 `docs/plugins.md`; the other pages point there. Verify: links work, and the example runs in the image test.
+- [x] 4.1 `docs/plugins.md`; the other pages point there. Verify: links work, and the example runs in the image test.
 - [x] 4.2 A security review, with its findings dealt with.

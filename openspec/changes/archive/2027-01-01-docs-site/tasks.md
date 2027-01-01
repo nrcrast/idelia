@@ -11,7 +11,7 @@
 - [x] 2.1 An invented library with covers, lyrics, playlists and a week's list.
 - [x] 2.2 `make pictures`, and a test that compares the pictures with the program. Verify: the same pictures in several runs and time zones.
 - [x] 2.3 Three recordings, by `make pictures` as well: moving SVGs, sharp and in both colour sets. Verify: pictures taken while they play.
-- [ ] 2.4 The pages and the README use them; Start is new. Verify: on GitHub and through the home site's importer.
+- [x] 2.4 The pages and the README use them; Start is new. Verify: on GitHub and through the home site's importer.
 
 - [x] 2.5 Contribution guidelines, and links to GitHub on every page. `make demo` runs idelia with the invented library.
 

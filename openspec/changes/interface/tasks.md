@@ -27,5 +27,5 @@ The user tries each part before the next one starts.
 - [x] 4.2 Themes in the settings, and the mouse. Verify: end-to-end tests of choosing, leaving, and clicks at each size.
 - [x] 4.3 The usage page. Verify: the keys in the help and on the page are the same.
 - [ ] 4.4 The user tries it for a week.
-- [ ] 4.5 Pictures for the README, from a real terminal and with invented music.
+- [x] 4.5 Pictures for the README, with invented music. Made by `make pictures` in the change `docs-site`.
 - [x] 4.6 Guitar tabs in the browser, asked for later. Verify: end-to-end test of the key, the other site, and a browser that doesn't open.

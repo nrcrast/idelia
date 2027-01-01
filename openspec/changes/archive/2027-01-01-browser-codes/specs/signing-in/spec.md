@@ -24,9 +24,9 @@ have the music server check it, and SHALL give the browser a key as after pairin
 - **WHEN** ten wrong passwords were tried within ten minutes
 - **THEN** the right one isn't accepted either until ten minutes have passed, and codes still work
 
-### Requirement: Codes for programs from a device
-A paired device SHALL be able to show a code for a program that fetches music.
+### Requirement: Codes for plugins from a device
+A paired device SHALL be able to show a code for a plugin.
 
 #### Scenario: From the menu
 - **WHEN** the user chooses "Pair a plugin"
-- **THEN** a code is shown that only pairs such a program
+- **THEN** a code is shown that only pairs a plugin
