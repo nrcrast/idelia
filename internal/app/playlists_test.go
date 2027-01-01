@@ -140,6 +140,8 @@ func TestQuitSavesPlaylist(t *testing.T) {
 	has(t, srv, "p", "Mine", "a-2")
 }
 
+// Going through a long playlist takes no longer than through a short one. How
+// long that is depends on the machine, and on what else it does.
 func TestLongPlaylist(t *testing.T) {
 	t.Parallel()
 	needMPV(t)
@@ -150,7 +152,7 @@ func TestLongPlaylist(t *testing.T) {
 		p.Tracks = append(p.Tracks, fmt.Sprintf("a-%d", i+1))
 	}
 	srv := subsonictest.New(t, time.Minute, al)
-	srv.SetPlaylists(p)
+	srv.SetPlaylists(p, subsonictest.Playlist{ID: "s", Name: "Short", ReadOnly: true, Tracks: p.Tracks[:100]})
 	s := startHome(t, 118, 30, withServer(t, srv))
 	s.press("4")
 	s.sees("10000 tracks")
@@ -158,18 +160,34 @@ func TestLongPlaylist(t *testing.T) {
 	s.press("right")
 	s.sees("Track 5")
 	t.Log("opened after", time.Since(began))
-	began = time.Now()
-	for range 50 {
-		s.press("down")
+	down := func() time.Duration {
+		s.press("g")
+		s.sees("Track 0 ")
+		began := time.Now()
+		for range 50 {
+			s.press("down")
+		}
+		s.sees("Track 50 ")
+		return time.Since(began)
 	}
-	s.sees("Track 50 ")
-	if d := time.Since(began); d > 5*time.Second {
-		t.Errorf("50 rows down took %v", d)
+	// The quickest of a few, in turn, as the machine may be busy in between.
+	long, short := time.Hour, time.Hour
+	for range 3 {
+		long = min(long, down())
+		s.press("left", "down", "right")
+		s.sees("Short · 100 tracks")
+		short = min(short, down())
+		s.press("left", "up", "right")
+		s.sees("Long · 10000 tracks")
+	}
+	t.Logf("50 rows down: %v, in a short playlist %v", long, short)
+	if long > 3*short+100*time.Millisecond {
+		t.Errorf("50 rows down took %v, in a short playlist %v", long, short)
 	}
 	s.press("S")
 	s.sees("Playing · 1 of 10000")
 	s.press("6")
-	s.sees("10000 tracks")
+	s.sees("Queue · 10000 tracks")
 	if f := s.now(); strings.Contains(f, "Track 1 ") && strings.Contains(f, "Track 2 ") {
 		t.Error("not shuffled")
 	}
