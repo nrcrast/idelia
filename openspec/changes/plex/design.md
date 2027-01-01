@@ -20,6 +20,7 @@ albums each:
 | Lyrics | for 18 of 40 tracks, with times |
 | Playlists | normal and smart ones |
 | Other websites | allowed once signed in |
+| The access that ends after 7 days | not tried; all of this was read with the lasting one |
 | Files that are gone | in one library, half of 60 tracks answered 404, as it hadn't been scanned for long |
 | Four files at once | 3 of 120 answered 503 |
 
@@ -34,9 +35,19 @@ albums each:
 **A package of its own, `internal/plex`,** with the same methods as `internal/subsonic`, so that the optional
 interfaces for playlists, radio, covers and scans fit without changes.
 
-**Plex's lasting access, not the one that ends after 7 days.** Plex recommends the short one for new programs. It has
-to be renewed at plex.tv, so music at home would stop a week after the internet does. The lasting one was tried and
-works, and the user can take it back in their Plex account. Should Plex end it, only `internal/plex` changes.
+**The access that ends after 7 days,** which Plex recommends, not the lasting one that it calls legacy. The user chose
+this. idelia makes an Ed25519 key when the user signs in and gives Plex the public half. With the private half it gets
+new access from plex.tv, also after the old one has ended.
+
+**Renewed early and in the background.** From 4 days before the end, idelia tries at each start and every hour, and
+goes on with the old access meanwhile. So music at home stops only if plex.tv can't be reached for 4 days or more, or
+if idelia starts without internet after a break of a week. idelia then says that it needs plex.tv once.
+
+**The key is in the config, the access isn't.** The access is in the cache folder, readable by its owner only. If it is
+lost, the key gets a new one. Nothing has to write the config every week.
+
+**Every device signs in by itself.** A key belongs to one device in the user's Plex account. The idelia server doesn't
+get a device's key; it makes its own and shows its own code, in the settings of a paired device.
 
 **A code, not a link that leads back.** The same way works in a terminal over SSH and in a browser. idelia shows the
 code, opens plex.tv/link, and asks every 2 seconds whether it was entered.
@@ -56,6 +67,8 @@ another library.
 **Loudness:** the track's value is -18 minus its loudness, as ReplayGain 2 has it. `gain` is not used for it. The
 album's value is Plex's, which goes by the loudest track, so albums can play a little quieter than with values in the
 files. That keeps the differences inside an album, which is what matters.
+
+**The order by last change is the order by date added.** Plex's own date also moves when it reads descriptions again.
 
 **Plays:** Plex marks a track as played without a time. What is reported late therefore counts, but with the time of
 the report.
@@ -79,6 +92,8 @@ way through plex.tv.
 
 ## Open Questions
 
+- Does the server at home accept the access of 7 days, or one that plex.tv derives from it, and how long is that valid?
+- Does a short code work together with a key? The documentation shows it only with a long code and a link.
 - Does reporting what plays now already count as a play? If so, idelia may only do one of the two.
 - Does `scannedAt` change with every scan, also if nothing is new?
 - Can an access be given in the address of a file, as mpv and `<audio>` need it?
