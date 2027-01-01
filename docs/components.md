@@ -1,15 +1,13 @@
 ---
 title: Components today
 nav_order: 7
+tab: Inside
 ---
 
 # Components today
 
 This page shows what is in the code now. [How it fits together](overview.md) shows idelia from the outside, and
 [Planned](planned.md) lists what is missing.
-
-1. TOC
-{:toc}
 
 ## Three programs from the same packages
 
@@ -71,15 +69,43 @@ to check a folder in the setup screen.
 
 ## Main types
 
+The screens, and where music comes from:
+
 ```mermaid
 classDiagram
-    direction LR
     class App["ui.App"] {
         -shelves: one for each library
         -albums: merged list
         +Update(msg)
         +View()
     }
+    class Player["player.Player"]
+    class Library["music.Library"] {
+        <<interface>>
+        +Albums(ctx, show) error
+        +Tracks(ctx, albumID) list
+        +Search(ctx, text) list
+        +Source(track) string
+        +Check(ctx) error
+    }
+    class Client["subsonic.Client"]
+    class Folder["local.Library"]
+    class Member["member.Member"] {
+        -copy of what is shared
+        -changes not sent yet
+    }
+
+    App --> Player
+    App "1" o-- "many" Library
+    App --> Member : with an idelia server
+    Library <|.. Client
+    Library <|.. Folder
+```
+
+The player, and what makes the sound:
+
+```mermaid
+classDiagram
     class Player["player.Player"] {
         -queue: list of item
         -cur: item
@@ -101,30 +127,11 @@ classDiagram
         +Open(source) Sound
         +Pause(on) / Volume(v)
     }
-    class Library["music.Library"] {
-        <<interface>>
-        +Albums(ctx, show) error
-        +Tracks(ctx, albumID) list
-        +Search(ctx, text) list
-        +Source(track) string
-        +Check(ctx) error
-    }
-    class Client["subsonic.Client"]
-    class Folder["local.Library"]
-    class Member["member.Member"] {
-        -copy of what is shared
-        -changes not sent yet
-    }
 
-    App --> Player
-    App "1" o-- "many" Library
-    App --> Member : with an idelia server
     Player "1" *-- "0..1" Link
     Link <|.. process
     Link <|.. standIn
     standIn --> Deck : the browser's sound
-    Library <|.. Client
-    Library <|.. Folder
 ```
 
 - `player` knows nothing about libraries. It gets three functions: `Source` finds a track's file or address, `Check`

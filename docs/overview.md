@@ -1,6 +1,7 @@
 ---
 title: How it fits together
 nav_order: 3
+tab: Parts
 ---
 
 # How it fits together
@@ -13,7 +14,7 @@ flowchart LR
         term["<b>idelia</b><br/>in a terminal"]
         web["<b>Web player</b><br/>in a browser"]
     end
-    subgraph home["A computer that is always on, such as a NAS"]
+    subgraph home["Always on, such as a NAS"]
         server["<b>idelia server</b><br/>optional"]
         music["<b>Music server</b><br/>such as Navidrome"]
         plugin["<b>Plugins</b><br/>your own programs"]

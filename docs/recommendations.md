@@ -1,15 +1,14 @@
 ---
 title: Recommendations
 nav_order: 6
+tab: Suggestions
 ---
 
 # How recommendations work
 
-Status: proposal. The method was tried on a real library of 3,000 albums, the
-services were called in December 2026. Nothing is built yet.
-
-1. TOC
-{:toc}
+This page was the proposal, from December 2026. Since then, most of it is built:
+[Using idelia](usage.md#new-music) shows what there is. The numbers come from a
+trial with a real library of 3,000 albums.
 
 ## In short
 

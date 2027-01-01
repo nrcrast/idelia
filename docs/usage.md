@@ -1,6 +1,7 @@
 ---
 title: Using idelia
 nav_order: 2
+tab: Using
 ---
 
 # Using idelia

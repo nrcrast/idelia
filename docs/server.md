@@ -1,6 +1,7 @@
 ---
 title: A server at home
 nav_order: 4
+tab: Server
 ---
 
 # A server for all your devices

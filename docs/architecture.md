@@ -1,6 +1,7 @@
 ---
 title: Architecture proposal
 nav_order: 9
+tab: Inside
 ---
 
 # Architecture: a small core, plugins and a replaceable sound engine

@@ -1,6 +1,6 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
-.PHONY: build linux test check page serve-page
+.PHONY: build linux test check page serve-page docs
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-X main.version=$(VERSION)" -o bin/idelia ./cmd/idelia
 
@@ -24,3 +24,8 @@ page:
 
 serve-page: page
 	go run ./web/serve
+
+# The documentation: make docs, then open the address it prints. It needs Ruby and Bundler.
+docs:
+	.github/mermaid.sh
+	cd docs && bundle install && bundle exec jekyll serve --baseurl /docs

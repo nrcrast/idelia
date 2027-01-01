@@ -1,16 +1,17 @@
-# Publishes idelia.cra.st: idelia in the browser, and the docs in /docs.
+# Builds idelia.cra.st: idelia in the browser, and the docs in /docs. From main it is also published.
 name: pages
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
 
 jobs:
   build:
@@ -22,6 +23,7 @@ jobs:
         with:
           go-version-file: go.mod
       - run: make page
+      - run: .github/mermaid.sh
       - run: |
           echo 'baseurl: /docs' >> docs/_config.yml
       - uses: actions/jekyll-build-pages@v1
@@ -29,8 +31,10 @@ jobs:
           source: ./docs
           destination: ./_docs
       - run: .github/site.sh web/dist _docs _site
+      - run: .github/check-site.py _site
       - uses: actions/upload-pages-artifact@v5
   deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

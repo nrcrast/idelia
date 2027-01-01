@@ -1,6 +1,7 @@
 ---
 title: Plugins
 nav_order: 5
+tab: Plugins
 ---
 
 # Plugins
