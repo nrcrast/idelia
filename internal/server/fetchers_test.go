@@ -23,7 +23,7 @@ func (h *home) fetcher(name string) string {
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	if err := h.at("").Pair(context.Background(), x.Code, "laptop"); err == nil || !strings.Contains(err.Error(), "is for a program") {
+	if err := h.at("").Pair(context.Background(), x.Code, "laptop"); err == nil || !strings.Contains(err.Error(), "is for a plugin") {
 		h.t.Errorf("a device with a fetcher's code: %v", err)
 	}
 	code, b := call(h.t, "POST", h.url+"/api/pair", "", `{"code":"`+x.Code+`","name":"`+name+`","fetcher":true}`)

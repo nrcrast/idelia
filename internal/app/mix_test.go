@@ -85,7 +85,7 @@ func TestMixed(t *testing.T) {
 
 	// Add the folder; the mixed view shows every album once.
 	s.press("s")
-	s.sees("Lossless first", "3 albums", "Add a library")
+	s.sees("‹ Lossless ›", "3 albums", "Add a library")
 	s.press("a")
 	s.sees("Add a library.", "Nothing playing")
 	s.press("right", "enter", dir, "enter")
@@ -118,7 +118,7 @@ func TestMixed(t *testing.T) {
 	s.press("v")
 	s.sees("● All", "3 albums")
 	s.press("s", "right", "right")
-	s.sees("Server first")
+	s.sees("‹ Server ›")
 	saved(t, path, func(c config.Config) bool { return c.PreferCopy == "server" })
 	s.press("esc", "/", "both", "enter", "enter")
 	s.sees("1 of 1 · Navidrome FLAC")

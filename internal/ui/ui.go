@@ -1873,6 +1873,11 @@ func (a *App) bottomKeys() [][2]string {
 		add("esc", "back")
 		return ks
 	case a.settings != nil:
+		if row := a.settings.row; row == rowTheme || row == rowServer {
+			add("enter", "open")
+		} else if row < rowLibraries {
+			add("←→", "change")
+		}
 		add("a", "add a library")
 		add("x", "remove")
 		add("esc", "back")

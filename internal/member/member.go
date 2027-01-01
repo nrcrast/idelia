@@ -185,7 +185,7 @@ func (m *Member) exchange(ctx context.Context, again bool) (s ui.Synced, other b
 	case a.Version < 1:
 		return s, false, errors.New("its answer can't be read")
 	case a.Version > share.Version:
-		return s, false, errors.New("the idelia server is newer; update idelia here")
+		return s, false, errors.New("the idelia server is newer. Update idelia here")
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()

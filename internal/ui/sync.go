@@ -121,7 +121,7 @@ func (a *App) synced(m syncedMsg) tea.Cmd {
 		case s.denied:
 			cmds = append(cmds, a.say(capital(m.err.Error()), true))
 		default:
-			cmds = append(cmds, a.say("The idelia server can't be reached; idelia tries again later: "+m.err.Error(), true))
+			cmds = append(cmds, a.say("The idelia server can't be reached. idelia will try again: "+m.err.Error(), true))
 		}
 		return tea.Batch(cmds...)
 	}

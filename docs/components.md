@@ -1,146 +1,135 @@
 ---
 title: Components today
-nav_order: 3
+nav_order: 7
 ---
 
 # Components today
 
-What is in the code now. [Planned components](planned.md) shows where it should
-go.
+This page shows what is in the code now. [How it fits together](overview.md) shows idelia from the outside, and
+[Planned](planned.md) lists what is missing.
 
 1. TOC
 {:toc}
 
-## Packages
-
-An arrow means "imports". `subsonictest`, a small server for the tests, isn't
-shown.
+## Three programs from the same packages
 
 ```mermaid
 flowchart TD
-    main["cmd/idelia<br/>starts the program"]
-    app["app<br/>puts the parts together"]
-    ui["ui<br/>screens, keys, settings, setup"]
-    widgets["ui/treelist · panel · actionbar · theme"]
-    player["player<br/>queue, mpv, play counting"]
-    subsonic["subsonic<br/>Navidrome and others"]
-    local["local<br/>folders"]
-    config["config<br/>settings file"]
-    music["music<br/>albums, tracks, merging,<br/>the Library interface"]
+    subgraph terminal["cmd/idelia, in a terminal"]
+        app["app<br/>connects the parts,<br/>commands"]
+    end
+    subgraph browser["cmd/idelia-page, in a browser"]
+        page["page<br/>connects the parts,<br/>browser storage"]
+    end
+    subgraph serve["cmd/idelia serve"]
+        server["server<br/>devices, plugins,<br/>music for browsers"]
+    end
 
-    main --> app
-    main --> config
+    ui["ui<br/>screens, keys, settings"]
+    player["player<br/>queue, failures, play counting"]
+    member["member<br/>a device's copy of<br/>what is shared"]
+    share["share<br/>what is shared,<br/>how changes combine"]
+    subsonic["subsonic<br/>music servers"]
+    local["local<br/>folders"]
+    suggest["suggest<br/>suggestions, weekly list"]
+    lb["listenbrainz"]
+
     app --> ui
     app --> player
+    app --> member
     app --> subsonic
     app --> local
-    app --> config
-    app --> music
-    ui --> widgets
+    app --> suggest
+    app -- "serve, pair" --> server
+    page --> ui
+    page --> member
+    page --> subsonic
+    browser --> player
     ui --> player
-    ui --> subsonic
-    ui --> local
-    ui --> config
-    ui --> music
-    player --> music
-    subsonic --> music
-    local --> music
+    member --> share
+    server --> share
+    server --> subsonic
+    share --> suggest
+    suggest --> lb
 ```
 
-`ui` imports `subsonic` and `local` only for the setup screen, which checks an
-address or a folder.
+An arrow means "imports". The diagram leaves out some arrows and these packages:
+
+| Package | What it has |
+| --- | --- |
+| `music` | albums, tracks, merging, and the `Library` interface; almost every package imports it |
+| `config` | the settings file |
+| `server/api` | the messages between a device and the server, and the client for them |
+| `radio` | which track a radio plays next |
+| `lyrics`, `cover` | reading lyrics; drawing covers in a terminal |
+| `file` | writing a file so that a crash can't damage it |
+| `ui/…` | the parts of a screen: lists, panels, themes |
+| `subsonictest` | a small music server for the tests |
+
+The page can't start programs or read folders, so `app`, `local` and mpv aren't in it. `ui` uses `local` only
+to check a folder in the setup screen.
 
 ## Main types
 
 ```mermaid
 classDiagram
-    direction TB
-    class App {
-        ui package
-        -shelves: list of shelf
+    direction LR
+    class App["ui.App"] {
+        -shelves: one for each library
         -albums: merged list
-        -twins: server copies of local albums
-        -tracks: by album and copy
         +Update(msg)
         +View()
     }
-    class shelf {
-        -albums: list of Album
-        -loading, err
-    }
-    class PlayerInterface["ui.Player"] {
-        <<interface>>
-        +Play(queue, start) error
-        +Jump(i) error
-        +Add(tracks, next)
-        +Move(i, by) int
-        +Remove(i)
-        +TogglePause() error
-        +Next() / Previous()
-        +Seek(by) / ChangeVolume(by)
-        +State() / Queue() / Changed()
-    }
     class Player["player.Player"] {
-        -queue: list of item, some added by hand
+        -queue: list of item
         -cur: item
-        -entries: item by mpv's ID
-        -meter: how much was heard
+        +Play(queue, start) error
+        +State() / Queue() / Changed()
         +Saved() / Close()
     }
-    class process {
-        mpv and its connection
-        -send(reply, command)
-        -messages()
-        -close()
+    class Link["player.link"] {
+        <<interface>>
+        load(track, source, how)
+        send(command)
+        messages()
+        close()
     }
-    class sources {
-        app package
-        -libs: Library by name
-        -source(track) string
-        -check(track) error
-        -onServer(track) server, id
-    }
-    class plays {
-        app package
-        -pending: plays not counted yet
-        -report(track, played, at) error
-        -send(ctx) error
+    class process["process: mpv"]
+    class standIn["standIn: takes mpv's place"]
+    class Deck["player.Deck"] {
+        <<interface>>
+        +Open(source) Sound
+        +Pause(on) / Volume(v)
     }
     class Library["music.Library"] {
         <<interface>>
-        +Name() / Local()
         +Albums(ctx, show) error
         +Tracks(ctx, albumID) list
         +Search(ctx, text) list
         +Source(track) string
         +Check(ctx) error
     }
-    class Client["subsonic.Client"] {
-        +Ping(ctx)
-        +Playing(ctx, trackID) error
-        +Played(ctx, trackID, at) error
-        +LastPlayed(ctx, trackID) time
-    }
-    class Folder["local.Library"] {
-        -files: index
-        +Forget()
+    class Client["subsonic.Client"]
+    class Folder["local.Library"]
+    class Member["member.Member"] {
+        -copy of what is shared
+        -changes not sent yet
     }
 
-    App "1" *-- "many" shelf
-    App --> PlayerInterface
-    PlayerInterface <|.. Player
-    shelf --> Library
+    App --> Player
+    App "1" o-- "many" Library
+    App --> Member : with an idelia server
+    Player "1" *-- "0..1" Link
+    Link <|.. process
+    Link <|.. standIn
+    standIn --> Deck : the browser's sound
     Library <|.. Client
     Library <|.. Folder
-    Player "1" *-- "0..1" process
-    Player --> sources : functions Source and Check
-    Player --> plays : function Report
-    plays --> sources : finds the server
-    sources --> Library
 ```
 
-- The screens and `sources` each keep their own list of libraries.
-- `player` knows nothing about libraries. `app` gives it three functions.
+- `player` knows nothing about libraries. It gets three functions: `Source` finds a track's file or address, `Check`
+  tells whether a library works, and `Report` counts a play.
+- `player` gives mpv's commands to both kinds of `link`. In a browser, `standIn` does what mpv would do.
 
 ## What runs at the same time
 
@@ -148,27 +137,67 @@ classDiagram
 flowchart TD
     loop["Screen loop<br/>Update and View"]
     state[("Player<br/>one lock")]
-    mpv["mpv<br/>its own process"]
-    listen["mpv listener"]
+    sound["mpv, or the browser"]
+    listen["listener"]
     rep["play reporter"]
-    tasks["loaders, one per library,<br/>and short tasks: tracks, search"]
-    srv["Navidrome"]
+    tasks["short tasks<br/>albums, tracks, search, sync"]
+    look["lookups with a time limit<br/>source, check"]
+    srv["music server,<br/>idelia server"]
 
     loop -- "Play, Next, State" --> state
     state -- "Changed" --> loop
-    state -- "commands" --> mpv
-    mpv -- "events" --> listen
+    state -- "commands" --> sound
+    sound -- "events" --> listen
     listen -- "updates" --> state
+    state -- "starts" --> look
+    look -- "answer" --> state
+    look --> srv
     state -- "waiting reports" --> rep
     rep -- "playing, played" --> srv
     loop -- "starts" --> tasks
-    tasks -- "albums, tracks" --> loop
+    tasks -- "results" --> loop
     tasks --> srv
 ```
 
-Every box except mpv and Navidrome is part of idelia. Everything that touches
-the queue takes the player's one lock. Looking up a file's path happens under it
-too, which is how a hanging network drive can freeze the screen.
+Everything that changes the queue takes the player's lock. Lookups don't hold it, so a network drive that hangs
+doesn't freeze the screen.
+
+## Inside the idelia server
+
+```mermaid
+flowchart LR
+    device["device"] -- "POST /api/sync" --> keeper
+    browser["browser"] -- "GET /rest/…<br/>with its own key" --> music["music<br/>a fixed list of calls"]
+    music -- "with the real login" --> ms["music server"]
+    plugin["plugin"] -- "GET /api/wanted<br/>PUT /api/fetched" --> keeper
+    new["new device"] -- "POST /api/pair<br/>POST /api/signin" --> devices[("devices<br/>and their keys")]
+    keeper["Keeper"] <--> data[("wishes, stations,<br/>settings, lists")]
+    work["worker<br/>every hour, and<br/>after some changes"] -- "makes lists" --> keeper
+    work --> lb["ListenBrainz"]
+```
+
+- Each device, browser and plugin has its own key. A plugin's key opens only its two calls.
+- `server` defines the `Keeper` interface, and `app` implements it with files.
+
+## How devices share
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant A as Device A
+    participant S as idelia server
+    participant B as Device B
+
+    User->>A: adds a wish
+    A->>A: keeps the change in its copy
+    A->>S: sync: the change, with an ID and a time
+    S-->>A: everything that is shared
+    B->>S: sync, at the latest after 15 minutes
+    S-->>B: everything that is shared, with the wish
+```
+
+A device sends changes, not its whole list. Thus an empty device can't delete the wishes of another one. If two
+devices change the same thing, the later change wins.
 
 ## Playing an album
 
@@ -179,7 +208,7 @@ sequenceDiagram
     participant Pick as music.Pick
     participant Lib as Library
     participant P as Player
-    participant M as mpv
+    participant M as mpv, or the browser
     participant R as reporter
 
     User->>UI: Enter
@@ -189,11 +218,12 @@ sequenceDiagram
     Pick-->>UI: tracks of the best copy
     UI->>P: Play(tracks, 0)
     P->>M: start, unless it runs
-    P->>Lib: Source(track 1), through app
+    P->>Lib: Source(track 1)
     Lib-->>P: path or address
     P->>M: loadfile, replace
     M-->>P: start-file
-    P->>Lib: Source(track 2), without waiting
+    P->>Lib: Source(track 2)
+    Lib-->>P: path or address
     P->>M: loadfile, append-play
     M-->>P: playback-restart
     P->>R: track 1 is playing
@@ -205,17 +235,17 @@ sequenceDiagram
     P->>R: track 1 was played
     M-->>P: end-file, eof
     M-->>P: start-file, track 2
-    Note over P,M: mpv went on by itself, without a gap
+    Note over P,M: the next track starts without a gap
 ```
 
 ## When a track fails
 
 ```mermaid
 flowchart TD
-    e["mpv: end-file, error"] --> out{"sound output?"}
+    e["end-file, error"] --> out{"sound output?"}
     out -- yes --> stop["stop here,<br/>keep track and position"]
     out -- no --> ask{"does its library work?"}
-    c["mpv: end-file, eof,<br/>long before the end"] --> ask
+    c["end-file, eof,<br/>long before the end"] --> ask
     s["no path or address"] --> kind{"library gone<br/>or login refused?"}
     kind -- yes --> stop
     kind -- no --> bad
@@ -227,5 +257,4 @@ flowchart TD
     q -- yes --> halt["stop"]
 ```
 
-Looking up a track and asking its library happen beside the player, with a time
-limit. An answer that comes after the user chose something else is dropped.
+If the user chooses something else before a lookup ends, the player ignores its answer.

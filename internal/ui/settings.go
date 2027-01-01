@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -22,9 +23,9 @@ var preferences = []struct {
 	is         music.Prefer
 	name, note string
 }{
-	{music.PreferLossless, "Lossless first", "A lossless copy (such as FLAC) before a lossy one (such as MP3). Between equals, the files on this computer."},
-	{music.PreferLocal, "This computer first", "The files on this computer, whatever their quality."},
-	{music.PreferServer, "Server first", "The server's copy, whatever its quality."},
+	{music.PreferLossless, "Lossless", "If several libraries have an album, the lossless copy plays. If the copies are equal, the one on this computer plays."},
+	{music.PreferLocal, "This computer", "If several libraries have an album, the copy on this computer plays."},
+	{music.PreferServer, "Server", "If several libraries have an album, the copy on the server plays."},
 }
 
 // shortest are the choices for tracks to leave out when everything is
@@ -32,7 +33,7 @@ var preferences = []struct {
 var shortest = []struct {
 	seconds int
 	name    string
-}{{0, "Play all tracks"}, {30, "Leave out tracks under 30 seconds"}, {60, "Leave out tracks under a minute"}, {120, "Leave out tracks under 2 minutes"}}
+}{{0, "Off"}, {30, "Under 30 seconds"}, {60, "Under 1 minute"}, {120, "Under 2 minutes"}}
 
 // amounts are the choices for how many tracks come ahead, and at a time.
 var amounts = []int{10, 25, 50, 100}
@@ -63,10 +64,10 @@ var gains = []struct {
 	is         player.GainMode
 	name, note string
 }{
-	{player.GainOff, "Off", "Everything plays as it is in the files."},
-	{player.GainAuto, "Automatic", "By album when an album plays, by track in a shuffle or a mixed playlist."},
-	{player.GainTrack, "By track", "Every track is equally loud, also the quiet ones of an album."},
-	{player.GainAlbum, "By album", "Every album is equally loud; its quiet tracks stay quieter."},
+	{player.GainOff, "Off", "Tracks play as loud as they are in their files."},
+	{player.GainAuto, "Automatic", "An album plays by album. A shuffle or a mixed playlist plays by track. This uses the ReplayGain values in your files."},
+	{player.GainTrack, "By track", "All tracks are equally loud. This uses the ReplayGain values in your files."},
+	{player.GainAlbum, "By album", "All albums are equally loud, and their quiet tracks stay quiet. This uses the ReplayGain values in your files."},
 }
 
 const maxBoost = 12 // decibels
@@ -74,11 +75,11 @@ const maxBoost = 12 // decibels
 // The rows of the settings screen. Adding a library comes after the last one.
 const (
 	rowPrefer = iota
+	rowGain
+	rowBoost
 	rowShortest
 	rowAhead
 	rowBatch
-	rowGain
-	rowBoost
 	rowCovers
 	rowTheme
 	rowTabs
@@ -133,13 +134,8 @@ func (a *App) saveGain(c config.Config) tea.Cmd {
 
 // boostName says how much louder everything is.
 func (a *App) boostName() string {
-	switch g := a.gain(); {
-	case g.Mode == player.GainOff:
-		return "not used while this is off"
-	case g.Boost > 0:
-		return fmt.Sprintf("%d dB louder", g.Boost)
-	case g.Boost < 0:
-		return fmt.Sprintf("%d dB quieter", -g.Boost)
+	if n := a.gain().Boost; n != 0 {
+		return fmt.Sprintf("%+d dB", n)
 	}
 	return "0 dB"
 }
@@ -172,7 +168,7 @@ func (a *App) shortestName() string {
 			return x.name
 		}
 	}
-	return "Leave out tracks under " + clock(a.shortest())
+	return "Under " + clock(a.shortest())
 }
 
 // save keeps a changed config, or says why it can't.
@@ -313,86 +309,126 @@ func (a *App) removeLibrary(sh *shelf) tea.Cmd {
 	return a.moved()
 }
 
-func (a *App) settingsView(w, h int) string {
-	iw, ih := panel.Inner(w, h)
-	s := a.settings
-	line := func(row int, text string) string {
-		text = col(" "+text, iw)
-		if s.row == row {
-			return lipgloss.NewStyle().Foreground(a.theme.SelectedFg).Background(a.theme.SelectedBg).Render(text)
-		}
-		return a.fg(a.theme.Fg).Render(text)
+// setting is a row of the settings screen.
+type setting struct {
+	group       string // the heading above it; empty for that of the row before
+	name, value string
+	choice      bool   // left and right change it
+	help        string // shown while the row is selected
+}
+
+// settingRows returns the rows, in the order of their numbers.
+func (a *App) settingRows() []setting {
+	prefer := preferences[slices.IndexFunc(preferences, func(p struct {
+		is         music.Prefer
+		name, note string
+	}) bool {
+		return p.is == a.prefer()
+	})]
+	gain := gains[slices.IndexFunc(gains, func(x struct {
+		is         player.GainMode
+		name, note string
+	}) bool {
+		return x.is == a.gain().Mode
+	})]
+	boost := "All music plays louder or quieter by this much."
+	if gain.is == player.GainOff {
+		boost = "This has no effect while “Equal loudness” is off."
 	}
-	muted := func(text string) string { return a.fg(a.theme.Muted).Render(ansi.Truncate(" "+text, iw, "…")) }
-	var name, note string
-	for _, p := range preferences {
-		if p.is == a.prefer() {
-			name, note = p.name, p.note
-		}
+	short := "Shuffle and radio leave these tracks out."
+	if a.shortest() == 0 {
+		short = "Shuffle and radio play tracks of any length."
 	}
-	var gainName, gainNote string
-	for _, x := range gains {
-		if x.is == a.gain().Mode {
-			gainName, gainNote = x.name, x.note
-		}
-	}
-	lines := []string{muted("When several libraries have an album, play:"), line(rowPrefer, "‹ "+name+" ›"), muted(note), "",
-		muted("When everything is shuffled, and in a radio:"), line(rowShortest, "‹ "+a.shortestName()+" ›"),
-		line(rowAhead, fmt.Sprintf("‹ Keep at least %d tracks ahead ›", a.ahead())), line(rowBatch, fmt.Sprintf("‹ Add %d tracks at a time ›", a.batch())), "",
-		muted("Even out loudness (ReplayGain):"), line(rowGain, "‹ "+gainName+" ›"), muted(gainNote), line(rowBoost, "‹ Overall: "+a.boostName()+" ›"), "",
-		muted("Covers:"), line(rowCovers, "‹ "+coverNames[a.covers()]+" ›"), muted(a.coverNote()), "",
-		muted("Colours:"), line(rowTheme, a.theme.Name+" …"), "",
-		muted("Guitar tabs, with T:"), line(rowTabs, "‹ "+tabSites[a.tabSite()].name+" ›"), "",
-		muted("Shared with your other devices:"), line(rowServer, a.serverRow()), "", muted("Libraries")}
-	selected := 1
-	switch s.row {
-	case rowShortest:
-		selected = 5
-	case rowAhead:
-		selected = 6
-	case rowBatch:
-		selected = 7
-	case rowGain:
-		selected = 11 // with its note
-	case rowBoost:
-		selected = 12
-	case rowCovers:
-		selected = 16 // with its note
-	case rowTheme:
-		selected = 19
-	case rowTabs:
-		selected = 22
-	case rowServer:
-		selected = 25
+	rows := []setting{
+		rowPrefer:   {"Playback", "Preferred copy", prefer.name, true, prefer.note},
+		rowGain:     {"", "Equal loudness", gain.name, true, gain.note},
+		rowBoost:    {"", "Loudness change", a.boostName(), true, boost},
+		rowShortest: {"Shuffle and radio", "Skip short tracks", a.shortestName(), true, short},
+		rowAhead:    {"", "Tracks ahead", fmt.Sprint(a.ahead()), true, "idelia adds tracks when fewer than this many are left."},
+		rowBatch:    {"", "Tracks per refill", fmt.Sprint(a.batch()), true, "idelia adds this many tracks each time."},
+		rowCovers:   {"Display", "Covers", coverNames[a.covers()], true, a.coverNote()},
+		rowTheme:    {"", "Colours", a.theme.Name, false, "Press Enter to choose a theme."},
+		rowTabs:     {"Connections", "Guitar tabs", tabSites[a.tabSite()].name, true, "The T key searches this site for the track."},
+		rowServer:   a.serverRow(),
 	}
 	for i, sh := range a.shelves {
-		text := col(sh.name(), 20) + "  "
+		x := setting{name: sh.name(), value: plural(len(sh.albums), "album"), help: "Press x to remove this library from idelia. Your music files stay."}
+		if i == 0 {
+			x.group = "Libraries"
+		}
+		if a.through(sh.cfg) {
+			x.help = "This library comes from the idelia server."
+		}
 		switch {
-		case s.remove == sh.name():
-			text += "Press x again to remove it from idelia. The music itself stays."
+		case a.settings.remove == sh.name():
+			x.value = "Press x again to remove"
 		case sh.err != nil:
-			text += "✕ " + sh.err.Error()
+			x.value, x.help = "✕ "+sh.err.Error(), capital(sh.err.Error())
 		case sh.loading:
-			text += plural(len(sh.albums), "album") + ", loading…"
-		default:
-			text += plural(len(sh.albums), "album")
+			x.value += ", loading…"
 		}
-		if sh.cfg.Apart && s.remove != sh.name() {
-			text += ", kept apart"
+		if sh.cfg.Apart && sh.err == nil && a.settings.remove != sh.name() {
+			x.value += ", kept apart"
 		}
-		if s.row == i+rowLibraries {
+		rows = append(rows, x)
+	}
+	return append(rows, setting{name: "+ Add a library", help: "Add a music server or a folder."})
+}
+
+// settingsView has one line for each setting, and explains the selected one at
+// the bottom.
+func (a *App) settingsView(w, h int) string {
+	iw, ih := panel.Inner(w, h)
+	s, rows := a.settings, a.settingRows()
+	names := min(20, iw*2/5) // the width of the first column
+	muted := func(text string) string { return a.fg(a.theme.Muted).Render(ansi.Truncate(" "+text, iw, "…")) }
+	var lines []string
+	selected := 0
+	for i, x := range rows {
+		if x.group != "" {
+			if i > 0 {
+				lines = append(lines, "")
+			}
+			lines = append(lines, muted(x.group))
+		}
+		text := "   " + x.name
+		if x.value != "" {
+			value := "  " + x.value
+			if x.choice && i == s.row {
+				value = "‹ " + x.value + " ›"
+			}
+			text = "   " + col(x.name, names) + "  " + value
+		}
+		if text = col(text, iw); i == s.row {
 			selected = len(lines)
+			text = lipgloss.NewStyle().Foreground(a.theme.SelectedFg).Background(a.theme.SelectedBg).Render(text)
+		} else {
+			text = a.fg(a.theme.Fg).Render(text)
 		}
-		lines = append(lines, line(i+rowLibraries, text))
+		lines = append(lines, text)
 	}
-	if s.row == len(a.shelves)+rowLibraries {
-		selected = len(lines)
+
+	var help []string
+	text := strings.Split(ansi.Wrap(rows[s.row].help, max(iw-2, 1), ""), "\n")
+	switch text = text[:min(len(text), 2)]; {
+	case ih >= 12: // always as high, so that the rest stays where it is
+		help = []string{a.fg(a.theme.Border).Render(strings.Repeat("─", iw)), muted(text[0]), ""}
+		if len(text) > 1 {
+			help[2] = muted(text[1])
+		}
+	case ih >= 5:
+		for _, x := range text {
+			help = append(help, muted(x))
+		}
 	}
-	lines = append(lines, line(len(a.shelves)+rowLibraries, "+ Add a library"))
-	from := max(selected-ih+1, 0)
-	lines = lines[from:min(from+ih, len(lines))]
-	return panel.Render(a.theme, panel.Opts{Title: "Settings", Counter: fmt.Sprintf("%d of %d", s.row+1, len(a.shelves)+rowLibraries+1), Focused: true, Width: w, Height: h},
-		lipgloss.JoinVertical(lipgloss.Left, lines...))
+	room := max(ih-len(help), 1)
+	from := max(selected-room+1, 0)
+	lines = lines[from:min(from+room, len(lines))]
+	for len(lines) < room {
+		lines = append(lines, "")
+	}
+	return panel.Render(a.theme, panel.Opts{Title: "Settings", Counter: fmt.Sprintf("%d of %d", s.row+1, len(rows)), Focused: true, Width: w, Height: h},
+		lipgloss.JoinVertical(lipgloss.Left, append(lines, help...)...))
 }
 
 // chooseTheme shows the themes, each at once when the cursor is on it.

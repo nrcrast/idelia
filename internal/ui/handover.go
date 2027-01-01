@@ -181,7 +181,7 @@ func (a *App) handed(m handedMsg) tea.Cmd {
 		cmds = append(cmds, a.handLater())
 	}
 	if h.failed && !was {
-		cmds = append(cmds, a.say("The suggestions couldn't be handed over; idelia tries again later: "+m.err.Error(), true))
+		cmds = append(cmds, a.say("The suggestions couldn't be sent. idelia will try again: "+m.err.Error(), true))
 	}
 	return tea.Batch(cmds...)
 }

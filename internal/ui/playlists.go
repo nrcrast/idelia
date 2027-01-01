@@ -328,7 +328,7 @@ func (a *App) playlistKeyPress(k string) (bool, tea.Cmd) {
 	}
 	p := r.Data.(music.Playlist)
 	if p.ReadOnly {
-		return true, a.say(p.Name+" can't be changed: the server makes it, or it is someone else's", false)
+		return true, a.say(p.Name+" can't be changed. The server makes it, or another user owns it", false)
 	}
 	if k == "e" {
 		return true, a.askName("New name for "+p.Name, p.Name, func(name string) tea.Cmd {
@@ -363,7 +363,7 @@ func (a *App) trackKeyPress(k, confirmed string) (bool, tea.Cmd) {
 	case !loaded || !ok && k != "u":
 		return true, nil
 	case p.ReadOnly:
-		return true, a.say(p.Name+" can't be changed: the server makes it, or it is someone else's", false)
+		return true, a.say(p.Name+" can't be changed. The server makes it, or another user owns it", false)
 	case by != 0 && a.filter.Value() != "":
 		return true, a.say("Clear the filter (esc) to move tracks", false)
 	}
@@ -651,7 +651,7 @@ func (a *App) addToPlaylist() tea.Cmd {
 		}
 	}
 	if len(pk.from) == 0 {
-		return a.say("That is only in a folder. Playlists are on the server, and can only have its music.", false)
+		return a.say("This music is only in a folder on this computer. A playlist can only have music from the server.", false)
 	}
 	pk.what = describe(pk.from)
 	if len(items) == 1 {
@@ -716,7 +716,7 @@ func (a *App) pickerKey(k string) tea.Cmd {
 			return a.newPlaylist(pk)
 		}
 		if a.pl.edits[playlistKey(p)] != nil {
-			return a.say(p.Name+" is still being saved; try again in a moment", false)
+			return a.say(p.Name+" is still being saved. Try again in a moment", false)
 		}
 		wish := playlistKey(p)
 		for _, x := range pk.from {

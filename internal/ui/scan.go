@@ -95,7 +95,7 @@ func (a *App) news(sh *shelf) tea.Cmd {
 	}
 	sh.before = nil
 	if n == 0 {
-		return a.say(sh.name()+" is up to date; no new albums", false)
+		return a.say(sh.name()+" is up to date. There are no new albums", false)
 	}
 	return a.say(sh.name()+" has "+newAlbums(n), false)
 }

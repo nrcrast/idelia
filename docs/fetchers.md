@@ -1,34 +1,40 @@
 ---
-title: Programs that fetch music
-nav_order: 8
+title: Plugins
+nav_order: 5
 ---
 
-# Programs that fetch music
+# Plugins
 
-An [idelia server](server.md) can tell a program of yours what music you want, and show in idelia how far that
-program is. idelia calls such a program a plugin, and doesn't come with one. This page is for those who write their own; `curl` is enough to try it.
+A plugin is a program of your own that gets the music you want. It asks the [idelia server](server.md) what is
+wanted, and reports how far it is. idelia shows these reports beside your wishes and the tracks of the week.
 
-## Access
+idelia doesn't come with a plugin. This page is for people who write one. You can try each call with `curl`.
 
-In idelia, open the settings with `s`, then the server's row, and choose "Pair a plugin". Or get a
-code on the server:
+## Get access
+
+1. In idelia, press `s` and choose "idelia server".
+2. Choose "Pair a plugin". idelia shows a code. It works once, for 10 minutes.
+3. Exchange the code for a key:
+
+   ```
+   curl http://nas:4534/api/pair -d '{"code":"ABCD-EFGH","name":"my program","fetcher":true}'
+   {"key":"…"}
+   ```
+
+4. Save the key. The server doesn't show it again.
+
+This command on the server also shows a code:
 
 ```
 docker exec idelia-server idelia pair --fetcher
 ```
 
-It works once, for 10 minutes. The program trades it for a key of its own, which it has to keep:
+Send the key with every call, as `Authorization: Bearer KEY`. It opens only the two calls below. It doesn't open your
+settings, devices or music.
 
-```
-curl http://nas:4534/api/pair -d '{"code":"ABCD-EFGH","name":"my program","fetcher":true}'
-{"key":"…"}
-```
+To remove a plugin, choose it in the same menu, then "Remove its access".
 
-It sends the key with everything else, as `Authorization: Bearer KEY`. The key opens only the two calls below, not
-your settings, devices or music. The program is listed in idelia's settings, in the server's row; there you can
-also take its access away.
-
-## What is wanted
+## Ask what is wanted
 
 ```
 curl http://nas:4534/api/wanted -H "Authorization: Bearer $KEY"
@@ -46,13 +52,15 @@ curl http://nas:4534/api/wanted -H "Authorization: Bearer $KEY"
 }
 ```
 
-The lists are always complete, and the same as [those for a command](usage.md#handing-suggestions-over).
+Each answer has the complete lists. [Handing suggestions over](usage.md#handing-suggestions-over) explains the fields.
 
-**Waiting for news:** with `/api/wanted?after=TAG`, the server answers once the list is another one than that with
-this tag. If nothing changes for some 45 seconds, it answers `204` without content. Then ask again at once. This way
-a wish arrives within seconds. `204` also comes as long as the server has no list yet.
+**To wait for changes,** add the last tag: `/api/wanted?after=TAG`. The server answers as soon as the lists are
+different. Thus a new wish arrives within seconds.
 
-## How far it is
+If nothing changes for about 45 seconds, the server answers `204` without content. Ask again immediately. The server
+also answers `204` while it has no list yet.
+
+## Report how far it is
 
 ```
 curl -X PUT http://nas:4534/api/fetched -H "Authorization: Bearer $KEY" -d '{"items":[
@@ -61,21 +69,22 @@ curl -X PUT http://nas:4534/api/fetched -H "Authorization: Bearer $KEY" -d '{"it
 ]}'
 ```
 
-- An item with a **title** is one of the tracks, one without is a wish. Repeat the names from the list; case, accents
-  and punctuation don't matter. A wish without an album is reported without one.
-- **state** is `waiting`, `searching`, `downloading`, `fetched` or `not-found`.
-- **why** is optional, and shown with `i`.
-- Each report replaces the program's last one, so always send everything, up to 2000 items. What isn't in it has no
-  state, and what idelia didn't ask for isn't shown. `{"items":[]}` clears all.
+- **Send all items each time,** up to 2000. A report replaces the previous one. `{"items":[]}` removes all reports.
+- **For a track,** send `artist` and `title`. **For a wish,** send `artist` and `album`. Leave out `album` if the wish
+  has none.
+- **Use the names from the lists.** Case, accents and punctuation don't matter.
+- **`state`** is `waiting`, `searching`, `downloading`, `fetched` or `not-found`.
+- **`why`** is optional. idelia shows it when you press `i`.
 
-idelia shows the states beside tracks and wishes. While its New screen is open, they are at most a minute or so old.
-What is in your library by now shows no state, and a wish leaves the wishlist by itself then.
+While the New screen is open, the reports in idelia are at most about a minute old. idelia ignores items that it
+didn't ask for. It shows no report for music that is already in your library. A wish leaves the wishlist when its
+album is in your library.
 
 ## Errors
 
-| Answer | |
-| --- | --- |
-| `400` | the report makes no sense; `error` says why |
-| `401` | the key isn't valid any more; pair again |
-| `403` | the key isn't for this call |
-| `422`, `5xx` | the server has trouble; try again later |
+| Answer | Meaning | What to do |
+| --- | --- | --- |
+| `400` | The report isn't valid. `error` gives the reason. | Correct the report. |
+| `401` | The key isn't valid any more. | Pair the plugin again. |
+| `403` | The key isn't for this call. | Use only the two calls above. |
+| `422`, `5xx` | The server has a problem. | Try again later. |

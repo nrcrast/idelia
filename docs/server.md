@@ -1,117 +1,141 @@
 ---
 title: A server at home
-nav_order: 7
+nav_order: 4
 ---
 
 # A server for all your devices
 
-Without a server, each computer has its own wishlist, stations and list of the week, and a new list
-only comes when idelia is opened. The idelia server is a small program on a machine that is always
-on, such as a NAS. It keeps these things for all your devices and makes the lists by itself.
+The idelia server is an optional program for a computer that is always on, such as a NAS. It shares your wishes,
+stations and suggestions between your devices. It also has the [web player](#in-the-browser).
 
 | Shared | Stays on each device |
 | --- | --- |
 | wishlist, "not interested", "I know this artist" | queue and volume |
-| stations | theme, order, which copy to prefer |
-| settings of new music, and its lists | libraries and logins |
+| stations | theme, order, preferred copy |
+| weekly list, new releases, and the settings for them | libraries and logins |
 
-It also has [idelia for the browser](#in-the-browser), with your music and everything above.
+Without the server, each computer has its own wishes, stations and lists. It makes new lists only while idelia is
+open.
 
-It doesn't replace Navidrome. idelia in a terminal still plays straight from there.
+The idelia server doesn't replace your music server. idelia in a terminal still plays straight from there.
+[How it fits together](overview.md) has a picture.
 
-## Setting up
+## Set it up
 
-1. **Start it** with Docker Compose. Take
-   [compose.yaml](https://github.com/nrcrast/idelia/blob/main/compose.yaml), set your time zone in
-   it, and run `docker compose up -d` beside it. On a Synology, it goes into Container Manager as a
-   project.
-2. **Give it an address** that your devices reach; see [below](#an-address).
-3. **Get a code** on the server:
+You need Docker with Compose, and a music server such as Navidrome.
+
+1. **Get the file.** Save [compose.yaml](https://github.com/nrcrast/idelia/blob/main/compose.yaml) in an empty folder
+   on the server.
+2. **Set the time zone.** Change `TZ` in the file, for example to `Europe/Paris`.
+3. **Start the server.** Run this command in the folder:
+
+   ```
+   docker compose up -d
+   ```
+
+   On a Synology, you can create a project in Container Manager with this file instead.
+4. **Give it an address.** Choose one of the ways [below](#give-it-an-address).
+5. **Get a code.** Run this command on the server:
 
    ```
    docker exec idelia-server idelia pair
    ```
 
-   It works once, for 10 minutes.
-4. **In idelia,** open the settings with `s`, go to "Connect to an idelia server", and type the
-   address and the code.
+   The code works once, for 10 minutes.
+6. **Pair your first device.** In idelia, press `s` and choose "idelia server". Type the address, then the code.
 
-The first computer also tells the server where your music is: it sends its login for Navidrome and
-your ListenBrainz name. If the server can't reach Navidrome under the same address, idelia says so.
-Open the server's row in the settings again and choose "Let it use …" to give another one. In a container,
-`localhost` is the container itself, so use the NAS's name or address, such as `http://192.168.1.5:4533`.
+The first device also sends the login of your music server and your ListenBrainz name to the idelia server.
 
-More devices are paired the same way. You don't need the command line for their codes: a paired device or
-browser shows them, too, under settings, the server's row, "Pair another device".
+**If idelia says that the server can't reach your music server,** the idelia server needs another address for it:
 
-## An address
+1. Press `s` and choose "idelia server".
+2. Choose "Let it use …" with the name of your library.
+3. Type the address that the idelia server can reach, such as `http://192.168.1.5:4533`. Don't use `localhost`. In a
+   container, `localhost` is the container itself.
 
-The example answers only on the NAS itself. What makes it reachable should also add HTTPS, because
-everything, including your devices' keys, is readable on the way without it.
+## Add more devices
 
-**Tailscale** is the easiest, if your devices are in a tailnet. On the NAS:
+1. On a paired device, press `s` and choose "idelia server".
+2. Choose "Pair another device". idelia shows a code.
+3. On the new device, press `s` and choose "idelia server". Type the address, then the code.
+
+## Give it an address
+
+At first, the server answers only on its own computer. Use HTTPS to make it available to your devices. Without
+HTTPS, others on the network can read everything, including the keys of your devices.
+
+**Tailscale** is the easiest way if your devices are in a tailnet. Run this command on the server:
 
 ```
 tailscale serve --bg --https=8443 http://localhost:4534
 ```
 
-The address is then `https://NAME.TAILNET.ts.net:8443`, only for your own devices. `tailscale serve` can
-have several of these, so Navidrome can keep the address without a port. `tailscale serve status`
-shows what there is.
+The address is then `https://NAME.TAILNET.ts.net:8443`. Only your own devices can reach it. Other programs can keep
+their addresses, because each port is separate. `tailscale serve status` shows all of them.
 
-**A reverse proxy,** such as Caddy or the one of a Synology (Control Panel, Login Portal, Advanced), works
-as well. It needs a host name or port of its own.
+**A reverse proxy** also works, such as Caddy. On a Synology, it is in Control Panel, Login Portal, Advanced. The
+idelia server needs its own host name or port there.
 
-**Only at home, without HTTPS:** change the port in `compose.yaml` to `"4534:4534"`. Do that only in a network
-where you trust everyone, and never open the port to the internet.
+**Without HTTPS, only at home:** change the port in `compose.yaml` to `"4534:4534"`. Do this only in a network where
+you trust everyone. Never open this port to the internet.
 
 ## In the browser
 
-Open the server's address in a desktop browser and sign in with the user name and password of your music
-server. The idelia server has it check them, and gives the browser a key of its own; the login isn't kept. A new
-idelia server doesn't know your music server yet, so the first device needs a code. "Sign in with" also has a choice for codes.
+1. Open the address of your idelia server in a desktop browser.
+2. Sign in with the user name and password of your music server.
 
-Only the user whose music the idelia server plays can sign in, not others on the same music server. After ten wrong
-logins, only codes work for ten minutes. The music comes through the idelia server.
+- **First device:** a new idelia server doesn't know your music server yet. Choose "Code" instead of the login.
+- **Who can sign in:** only the user whose music the idelia server plays.
+- **Your password:** the idelia server checks it with the music server and doesn't keep it. The browser gets its own
+  key.
+- **Wrong logins:** after ten of them, only codes work for ten minutes.
+- **"Stay signed in":** without it, the browser forgets the key when you close the tab. Theme, volume and queue stay
+  in the browser.
+- **"Sign out"** is in the settings, under "idelia server". It also makes the key invalid.
 
-Without "Stay signed in", the key is gone once the tab is closed. Theme, volume and queue
-stay in the browser either way. "Sign out", in the server's row in the settings, also ends the key.
+You can also use your server with [idelia.cra.st](https://idelia.cra.st). Choose "idelia server" on its first screen.
+Your server then needs HTTPS. Without it, only Chrome and Edge can reach the server, and they ask you first. No other
+website can use your server.
 
-[idelia.cra.st](https://idelia.cra.st) can use your server, too: choose "idelia server" on its first screen. That
-page has HTTPS, so your server needs it as well. Otherwise only Chrome and Edge can reach it, after asking you.
-No other website can use your server.
+## Daily use
 
-## In use
+- idelia syncs when it starts, a few seconds after a change, and every 15 minutes. While the New screen is open, it
+  syncs every minute.
+- Without a connection, idelia uses its own copy. It sends your changes later.
+- If two devices change the same thing, the later change wins.
+- `r` on the New screen makes new lists.
+- idelia shows the problems of the server. `docker logs idelia-server` shows more details.
 
-- idelia syncs at the start, a few seconds after a change, and every 15 minutes, or every minute
-  while the screen for new music is open.
-- Without a connection it goes on with its copy, and sends your changes later.
-- If two devices changed the same thing, the later change wins.
-- `r` on the screen for new music has the server make new lists.
-- What the server has trouble with is shown in idelia. `docker logs idelia-server` has more.
+**If you lose a device:** press `s`, choose "idelia server", then the device, then "Remove its access".
 
-**A lost device:** open the server's row in the settings, choose the device, and take its access away.
+**To stop using the server on a device:** choose "Stop using the server" in the same menu. The device keeps its copy.
 
-**Stopping:** choose "Stop using the server" there. The device keeps what it has.
+## Plugins
 
-## Programs that fetch music
+A plugin is a program of your own that gets the music you want. It can see your wishlist and the weekly list, and
+nothing else. The New screen shows how far it is with each item, and `i` shows why one is missing.
+[Plugins](fetchers.md) explains how to write one.
 
-The server can tell a program of yours what is on your wishlist and in the week's list. The New screen then shows
-beside each one whether it is being searched for, downloading, fetched or not found, and `i` says why.
-[Programs that fetch music](fetchers.md) describes how such a program works.
+## Updates and backups
 
-## Updating and backups
+To update the server, run this command in the folder with `compose.yaml`:
 
-`docker compose pull && docker compose up -d` gets the newest version.
+```
+docker compose pull && docker compose up -d
+```
 
-Everything is in the volume `idelia`, mounted at `/data`. It has your Navidrome login and the devices' keys, so
-keep copies of it where nobody else can read them. If it is lost, pair your devices again: each one brings
-back what it knows.
+All data is in the volume `idelia`, at `/data` in the container. It contains the login of your music server and the
+keys of your devices. Keep backups where nobody else can read them.
 
-To keep the data in a folder of the NAS instead, put the folder's path in place of `idelia` before `:/data`,
-and add `user: "UID:GID"` with the numbers of the user it belongs to (`id` shows them).
+If you lose the data, pair your devices again. Each device sends back what it has.
+
+**To keep the data in a folder instead of a volume:**
+
+1. Run `id` as the user who owns the folder. It shows the numbers of the user and the group.
+2. In `compose.yaml`, replace `idelia` before `:/data` with the path of the folder.
+3. Add `user: "UID:GID"` with these numbers.
 
 ## Without Docker
 
-`idelia serve` is part of idelia. It answers on `localhost:4534` and keeps its data in
-`~/.local/state/idelia/server`; `idelia serve --help` shows how to change that. `idelia pair` shows a code.
+`idelia serve` starts the server. It answers on `localhost:4534` and keeps its data in `~/.local/state/idelia/server`.
+`idelia pair` shows a code. `idelia serve --help` lists the options.

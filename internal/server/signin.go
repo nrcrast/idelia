@@ -24,7 +24,7 @@ func (s *Server) signIn(w http.ResponseWriter, r *http.Request) {
 	forgive, ok := s.try()
 	if !ok {
 		s.log.Print("a device wasn't signed in: too many tries")
-		fail(w, http.StatusTooManyRequests, errors.New("there were too many wrong logins; use a code, or try again in ten minutes"))
+		fail(w, http.StatusTooManyRequests, errors.New("there were too many wrong logins. Use a code, or try again in ten minutes"))
 		return
 	}
 	err := s.o.Keeper.SignIn(r.Context(), q)

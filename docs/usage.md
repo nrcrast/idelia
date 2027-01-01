@@ -29,8 +29,8 @@ Each part shows as many rows as fit. Enter on "… 6 more" shows the rest.
 `S` shuffles everything: all your libraries, or the one you chose with `v`. New
 tracks are added before the queue runs out, also after a new start. No track comes
 twice until you start a new shuffle, and no artist follows themself if it can be
-avoided. Tracks under a minute are left out, also in a radio; the settings (`s`)
-change that to 30 seconds, 2 minutes, or no limit. Playing something else ends it.
+avoided. Shuffle and radio leave out tracks under a minute. "Skip short tracks" in the
+settings (`s`) changes that to 30 seconds, 2 minutes, or no limit. Playing something else ends it.
 
 ## Playing
 
@@ -92,8 +92,9 @@ stays. "Go on with music like what plays" in the menu (`.`) does that from anywh
   little music for that.
 - The artist you started from returns now and then, so that it doesn't drift away.
 - Playing something else ends it. After a new start it goes on.
-- At least 25 tracks are there after the current one, and 50 are added at a time. The
-  settings (`s`) change both to 10, 25, 50 or 100, also for shuffling everything. In
+- At least 25 tracks are there after the current one, and 50 are added at a time. "Tracks
+  ahead" and "Tracks per refill" in the settings (`s`) change both to 10, 25, 50 or 100,
+  also for shuffling everything. In
   the config file, `mix_ahead` and `mix_batch` can be any number up to 200.
 
 Who is similar comes from your server and from ListenBrainz. ListenBrainz gets the
@@ -207,8 +208,8 @@ says so and tries again later.
 ### Several computers
 
 With an [idelia server](server.md), the wishlist, stations, and lists are the same on all your
-computers, and new lists come without idelia being opened. It can also [tell programs](fetchers.md)
-what you want, and show how far they are.
+computers, and new lists come without idelia being opened. It can also tell your own
+[plugins](fetchers.md) what you want, and show how far they are.
 
 ## Playlists
 
@@ -344,7 +345,7 @@ idelia works from 60 columns by 16 rows, and shows more in larger windows:
 
 ## Covers
 
-Covers come from the server. For folders they are `cover`, `folder` or `front` with
+Covers come from the music server. For folders they are `cover`, `folder` or `front` with
 `.jpg`, `.png`, `.webp` or `.gif`, or else the picture in the file itself. How they are
 drawn is up to the terminal, or to "Covers" in the settings (`s`):
 
@@ -363,7 +364,7 @@ covers are always coarse unless you choose otherwise.
 ## Equal loudness
 
 Some albums are much louder than others. If your files have ReplayGain values, idelia
-can even that out. It is off at first; the settings (`s`) have:
+can even that out. It is off at first. "Equal loudness" in the settings (`s`) has:
 
 | | |
 | --- | --- |
@@ -372,7 +373,7 @@ can even that out. It is off at first; the settings (`s`) have:
 | By track | every track is equally loud |
 | By album | every album is equally loud, and its quiet tracks stay quieter |
 
-Most music gets quieter this way. "Overall" makes everything louder or quieter, up to
+Most music gets quieter this way. "Loudness change" makes everything louder or quieter, up to
 12 dB. A track that would distort is turned up less. Tracks without values are turned
 down by 6 dB, about as much as most others. The files aren't changed.
 

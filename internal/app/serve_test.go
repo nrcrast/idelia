@@ -253,7 +253,7 @@ var aCode = regexp.MustCompile(`[A-Z2-9]{4}-[A-Z2-9]{4}`)
 // toServer opens the row of the server in the settings.
 func (s *screen) toServer() {
 	s.press("s")
-	s.sees("Shared with your other devices")
+	s.sees("idelia server  ")
 	for range 9 {
 		s.press("down")
 	}
@@ -304,7 +304,7 @@ func TestPairInSettings(t *testing.T) {
 	s.sees("Code:")
 	s.paste(h.code(t))
 	s.press("enter")
-	s.sees("idelia server at " + h.web.URL)
+	s.sees("idelia server", h.web.URL)
 	saved(t, one.ConfigPath, func(c config.Config) bool { return c.Server.Key != "" && c.ListenBrainz == "me" })
 	kept(t, filepath.Join(h.dir, "shared.json"), "Old One")
 	kept(t, filepath.Join(h.dir, "config.yaml"), "listenbrainz: me")
@@ -325,7 +325,7 @@ func TestPairInSettings(t *testing.T) {
 	s2.sees("Code:")
 	s2.paste(code)
 	s2.press("enter")
-	s2.sees("idelia server at " + h.web.URL)
+	s2.sees("idelia server", h.web.URL)
 	s2.press("esc", "7")
 	s2.sees("Old One", "Old Two")
 	s.press("esc", "esc", "7")
@@ -340,7 +340,7 @@ func TestPairInSettings(t *testing.T) {
 	s.toServer()
 	s.sees("Stop using the server")
 	s.press("G", "up", "enter")
-	s.sees("Take its access away")
+	s.sees("Remove its access")
 	s.press("down", "enter")
 	s.sees("has no access any more")
 	if _, err := x.Devices(context.Background()); err != api.ErrKey {
@@ -355,7 +355,7 @@ func TestPairInSettings(t *testing.T) {
 	s2.press("down", "enter")
 	s2.sees("Stop using the idelia server?")
 	s2.press("down", "enter")
-	s2.sees("Connect to an idelia server")
+	s2.sees("Not connected")
 	s2.press("esc", "7")
 	s2.sees("Old One", "Old Two")
 	saved(t, two.ConfigPath, func(c config.Config) bool { return c.Server == config.Server{} })
@@ -376,7 +376,7 @@ func TestPairInSettings(t *testing.T) {
 	s.toServer()
 	s.sees(l.URL)
 	s.press("down", "down", "enter")
-	s.sees("As the server sees it", "Address: "+was.Libraries[0].URL)
+	s.sees("Type the address that the", "Address: "+was.Libraries[0].URL)
 	s.press("esc", "esc")
 
 	// The first leaves, and its key ends.
@@ -385,7 +385,7 @@ func TestPairInSettings(t *testing.T) {
 	s.press("G", "enter")
 	s.sees("Stop using the idelia server?")
 	s.press("down", "enter")
-	s.sees("Connect to an idelia server")
+	s.sees("Not connected")
 	for end := time.Now().Add(5 * time.Second); ; time.Sleep(20 * time.Millisecond) {
 		if _, err := x.Devices(context.Background()); err == api.ErrKey {
 			break
@@ -540,7 +540,7 @@ func TestAddressForServer(t *testing.T) {
 	s.press("enter")
 	s.sees("Let it use Far")
 	s.press("down", "down", "enter")
-	s.sees("As the server sees it")
+	s.sees("Type the address that the")
 	s.press("enter")
 	s.sees("The idelia server uses Far")
 	kept(t, filepath.Join(h.dir, "config.yaml"), "name: Far")
