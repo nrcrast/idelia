@@ -164,6 +164,7 @@ func introduce(ctx context.Context, s config.Server, c config.Config) string {
 	if len(has.Libraries) > 0 {
 		return ""
 	}
+	sent := false
 	for _, l := range c.Libraries {
 		if l.Type != config.TypeSubsonic {
 			continue
@@ -171,6 +172,10 @@ func introduce(ctx context.Context, s config.Server, c config.Config) string {
 		if err := x.SetLibrary(ctx, api.Of(l)); err != nil {
 			return err.Error()
 		}
+		sent = true
+	}
+	if !sent && slices.ContainsFunc(c.Libraries, func(l config.Library) bool { return l.Type == config.TypePlex }) {
+		return "the idelia server has to sign in to Plex itself"
 	}
 	return ""
 }
@@ -279,9 +284,14 @@ func (a *App) serverSetup(m serverMsg) (items []menuItem) {
 		}
 		return a.o.Config.Libraries[i], true
 	}
-	has := map[string]bool{}
+	has, plex := map[string]bool{}, false
 	for _, l := range m.setup.Libraries {
 		has[l.Name] = true
+		if l.Kind == api.KindPlex {
+			plex = true
+			items = append(items, menuItem{label: "Uses " + music.Printable(l.Name), part: "on Plex; press Enter to sign in again", run: func() tea.Cmd { return a.askPlex(m.from) }})
+			continue
+		}
 		items = append(items, menuItem{label: "Uses " + music.Printable(l.Name), part: music.Printable(l.URL), run: func() tea.Cmd {
 			own, ok := mine(l.Name)
 			if !ok {
@@ -295,11 +305,23 @@ func (a *App) serverSetup(m serverMsg) (items []menuItem) {
 			items = append(items, menuItem{label: "Let it use " + l.Name, part: "sends the login for " + l.URL, run: func() tea.Cmd { return a.askAddress(l) }})
 		}
 	}
+	if !plex {
+		items = append(items, menuItem{label: "Let it use Plex", part: "shows a code to sign in", run: func() tea.Cmd { return a.askPlex(m.from) }})
+	}
 	name := m.setup.ListenBrainz
 	if name == "" {
 		name = "none; suggestions need one"
 	}
 	return append(items, menuItem{label: "ListenBrainz user name", part: music.Printable(name), run: a.askUser})
+}
+
+// askPlex lets the server into Plex. In a page, that library shows up here, too.
+func (a *App) askPlex(c *api.Client) tea.Cmd {
+	s := newSetup(a.theme, false, a.o)
+	s.plexNew, s.plex, s.only = func() PlexSignIn { return serverPlex{c} }, true, a.o.Page == nil
+	s.setFocus(fieldAdd)
+	a.setup = s
+	return nil
 }
 
 // askAddress asks where the server finds a library. It suggests the address

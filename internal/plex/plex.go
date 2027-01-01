@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -112,6 +113,10 @@ func Is(ctx context.Context, address string) (string, error) {
 	}
 	return b.Container.ID, nil
 }
+
+// Forget deletes the access from this computer, when the library is removed.
+// Another library with the same one gets it again.
+func (c *Client) Forget() { c.access.Forget() }
 
 // Name returns the library's name.
 func (c *Client) Name() string { return c.name }
@@ -396,9 +401,12 @@ func (c *Client) Source(t music.Track) (string, error) {
 	return c.base + part.Key + "?" + url.Values{"X-Plex-Token": {token}, "X-Plex-Client-Identifier": {c.access.account.Device.ID}}.Encode(), nil
 }
 
+// picture is the path of a cover. The server would fetch any other, too.
+var picture = regexp.MustCompile(`^/library/metadata/\d+/(thumb|art)(/\d+)?$`)
+
 // Cover returns the picture of a track's album.
 func (c *Client) Cover(ctx context.Context, t music.Track) ([]byte, error) {
-	if !strings.HasPrefix(t.Cover, "/library/metadata/") {
+	if !picture.MatchString(t.Cover) {
 		return nil, errors.New("the server has no cover")
 	}
 	const side = "1200"

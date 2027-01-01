@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/subsonic"
 )
@@ -61,6 +62,10 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 	for _, name := range []string{"u", "p", "t", "s", "apiKey", "jwt", "v", "c", "f"} {
 		q.Del(name)
 	}
+	if l.Type == config.TypePlex {
+		s.library(w, r, call, q, l)
+		return
+	}
 	c, err := subsonic.New(l.Name, l.URL, subsonic.Credentials{User: l.User, Salt: l.Salt, Token: l.Token})
 	if err != nil {
 		fail(w, http.StatusBadGateway, errors.New("the server's library can't be used"))
@@ -71,9 +76,14 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadGateway, err)
 		return
 	}
-	for _, name := range []string{"Range", "If-Range"} {
-		if v := r.Header.Get(name); v != "" {
-			ask.Header.Set(name, v)
+	s.pass(w, r, ask, l.Name, file)
+}
+
+// pass has a music server answer, and passes that on.
+func (s *Server) pass(w http.ResponseWriter, r, ask *http.Request, name string, file bool) {
+	for _, h := range []string{"Range", "If-Range"} {
+		if v := r.Header.Get(h); v != "" {
+			ask.Header.Set(h, v)
 		}
 	}
 	a, err := upstream.Do(ask)
@@ -83,7 +93,7 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 			if errors.As(err, &u) {
 				err = u.Err // without the address
 			}
-			s.log.Printf("%s doesn't answer: %s", music.Printable(l.Name), music.Printable(err.Error()))
+			s.log.Printf("%s doesn't answer: %s", music.Printable(name), music.Printable(err.Error()))
 		}
 		fail(w, http.StatusBadGateway, errors.New("the music server doesn't answer"))
 		return

@@ -15,7 +15,6 @@ import (
 
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/local"
-	"github.com/nrcrast/idelia/internal/plex"
 	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/subsonic"
 	"github.com/nrcrast/idelia/internal/ui/theme"
@@ -46,11 +45,12 @@ type setup struct {
 	// (see Options).
 	servers bool
 	reach   func(string) (string, bool)
-	first   bool                           // the first start; there is nothing to go back to
-	open    func(string) error             // shows a page in the browser; may be nil
-	folder  bool                           // a folder, not a server
-	plex    bool                           // Plex, not another server
-	plexAt  func(plex.Device) plex.Account // nil if Plex can't be used here
+	first   bool               // the first start; there is nothing to go back to
+	open    func(string) error // shows a page in the browser; may be nil
+	folder  bool               // a folder, not a server
+	plex    bool               // Plex, not another server
+	plexNew func() PlexSignIn  // nil if Plex can't be used here
+	only    bool               // Plex, and only for the idelia server
 	px      plexSetup
 	// In a page, there is another choice than a music server: device pairs with
 	// an idelia server. If it has one already, via, that one gets the login.
@@ -89,16 +89,17 @@ const (
 )
 
 func newSetup(th theme.Theme, first bool, o Options) *setup {
-	s := &setup{theme: th, first: first, servers: o.OnlyServers, reach: o.Reach, open: o.OpenLink, free: o.Config.FreeName, plexAt: o.Plex}
+	s := &setup{theme: th, first: first, servers: o.OnlyServers, reach: o.Reach, open: o.OpenLink, free: o.Config.FreeName, plexNew: o.Plex}
 	if s.servers {
 		s.focus = fieldAddress
 	}
 	if o.Page != nil && o.Server != nil {
 		s.via, s.reach = o.Server, nil // the browser doesn't go there
+		s.plexNew = func() PlexSignIn { return serverPlex{o.Server} }
 	}
 	s.page, s.pair = first && o.Page != nil && o.Server == nil && o.Pair != nil, o.Pair
 	if s.stay = s.page && o.Page.Stays(); s.page {
-		s.login, s.signIn = true, o.Page.SignIn
+		s.login, s.signIn = !o.Page.OnlyCodes, o.Page.SignIn
 	}
 	hints := map[field]string{fieldAddress: "https://music.example.com or nas:4533", fieldFolder: "~/Music", fieldCode: "ABCD-EFGH"}
 	for f := fieldAddress; f <= fieldCode; f++ {
@@ -109,6 +110,9 @@ func newSetup(th theme.Theme, first bool, o Options) *setup {
 	s.inputs[fieldPassword].EchoMode = textinput.EchoPassword
 	if at := cmp.Or(o.Config.Server.URL, address(o.Page)); s.page && at != "" {
 		s.device, s.focus = true, fieldUser
+		if !s.login {
+			s.focus = fieldCode
+		}
 		s.inputs[fieldAddress].SetValue(at)
 	}
 	s.setFocus(s.focus)
@@ -143,7 +147,7 @@ func (s *setup) asked() []field {
 	if s.device {
 		return []field{fieldKind, fieldAddress, fieldWith, fieldCode, fieldStay, fieldAdd, fieldCancel}
 	}
-	if s.servers && !s.page {
+	if s.servers && !s.page && s.plexNew == nil {
 		return []field{fieldAddress, fieldUser, fieldPassword, fieldAdd, fieldCancel}
 	}
 	if s.page {
@@ -190,7 +194,7 @@ func (s *setup) turn(back bool) {
 		by = -1
 	}
 	for range kinds {
-		if at = (at + by + kinds) % kinds; at != 1 || s.plexAt != nil {
+		if at = (at + by + kinds) % kinds; at == 0 || at == 1 && s.plexNew != nil || at == 2 && !s.servers {
 			break
 		}
 	}
@@ -198,7 +202,7 @@ func (s *setup) turn(back bool) {
 }
 
 func (s *setup) plexKind(kind func(string, bool) string) string {
-	if s.plexAt == nil {
+	if s.plexNew == nil {
 		return ""
 	}
 	return "  " + kind("Plex", s.plex)
@@ -486,6 +490,8 @@ func (s *setup) view(width, height int) string {
 	add(wordmark(th), "")
 	if s.first {
 		add(fg(th.Muted).Render("Where is your music? You can add more places later."), "")
+	} else if s.only {
+		add(fg(th.Muted).Render("Let the idelia server play from Plex."), "", "")
 	} else {
 		add(fg(th.Muted).Render("Add a library."), "")
 	}
@@ -495,8 +501,12 @@ func (s *setup) view(width, height int) string {
 	}
 	if s.page {
 		add(label.Render("Kind") + kind("Music server", !s.device) + "  " + kind("idelia server", s.device) + hint)
-	} else if !s.servers {
-		add(label.Render("Kind") + kind("Server", !s.folder && !s.plex) + s.plexKind(kind) + "  " + kind("Folder", s.folder) + hint)
+	} else if !s.only && (!s.servers || s.plexNew != nil) {
+		kinds := kind("Server", !s.folder && !s.plex) + s.plexKind(kind)
+		if !s.servers {
+			kinds += "  " + kind("Folder", s.folder)
+		}
+		add(label.Render("Kind") + kinds + hint)
 	}
 	note := ""
 	if s.plex {

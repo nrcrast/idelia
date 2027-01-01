@@ -22,11 +22,11 @@ Each part works by itself and is tried by the user before the next one starts.
 
 ## 3. The idelia server
 
-- [ ] 3.1 The server signs in to Plex with a key of its own; a paired device shows its code. Verify: the key and the access are in no answer and no output, and isn't used at another address.
-- [ ] 3.2 The page's calls answered from a library. Verify: each allowed call with Plex, a part of a file, and the existing tests unchanged for Subsonic.
-- [ ] 3.3 The first screen of the page asks for a code if the server plays from Plex. Verify: a test.
-- [ ] 3.4 Lists and plugins with a Plex library. Verify: tests.
-- [ ] 3.5 A security review, with its findings dealt with.
+- [x] 3.1 The server signs in to Plex with a key of its own; a paired device shows its code. Verify: the key and the access are in no answer and no output, and isn't used at another address.
+- [x] 3.2 The page's calls answered from a library. Verify: each allowed call with Plex, a part of a file, and the existing tests unchanged for Subsonic.
+- [x] 3.3 The first screen of the page asks for a code if the server plays from Plex. Verify: a test.
+- [x] 3.4 Lists and plugins with a Plex library. Verify: tests.
+- [x] 3.5 A security review, with its findings dealt with.
 
 ## 4. Result
 

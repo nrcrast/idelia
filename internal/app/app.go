@@ -156,10 +156,8 @@ func open(l config.Library, cacheDir string) (music.Library, error) {
 	return c.In(l.Folder), nil
 }
 
-// openPlex returns a library on a Plex server.
-func (s *sources) openPlex(l config.Library, at, cacheDir string) (music.Library, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+// access returns what opens the server of a Plex library. s.mu is held.
+func (s *sources) access(l config.Library, at, cacheDir string) *plex.Access {
 	id := l.Device + " " + l.Host
 	x := s.plex[id]
 	if x == nil {
@@ -168,7 +166,22 @@ func (s *sources) openPlex(l config.Library, at, cacheDir string) (music.Library
 		x = plex.NewAccess(a, l.Host, filepath.Join(cacheDir, "plex", hex.EncodeToString(sum[:8])+".json"))
 		s.plex[id] = x
 	}
-	c, err := plex.New(l.Name, l.URL, x)
+	return x
+}
+
+// forget deletes the access of a library that isn't used any more.
+func (s *sources) forget(l config.Library, cacheDir string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.access(l, "", cacheDir).Forget()
+	delete(s.plex, l.Device+" "+l.Host)
+}
+
+// openPlex returns a library on a Plex server.
+func (s *sources) openPlex(l config.Library, at, cacheDir string) (music.Library, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c, err := plex.New(l.Name, l.URL, s.access(l, at, cacheDir))
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +250,7 @@ func New(o Options) (*ui.App, func(), error) {
 		Static:     o.Static,
 		Now:        o.Now,
 		CheckEvery: o.CheckEvery,
-		Plex:       func(d plex.Device) plex.Account { return plex.Account{Device: d, At: o.PlexAt} },
+		Plex:       func() ui.PlexSignIn { return plex.NewSignIn(o.PlexAt) },
 		Player:     p,
 		Keep:       keep,
 		Sharing:    shared,

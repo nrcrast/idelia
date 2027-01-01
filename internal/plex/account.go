@@ -335,6 +335,17 @@ func (x *Access) Start(token string) {
 	x.keep(token)
 }
 
+// Forget deletes the access from this computer.
+func (x *Access) Forget() {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	x.token = ""
+	if x.file != "" {
+		_ = os.Remove(x.file)
+	}
+	x.file = ""
+}
+
 func (x *Access) keep(token string) {
 	x.token, x.since, x.tried = token, x.account.now(), time.Time{}
 	if x.file == "" {

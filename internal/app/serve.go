@@ -47,6 +47,7 @@ type ServeOptions struct {
 	Every        time.Duration        // how often lists may be due; default an hour
 	Out          io.Writer
 	Web          string // the web player's folder; empty for none
+	PlexAt       string // plex.tv's address, for tests
 }
 
 // dataFolder reads the arguments of serve and pair.
@@ -109,7 +110,7 @@ func NewServer(o ServeOptions, dir string) (*server.Server, error) {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	k := keeper{config: filepath.Join(dir, "config.yaml"), dir: dir, cache: filepath.Join(dir, "cache"), listenBrainz: o.ListenBrainz, now: o.Now}
+	k := keeper{config: filepath.Join(dir, "config.yaml"), dir: dir, cache: filepath.Join(dir, "cache"), listenBrainz: o.ListenBrainz, now: o.Now, plex: newPlexing(o.PlexAt)}
 	return server.New(server.Options{Dir: dir, Keeper: k, Log: o.Out, Now: o.Now, Every: o.Every, Web: o.Web})
 }
 
@@ -147,12 +148,9 @@ func (k keeper) Setup() (api.Setup, error) {
 	}
 	s.ListenBrainz = c.ListenBrainz
 	for _, l := range c.Libraries {
-		if l.Type != config.TypeSubsonic {
-			continue
+		if l.Type != config.TypeFolder {
+			s.Libraries = append(s.Libraries, public(l))
 		}
-		x := api.Of(l)
-		x.User, x.Salt, x.Token = "", "", ""
-		s.Libraries = append(s.Libraries, x)
 	}
 	return s, nil
 }
@@ -167,7 +165,7 @@ func (k keeper) Library(name string) (config.Library, error) {
 	if err != nil {
 		return config.Library{}, errors.New("the server's config can't be read")
 	}
-	i := slices.IndexFunc(c.Libraries, func(l config.Library) bool { return l.Type == config.TypeSubsonic && l.Name == name })
+	i := slices.IndexFunc(c.Libraries, func(l config.Library) bool { return l.Type != config.TypeFolder && l.Name == name })
 	if i < 0 {
 		return config.Library{}, errors.New("the server has no such library")
 	}
@@ -181,7 +179,10 @@ func (k keeper) SignIn(ctx context.Context, x api.Login) error {
 	if err != nil {
 		return errors.New("the server's config can't be read")
 	}
-	ls := slices.DeleteFunc(c.Libraries, func(l config.Library) bool { return l.Type == config.TypeFolder }) // has no login
+	if !k.Entry().Login {
+		return errors.New("the idelia server plays from Plex. Use a code from a paired device, or from “idelia pair”")
+	}
+	ls := slices.DeleteFunc(c.Libraries, func(l config.Library) bool { return l.Type != config.TypeSubsonic }) // has no login
 	if len(ls) == 0 {
 		return errors.New("the idelia server doesn't know your music server yet. Use a code from “idelia pair”")
 	}
@@ -190,7 +191,7 @@ func (k keeper) SignIn(ctx context.Context, x api.Login) error {
 	tried := map[string]bool{}
 	refused, s := error(subsonic.ErrRefused), x.Subsonic
 	for _, l := range ls {
-		if l.Type != config.TypeSubsonic || s == nil || !strings.EqualFold(l.User, s.User) || s.Salt == "" || s.Token == "" || tried[l.URL] {
+		if s == nil || !strings.EqualFold(l.User, s.User) || s.Salt == "" || s.Token == "" || tried[l.URL] {
 			continue
 		}
 		tried[l.URL] = true
@@ -247,7 +248,7 @@ func (k keeper) SetLibrary(ctx context.Context, l api.Library) error {
 			return errors.New("the server's config can't be read")
 		}
 		i := slices.IndexFunc(c.Libraries, is)
-		if i < 0 || c.Libraries[i].URL != l.URL || l.User != "" && c.Libraries[i].User != l.User {
+		if i < 0 || c.Libraries[i].Type != config.TypeSubsonic || c.Libraries[i].URL != l.URL || l.User != "" && c.Libraries[i].User != l.User {
 			return errors.New("type the login again")
 		}
 		l.User, l.Salt, l.Token = c.Libraries[i].User, c.Libraries[i].Salt, c.Libraries[i].Token
@@ -265,7 +266,9 @@ func (k keeper) SetLibrary(ctx context.Context, l api.Library) error {
 		return fmt.Errorf("the idelia server can't use %s: %w", l.URL, err)
 	}
 	return k.change(ctx, func(c *config.Config) error {
-		if i := slices.IndexFunc(c.Libraries, is); i >= 0 {
+		if i := slices.IndexFunc(c.Libraries, is); i >= 0 && c.Libraries[i].Type != config.TypeSubsonic {
+			return errors.New("the idelia server has another kind of library with this name")
+		} else if i >= 0 {
 			c.Libraries[i] = l.Config()
 		} else {
 			c.Libraries = append(c.Libraries, l.Config())
