@@ -40,9 +40,9 @@ A copy without tracks, or in a library that can't be reached, SHALL be passed ov
 
 Which copy is used SHALL be a setting with these choices, changed in the app and remembered:
 
-- **Lossless first** (the default): a lossless copy before a lossy one; between equals, the local files
-- **This computer first**: the local files
-- **Server first**: the server's copy
+- **Lossless** (the default): a lossless copy before a lossy one; between equals, the local files
+- **This computer**: the local files
+- **Server**: the server's copy
 
 #### Scenario: Equal quality
 - **WHEN** an album is in a local folder and on the server, both lossless or both lossy, and the setting is "lossless first"

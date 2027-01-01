@@ -1,14 +1,19 @@
 # idelia
 
-A music player for the terminal. It plays from [Navidrome](https://www.navidrome.org)
-and other servers with the Subsonic API, and from folders on your computer. Show
-each library by itself, or all of them as one.
+A music player for the terminal and the browser. It plays from
+[Navidrome](https://www.navidrome.org) and other servers with the Subsonic API.
+In a terminal, it also plays from folders on your computer. Show each library by
+itself, or all of them as one.
 
 It is at an early stage.
 
-How it is built, with diagrams: [idelia.cra.st/docs](https://idelia.cra.st/docs/).
+- **Try it in a browser:** [idelia.cra.st](https://idelia.cra.st) needs no installation.
+- **Several devices:** an optional [server](https://idelia.cra.st/docs/server) shares your
+  wishes, stations and suggestions between them, and has the web player, too.
+- **Documentation:** [how it fits together](https://idelia.cra.st/docs/overview), and
+  [everything else](https://idelia.cra.st/docs/).
 
-## Install
+## Install in a terminal
 
 idelia runs on Linux and macOS, and needs [mpv](https://mpv.io) to play.
 
@@ -24,12 +29,12 @@ yourself.
 ## Albums in several places
 
 With more than one library, an album that is in several of them is listed once.
-The settings (`s`) say which copy plays:
+"Preferred copy" in the settings (`s`) says which copy plays:
 
-- **Lossless first** (default): a lossless copy, such as FLAC, before a lossy
-  one, such as MP3. Between equals, the files on this computer.
-- **This computer first**
-- **Server first**
+- **Lossless** (default): the lossless copy, such as FLAC. If the copies are equal,
+  the one on this computer.
+- **This computer**
+- **Server**
 
 `c` changes to another copy of the album you are looking at.
 

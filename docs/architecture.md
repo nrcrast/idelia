@@ -1,14 +1,21 @@
 ---
 title: Architecture proposal
-nav_order: 5
+nav_order: 9
 ---
 
 # Architecture: a small core, plugins and a replaceable sound engine
 
-Status: proposal, second version, after two reviews. Unless a section says
-"today", it describes something that isn't built yet.
+Status: a proposal from December 2026, kept for its reasons. In it, "today" is the time before playlists, radio,
+suggestions, the web player and the idelia server. The code has moved on since then:
 
-Diagrams: [components today](components.md) and [planned components](planned.md).
+- **Engine:** the web player needed a second one. It takes mpv's place behind a small interface in `player`, not
+  behind the one proposed here.
+- **Plays** that can't be sent are kept and sent later, as proposed.
+- **Playlists, radio and suggestions** are built.
+- **Catalogue:** the screens still do this work.
+- **Plugins** now means something else in idelia: [programs of your own](fetchers.md) that ask the idelia server.
+
+[Components today](components.md) has diagrams of the current code.
 
 ## The idea
 
