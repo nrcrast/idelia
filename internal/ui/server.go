@@ -69,7 +69,7 @@ type (
 )
 
 func (a *App) serverRow() setting {
-	x := setting{name: "idelia server", value: "Not connected", help: "An idelia server shares wishes, stations and settings between your devices. Press Enter to connect."}
+	x := setting{name: "idelia server", value: "Not connected", help: "An idelia server shares wishes, stations and suggestions between your devices. Press Enter to connect."}
 	switch {
 	case a.o.Pair == nil:
 		x.value, x.help = "Not available here", ""
@@ -117,7 +117,7 @@ func (a *App) askServer(address string) tea.Cmd {
 		if subsonic.Exposed(typed) {
 			return "This address has no https. Others on the network could read what idelia sends.", true
 		}
-		return "An idelia server shares wishes, stations and settings between your devices.", true
+		return "An idelia server shares wishes, stations and suggestions between your devices.", true
 	}
 	return cmd
 }
@@ -195,7 +195,7 @@ func (a *App) paired(m pairedMsg) tea.Cmd {
 	case m.note != "":
 		return tea.Batch(cmd, a.say("Paired, but "+m.note+". Open “idelia server” in the settings to correct it", true))
 	}
-	return tea.Batch(cmd, a.say("Paired. Your devices now share wishes, stations and settings", false))
+	return tea.Batch(cmd, a.say("Paired. Your devices now share wishes, stations and suggestions", false))
 }
 
 // shareAs changes over to working alone, or with another server.
