@@ -17,7 +17,7 @@ idelia doesn't come with a plugin. This page is for people who write one. You ca
 | --- | --- |
 | `wanted` | see [what music you want, and report how far it is](#get-wanted-music) |
 
-This is the only permission so far. A plugin can't read your settings or devices, and it can't play your music. If you
+This is the only permission. A plugin can't read your settings or devices, and it can't play your music. If you
 have an idea for a plugin that needs more, [open an issue](https://github.com/nrcrast/idelia/issues).
 
 ## Get access

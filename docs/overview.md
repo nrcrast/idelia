@@ -60,4 +60,4 @@ An arrow points from the part that asks to the part that answers. Parts with a t
 - **The music server doesn't answer.** Music in folders still plays.
 - **A plugin stops.** Nothing else changes.
 
-[Components today](components.md) shows the inside of each part.
+[Components](components.md) shows the inside of each part.

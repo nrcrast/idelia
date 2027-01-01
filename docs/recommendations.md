@@ -6,363 +6,158 @@ tab: Suggestions
 
 # How recommendations work
 
-This page was the proposal, from December 2026. Since then, most of it is built:
-[Using idelia](usage.md#new-music) shows what there is. The numbers come from a
-trial with a real library of 3,000 albums.
+[New music](usage.md#new-music) in idelia comes from your own plays. This page explains how idelia chooses it.
 
 ## In short
 
-1. idelia works out **what you listen to**: lately, and in the past.
-2. It asks **who is similar** to those artists: Navidrome and ListenBrainz, also
-   for artists you don't own.
+1. idelia works out **what you listen to**, lately and in the past.
+2. It asks **who is similar** to those artists.
 3. It **adds up the answers**. An artist that several of yours point to wins.
-4. It **sorts them** into music you own (stations, rediscover) and music you
-   don't (this week).
+4. It **leaves out** what you own or know, and applies your settings.
 5. The artists that pointed to a suggestion are its **reason**.
-   The same artists also find **new releases**.
-6. **"This week" can be tuned**, and changes while you watch.
-
-It works best with both. ListenBrainz knows the full history and how famous an
-artist is. With Navidrome alone it still works, but knows less and can't tell
-famous from rare.
 
 ```mermaid
 flowchart TD
-    lbh["ListenBrainz<br/>listening history"] --> taste["Taste<br/>lately and past"]
-    nd["Navidrome<br/>plays, last played"] -. "without ListenBrainz" .-> taste
-    taste --> seeds["about 70 artists,<br/>each with a weight"]
-    seeds --> sim["similar artists from<br/>Navidrome and ListenBrainz"]
+    lbh["ListenBrainz<br/>your plays"] --> taste["Taste<br/>lately and past"]
+    taste --> seeds["up to 80 artists,<br/>each with a weight"]
+    seeds --> sim["similar artists from<br/>your server and ListenBrainz"]
     sim --> score["add up votes,<br/>keep who voted"]
-    score --> own{"in the library?"}
-    own -- yes --> radio["stations, rediscover"]
-    own -- no --> filter["leave out: only one vote,<br/>heard often, dismissed"]
-    filter --> tune["tune: your settings,<br/>number of listeners"]
-    tune --> album["choose an album"]
-    album --> week["This week: 10 albums<br/>with reasons"]
+    score --> tune["your settings,<br/>number of listeners"]
+    tune --> new["This week, and<br/>New artists"]
+    tune --> rel["New releases<br/>by similar artists"]
+    taste --> liked["New releases<br/>by artists you like"]
 ```
 
-## What each service is used for
+## What each service is for
 
-| Service | Used for | Needs | Not used for |
-| --- | --- | --- | --- |
-| **ListenBrainz** | listening history, similar artists, new releases, how well known an artist is | the user name; a free token only for choosing albums | its weekly list as the main source: it has gaps |
-| **Navidrome** | similar artists; plays if there is no ListenBrainz | nothing new | its "similar songs" call: 6 to 17 seconds |
-| **MusicBrainz** | the few missing IDs; "shares a member with" | nothing; one request a second, and it is often too busy | anything that has to be quick |
-| **Last.fm** | nothing directly | reading its data needs a paid Pro account, also with a key of one's own | – |
-| **Qobuz** | opening a suggestion | nothing | recommendations, or what you listened to |
+| Service | Used for |
+| --- | --- |
+| **ListenBrainz** | your plays, similar artists, tracks, new releases, genres, and how well known an artist is |
+| **Your music server** | similar artists, and what you own |
+| **Qobuz** | a page to open for a suggestion |
 
-**An old Last.fm history** can be imported into ListenBrainz, which bases its
-recommendations on it, and so can idelia.
-
-**Where Navidrome gets similar artists** depends on its settings; normally
-Deezer and ListenBrainz. It keeps the answers. 80 artists took 2 seconds, with
-about 20 similar ones each. An answer it doesn't have yet took half a second.
+Suggestions need your ListenBrainz user name. If your music server knows no similar artists, ListenBrainz's are used
+alone. You can import your plays from Last.fm into ListenBrainz.
 
 ## Step 1: taste
 
 There are two lists, because "lately" and "in the past" lead to different music:
 
-- **Lately:** the 40 artists played most in the last 90 days, from the plays
-  themselves. A play counts half after 30 days, a quarter after 60.
-- **Past:** the 40 played most ever that aren't in the first list, and had less
-  than a tenth of their plays in those 90 days.
+- **Lately:** the 40 artists that you played most in the last 90 days. A play counts half after 30 days, and a quarter
+  after 60.
+- **Past:** the 40 artists that you played most ever, without those in the first list. Less than a tenth of their
+  plays are from the last 90 days.
 
-ListenBrainz's ready-made statistics can't be used for "lately": its "quarter"
-is the last full quarter, up to three months old. Navidrome only knows totals
-and the last play, and usually hasn't been there as long.
-
-Three things distort this and are left out: compilations, "Various Artists" and
-**seasonal music**. In December, the artists played last were nearly all from
-Christmas albums. Genres and titles give those away.
-
-**Without ListenBrainz**, idelia uses Navidrome's totals, and writes them down
-once a day: the difference between two days shows what was played when.
+"Various Artists" and Christmas music don't count as your recent taste.
 
 ## Step 2: votes
 
-Why it is done this way: [Research behind it](#research-behind-it).
-
-Each artist votes for its similar artists, once for Navidrome's list and once
-for ListenBrainz's. Artists played more have stronger votes, and so does a place
-near the top of a list:
+Each of your artists votes for its similar artists, once for the list of your server and once for the list of
+ListenBrainz. An artist that you play more has a stronger vote. A place near the top of a list also counts more:
 
     vote = √(plays of your artist) ÷ (1 + place ÷ 10)
 
-The sum is the score. Two rules came out of the trial:
+The sum of the votes is the score.
 
-- **At least two of your artists have to agree.** With a single vote there was
-  a lot of noise: bands nobody has heard of, similar to one rarely played
-  artist.
-- **ListenBrainz's similarity favours big names**, so it is divided by the
-  square root of the number of listeners. Used as it comes, it suggested mostly
-  bands everybody knows.
+- **At least two of your artists have to agree.** With a single vote, one rarely played artist could bring in bands
+  that have little to do with your taste.
+- **Big names don't win because they are big.** ListenBrainz's similarity favours them, so idelia divides it by the
+  square root of the number of listeners.
 
-In the trial, 67 artists led to 770 that weren't owned or often heard, 312 of
-them with two votes or more. Asking took about 13 seconds the first time.
+## Step 3: your settings
 
-## Step 3: what comes out
+`t` on the New screen opens the settings. The lists change at once, because idelia keeps the votes.
 
-### This week: 10 albums you don't own
+| Setting | What it does |
+| --- | --- |
+| **Lately – past** | how much each of the two lists counts, in five steps: 100/0, 80/20, 60/40, 30/70, 0/100 |
+| **Famous – rare** | prefers artists with about this many listeners, in five steps: 300,000, 100,000, 30,000, 10,000, 3,000 |
+| **Genres to leave out** | no artist of these genres is suggested |
 
-- One album per artist, and at most two that owe their place to the same artist.
-- It is made once a week and then stays, unless you tune it. What was in a
-  finished week doesn't return for 12 weeks.
+Both steps start in the middle. If the number of listeners isn't known, the artist counts as an average one.
 
-**Already known** is an artist heard 6 times or more, on any device. Not owned
-doesn't mean unknown, and the history shows the difference.
+## What comes out
 
-**ListenBrainz's own weekly list** isn't mixed in at first. In the trial, 34 of
-its 50 tracks were by artists already in the library, and several weeks were
-missing. It may become a list of its own.
+### This week
 
-**Choosing the album:** the artist's most listened album on ListenBrainz. This
-needs the free token. Without it, idelia shows the artist and opens the search
-for the name.
+25 tracks by artists that you don't own or know. You know an artist if you played them six times or more.
 
-### Tuning it
+- Each artist has one track. The best ones have a second.
+- At most two artists owe their place to the same artist of yours.
+- idelia takes the tracks that most people play, and leaves out live versions, remixes and the like if it can.
+- The list stays for the week, unless you change the settings. Its artists then rest for four weeks.
+- No song comes twice. A remaster counts as the same song.
 
-`t` on "This week" opens the settings next to the list. The votes are kept, so
-the list changes at once, without asking Navidrome again.
+### New artists
 
-```
-╭─ This week ────────────────────────────╮╭─ Tune ───────────────────────╮
-│ Artist – Album     like Can, Neu!      ││ Based on   lately ──●── past │
-│ Artist – Album     like Kraftwerk      ││ Artists    famous ──●── rare │
-│ Artist – Album     like Can, Faust     ││ How many   10                │
-│                                        ││ Leave out  Country, Metal    │
-╰────────────────────────────────────────╯╰──────────────────────────────╯
-```
-
-| Setting | Steps | What it does |
-| --- | --- | --- |
-| **Based on** lately – past | 5 | how much the votes of either list count: 100/0, 80/20, 60/40, 30/70, 0/100. Starts in the middle. |
-| **Artists** famous – rare | 5 | prefers artists with about that many listeners. Starts in the middle. |
-| **How many** | 5, 10, 20 | |
-| **Leave out** | genres | those that are never suggested |
-
-- What is on the wishlist, or marked, stays as it is.
-- Trying settings doesn't use up suggestions: only what is left when a week ends
-  counts as shown.
-- Settings stay for the next weeks.
-
-**Tried with real data:**
-
-| Famous – rare | Aims at | Listeners of the artist in the middle of the list |
-| --- | --- | --- |
-| 1, famous | 300,000 | 251,000 |
-| 2 | 100,000 | 150,000 |
-| 3, start | 30,000 | 48,000 |
-| 4 | 10,000 | 10,000 |
-| 5, rare | 3,000 | 5,000 |
-
-Each step prefers artists near its number, instead of only pushing famous ones
-down; that made the steps even. The ends of "lately – past" share 2 of 10
-suggestions.
-
-ListenBrainz gave the listeners of 533 artists in 1.5 seconds. Artists that only
-Navidrome named have no ID, so no number: 27 of 312. They are
-treated like the artist in the middle. Looking them up at MusicBrainz can come
-later.
-
-### Weekly playlist: tracks
-
-Real tracks instead of artists, made once a week. idelia can only play what is in
-a library, so there are two kinds:
-
-- **New to you, the main one:** 20 to 30 tracks by artists that aren't owned or
-  known, one or two each, with the album they are on. It draws on more artists
-  than the 10 of "This week"; tracks from new releases may follow. Tracks open in Qobuz, and play
-  in idelia once they are in the library.
-  To hear them before that, idelia could play Deezer's 30-second previews: no
-  account or key, and 5 of 5 tracks tried had one. Its terms allow private,
-  non-commercial use; they need a closer look before this is built. Deezer would
-  learn which tracks are looked up, so it has to be switched on.
-- **From your library, maybe later:** tracks that play at once, some not played
-  for a while and some never, saved as a playlist on Navidrome.
-
-ListenBrainz names tracks of an artist, with plays and albums, without a token:
-30 in about a second. idelia asks for the fifth that is played most, and leaves
-out live versions, remixes and the like. This can also choose the album for "This
-week".
-
-The list stays the same for a week, unless the settings change. Artists of the
-last four weeks' lists stay away, so that each week has new ones. After that they may
-return, but only with other songs: all earlier lists are kept, and no song comes twice.
-Another version, such as a remaster, counts as the same song.
-
-**ListenBrainz's own weekly playlists** can't replace this. In the trial, 18 to 27
-of 50 tracks of "Weekly Exploration" were in the library, and 34 to 40 of "Weekly
-Jams", which has music heard before; and weeks were missing.
+The artists with the best scores that you don't own or know.
 
 ### New releases
 
-A list of its own on Home: what came out lately, and what is about to.
+- **Artists you like:** you played them 20 times or more. You don't have to own their music. The most played come
+  first.
+- **Similar artists:** those with at least two votes, the best first. The list has up to 20.
+- **Left out:** what you own, live albums and compilations. Singles are off at the start.
+- **Probable reissues** come last. idelia knows them by words in the title, such as "anniversary" or "deluxe".
 
-```
-╭─ New releases ─────────────────────────────────────────────────╮
-│ By artists you like                                            │
-│   6 Nov    Artist – Album              played 291 times        │
-│   22 Jan   Artist – Album              coming · 333 times      │
-│ By similar artists                                             │
-│   30 Oct   Artist – Album              like Can, Neu!          │
-╰────────────────────────────────────────────────────────────────╯
-```
+### Radio
 
-1. ListenBrainz has a public list of all releases, with dates and artist IDs.
-2. **Artists you like:** heard 20 times or more, ever. Owning them isn't needed.
-   The most played come first.
-3. **Similar artists:** those with at least two votes from step 2, by score. The
-   reason is who voted.
-4. Left out: what is in the library already, and what was dismissed.
+[Radio](usage.md#radio) plays music that you own, by artists like the one you start from.
 
-**Tried with real data:** 24,000 releases in the 60 days before and those
-announced for the 60 days after. 372 artists were liked. That left 15 releases
-by them and 20 by similar artists: a list one can read.
+1. idelia takes up to 40 similar artists that you own. A place on your server's list counts twice as much as one on
+   ListenBrainz's list, because the server's list is shorter and closer.
+2. If there are fewer than eight, it adds artists similar to the similar ones, with half the weight.
+3. It draws an artist by weight, then one of their tracks. An artist doesn't return within five tracks.
+4. The first artist gets an eighth of the tracks, so that the radio doesn't drift away.
 
-| Setting | Choices | Start |
-| --- | --- | --- |
-| **Going back** | 30, 60, 90 days | 60 |
-| **Coming** | on, off | on |
-| **Similar artists** | on, off; follows "famous – rare" | on |
-| **Kinds** | albums, EPs, singles, live, compilations | albums and EPs |
+### Rediscover
 
-- **Singles are off at the start.** They were the largest group by far.
-- **Old music in a new edition** is marked "reissue" and listed last: titles
-  with "anniversary", "deluxe", "remastered", "bonus" and the like. A few get
-  through, such as early recordings released now for the first time.
-- `w` on something that isn't out yet puts it on the wishlist with its date. On
-  that day it moves to the top of Home.
-- Enter opens Qobuz, as everywhere. Something announced may not be there yet.
+Home shows albums that you own, in turn from two groups:
 
-**Why not ListenBrainz's ready-made list for a listener?** It is quick, but only
-had 13 entries, more than half of them singles, and missed 14 albums and EPs by
-liked artists.
+- **Played a lot, but not in the last 90 days.** An album that you played twice as often is twice as likely.
+- **Never played,** although you have had them for more than 30 days.
 
-**Loading:** all of it, suggestions included, takes about 20 seconds for 90 days
-back and ahead. The command keeps that for a day. idelia fetches them once in the
-background, keeps only what fits, and afterwards asks once a day for the days
-since. New artists in your taste are checked at the next full reading, once a
-month.
-
-### Stations: like this artist
-
-Built (`internal/radio`), from the library and without the slow call:
-
-1. Take the similar artists that you own, at most 40. A place on the server's list
-   counts twice as much as one on ListenBrainz's, and places on both add up. The
-   weight falls with the square root of the place.
-2. If that is fewer than 8 artists, add those similar to the similar ones, with
-   half the weight.
-3. Draw an artist by weight, then an album, then one of its tracks. The same artist
-   doesn't return within 5 tracks, nor a track from the last 200.
-4. The first artist gets an eighth of the tracks, so the station doesn't drift.
-
-The server's list is short but close, ListenBrainz's long and wider. In a second
-trial with six artists, the server had 7 to 12 similar ones in the library and both
-together 49 to 73, after about 3 seconds at most. The server's "similar songs" took
-17 to 45 seconds, and a quarter to half of them were by the artist itself.
-
-The weights are our own guesses. They may change after listening.
-
-In the trial, 16 of 25 artists had at least 10 similar ones in the library. One
-had none; there, step 2 has nothing to start from and the genre has to help.
-
-### Rediscover: music you own
-
-- **Forgotten:** played often, but not for 120 days.
-- **Never played:** albums never played, by artists that got many votes. In the
-  trial library, 2,112 of 3,000 albums had never been played. This may be the
-  most useful list of all.
+The choice changes every day, and has each artist once. Albums with fewer than four tracks aren't in it.
 
 ## Reasons
 
-A reason is the list of artists that voted, and how much they were played:
-
-> Similar to Can, Neu! and Faust, which you played lately.
-
-- `i` shows all votes. Facts from MusicBrainz, such as a shared member, are
-  looked up only then.
-- "Similar" always means "a service says so", and `i` says where it came from.
+A reason is the list of artists that voted most, and how much you played them. `i` shows it, with a link. "Similar"
+always means that a service says so.
 
 ## What you tell it
 
 | Key | Meaning | Effect |
 | --- | --- | --- |
-| Enter | listen | opens Qobuz |
-| `w` | wishlist | kept; goes away once the album is in the library |
-| `y` | yes, I know it already | not shown again, but the artist gets a vote in step 2 |
-| `x` | not interested | never shown again; artists with only the same voters count a little less |
-
-"I know it" is for music heard elsewhere, such as on the radio or on records.
-
-### Idea: learn from reactions
-
-Not planned in detail yet. What happens to a suggestion says something about the
-artists that led to it:
-
-| Reaction | Could mean |
-| --- | --- |
-| wishlist, opened, preview heard to the end, album added | votes of the same artists count a little more |
-| `x`, preview skipped | they count a little less; a skip much less so than `x` |
-| nothing | nothing: it may not have been seen |
-
-Changes have to stay small and fade with time, or a few skips would narrow the
-list. `i` has to show them, and one key has to undo them all. It stays on the
-computer.
+| `w` | wishlist | idelia keeps it until you own it |
+| `y` | I know this artist | the artist isn't suggested again |
+| `x` | not interested | the artist, or this one release, isn't suggested again |
 
 ## When something is missing
 
 | Missing | What happens |
 | --- | --- |
-| ListenBrainz not switched on | taste and votes from Navidrome; no "famous – rare", more well-known bands |
-| ListenBrainz down | last week's list stays |
-| Navidrome without similar artists | only ListenBrainz's; stations the same |
-| Navidrome unreachable | last week's list stays |
-| Only folders, no server | no suggestions; stations by genre |
+| no ListenBrainz name | no suggestions; Home, radio and stations work |
+| ListenBrainz can't be reached | the last lists stay |
+| your server can't be reached, or knows no similar artists | only ListenBrainz's similar artists |
 
-## What leaves the computer
+## What leaves your devices
 
 | To | What | When |
 | --- | --- | --- |
-| Navidrome | IDs of your artists. It may ask its own services. | when a list is made |
-| ListenBrainz | user name; IDs of your artists and of possible suggestions | only if switched on |
-| MusicBrainz | about 30 artist names; IDs of two artists on `i` | only if switched on |
-| Qobuz | one search text | when you open it, in the browser |
-
-## How to find out whether it is any good
-
-The numbers above (40 artists, two votes, 12 weeks) are first guesses. idelia counts
-on the computer, and only there, how many of each source's suggestions were
-opened, kept, known or dismissed. After four weeks that shows which source
-deserves more weight.
-
-A command that only prints the list comes before any screen. If the list isn't
-good, no screen will help.
-
-## Order
-
-1. **Both lists as a command,** `idelia suggest` and `idelia suggest --new`, with
-   the settings as options. *Built.* It names artists, not albums, asks again
-   after a day, and doesn't yet remember what it suggested. `idelia suggest
-   --tracks` prints the weekly tracks, and remembers them.
-2. **Stations and rediscover** (stage 5).
-3. **This week and new releases,** with tuning and the keys above. *Built,* as a
-   screen of its own with some of it on Home. This week has tracks instead of
-   albums. `x` and `y` only hide an artist so far; they don't change the votes.
-4. **Choosing albums** with the token, and facts from MusicBrainz.
-5. **Previews** of the weekly tracks, perhaps.
-6. **For people without ListenBrainz:** the daily totals.
+| Your music server | IDs of your artists. It may ask its own services. | about once a day |
+| ListenBrainz | your user name, and IDs of your artists and of possible suggestions | about once a day, and only after you give the name |
+| ListenBrainz | the ID of an artist | when you start a radio |
+| Qobuz | one search text | when you open a suggestion, in the browser |
 
 ## Research behind it
 
-What each decision rests on. **Direct** means a study tested much the same
-thing; **related** means it supports the idea, but not our way of doing it.
-Mostly the abstracts were read, not the full papers. All of these studies had far
-more listeners than one idelia user, so they give reasons, not proof.
+**Direct** means that a study tested much the same thing. **Related** means that it supports the idea, but not this
+way of doing it. All of these studies had far more listeners than one idelia user, so they give reasons, not proof.
+Most of the findings below come from the abstracts.
 
 | Decision | What was found | Support |
 | --- | --- | --- |
-| **Votes add up by place in a list:** 1 ÷ (1 + place ÷ 10) | The same form as *reciprocal rank fusion*. Merging search results with it did better than two other ways of merging, and nearly always than the best single list. Its constant is 60, ours is about 10; the choice "was not critical" ([Cormack et al., 2009][rrf]). | direct, but for searching text |
+| **Votes add up by place in a list:** 1 ÷ (1 + place ÷ 10) | The same form as *reciprocal rank fusion*. Merging search results with it did better than two other ways of merging, and nearly always than the best single list. Its constant is 60, idelia's is 10; the choice "was not critical" ([Cormack et al., 2009][rrf]). | direct, but for searching text |
 | **"Lately" and "past" are two lists** | Taste has a slow part and a fast one; a model with both predicted the next track better ([Spotify, 2022][slow]). What people play departs from their usual taste with the situation and what came before ([Hansen, 2021][hansen]). | related |
 | **Recent plays count more** | Taking into account when songs were played, and that taste changes, gave better recommendations ([Sánchez-Moreno et al., 2020][time]). | related |
 | **"Famous – rare", and dividing by the number of listeners** | Recommenders favour mainstream music over niche music that may fit better. Working against it can also make results better ([Salganik et al., 2023][fair]). | related |
@@ -370,20 +165,8 @@ more listeners than one idelia user, so they give reasons, not proof.
 | **Every suggestion has a reason** | A survey of 55 papers counts explanations, variety and novelty among the six main challenges ([Deldjoo et al., 2021][survey]). | related |
 | **Similar artists come from what people play** | This is how streaming services usually do it; it fails for new artists nobody has played yet ([Deezer, 2021][cold]). idelia has the same gap. | direct |
 
-For ideas that aren't built:
-
-| Idea | What was found | Support |
-| --- | --- | --- |
-| **Learn from skips** | Adding skips to several recommenders made all of them better, on three sets of music data ([Seshadri et al., 2024][skips]). | direct |
-| **One skip isn't a verdict; suggest again after some weeks** | Interest in a new song rises with the first plays, peaks, then falls ([Deezer, 2022][exposure] and [2023][ex2vec]). | related |
-| **Some known songs in the weekly playlist** | Listening sessions are often a balance of known and new tracks ([Deezer, 2025][beyond]). | related |
-| **Sound as another vote** (AudioMuse-AI) | Artist similarity got better when connections between artists were combined with features of the music ([Korzeniowski et al., 2021][gnn]). | related |
-
-**Without research behind them,** chosen by trying them out on one library: the
-square root of the plays, two votes at least, 40 artists per list, the 30 days
-after which a play counts half, the numbers of listeners the steps aim at, and
-how long artists rest. A half-life of 14 days let a few days of listening decide
-the whole list; 30 days changed 3 of 10 suggestions compared with none.
+**Chosen by trying them out,** without research behind them: the square root of the plays, two votes at least, 40
+artists in each list, 30 days until a play counts half, and the numbers of listeners that the steps aim at.
 
 **Where idelia differs on purpose:** services mostly measure how much people
 listen. [Spotify says][spotify] that commercial considerations can influence its
@@ -391,6 +174,11 @@ recommendations. idelia has nothing to sell, so it can aim at music worth
 finding.
 
 A [survey by Schedl et al.][schedl] is a good introduction to the whole field.
+
+## Limits
+
+- ListenBrainz's similar artists come from an experimental service that can change without notice.
+- Artists under several names, such as a singer with and without the band, can count as "not owned".
 
 [rrf]: https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf
 [slow]: https://research.atspotify.com/2022/02/modeling-users-according-to-their-slow-and-fast-moving-interests
@@ -401,17 +189,5 @@ A [survey by Schedl et al.][schedl] is a good introduction to the whole field.
 [holtz]: https://arxiv.org/abs/2003.08203
 [survey]: https://arxiv.org/abs/2107.11803
 [cold]: https://arxiv.org/abs/2108.01053
-[skips]: https://arxiv.org/abs/2409.07367
-[exposure]: https://arxiv.org/abs/2210.16226
-[ex2vec]: https://arxiv.org/abs/2311.10635
-[beyond]: https://arxiv.org/abs/2507.17356
-[gnn]: https://arxiv.org/abs/2107.14541
 [spotify]: https://www.spotify.com/uk/safetyandprivacy/understanding-recommendations
 [schedl]: https://arxiv.org/abs/1710.03208
-
-## Not known yet
-
-- How long ListenBrainz's data stays reliable: similar artists come from a test
-  server of theirs that may change without notice.
-- Artists under several names, such as a singer with and without the band, may
-  count as "not owned". MusicBrainz IDs help where they exist.

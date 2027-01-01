@@ -27,6 +27,5 @@ It is at an early stage.
 
 ## How it is built
 
-- [Components today](components.md): the packages, and what happens when an album plays.
-- [Planned](planned.md): what isn't built yet.
-- [Architecture proposal](architecture.md): the reasons behind the structure.
+- [Components](components.md): the packages, and what happens when an album plays.
+- [Planned](planned.md): ideas that aren't in idelia.
