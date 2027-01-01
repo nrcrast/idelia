@@ -2,6 +2,7 @@ package plex
 
 import (
 	"cmp"
+	"encoding/json"
 	"math"
 	"strconv"
 	"strings"
@@ -54,10 +55,8 @@ type (
 		Children    int    `json:"childCount"`
 		Smart       truth  `json:"smart"`          // a playlist that is filled by rules
 		Item        int64  `json:"playlistItemID"` // a place in a playlist
-		Guid        []struct {
-			ID string `json:"id"`
-		} `json:"Guid"`
-		Similar []struct {
+		Guid        guids  `json:"Guid"`
+		Similar     []struct {
 			Tag string `json:"tag"`
 		} `json:"Similar"`
 		Genre []struct {
@@ -83,6 +82,11 @@ type (
 	}
 	// text is a text or a number.
 	text string
+	// guids are IDs elsewhere. Plex has "guid", a text, beside "Guid", and Go
+	// takes both for the same.
+	guids []struct {
+		ID string `json:"id"`
+	}
 	// truth is a yes or no, which Plex writes in several ways.
 	truth bool
 	// value is a number, which Plex writes as a text.
@@ -98,6 +102,14 @@ func (v *value) UnmarshalJSON(b []byte) error {
 	}
 	*v = value(f)
 	return nil
+}
+
+func (g *guids) UnmarshalJSON(b []byte) error {
+	if len(b) == 0 || b[0] != '[' {
+		return nil
+	}
+	type list guids
+	return json.Unmarshal(b, (*list)(g))
 }
 
 func (t *truth) UnmarshalJSON(b []byte) error {

@@ -404,7 +404,7 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 		var ms []map[string]any
 		for i, a := range s.albums {
 			if s.section(a) == key {
-				ms = append(ms, map[string]any{"ratingKey": Key(i), "type": "album", "title": a.Title, "parentTitle": a.Artist})
+				ms = append(ms, map[string]any{"ratingKey": Key(i), "type": "album", "guid": "plex://album/1", "title": a.Title, "parentTitle": a.Artist})
 			}
 		}
 		s.page(r, ms, list)
@@ -459,10 +459,14 @@ func (s *Server) music(w http.ResponseWriter, r *http.Request) {
 		}
 		s.page(r, ms, list)
 	case r.Method == "POST" && path == "/playlists":
+		if !q.Has("uri") { // as the real one
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
 		s.last++
 		p := &Playlist{ID: strconv.Itoa(s.last), Name: q.Get("title")}
 		s.lists = append(s.lists, p)
-		if q.Has("uri") && !s.add(p, q.Get("uri")) {
+		if !s.add(p, q.Get("uri")) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -582,6 +586,9 @@ func (s *Server) add(p *Playlist, uri string) bool {
 		if ok = ok && s.metadata(id) != nil; !ok {
 			return false
 		}
+		if slices.Contains(p.Tracks, id) {
+			continue // as the real one
+		}
 		s.last++
 		p.Tracks, p.items = append(p.Tracks, id), append(p.items, s.last)
 	}
@@ -675,7 +682,7 @@ func (s *Server) metadata(key string) map[string]any {
 		for _, x := range s.similar[name] {
 			similar = append(similar, map[string]string{"tag": x})
 		}
-		return map[string]any{"ratingKey": key, "type": "artist", "title": name, "Similar": similar, "Guid": []any{map[string]string{"id": "mbid://mb-" + name}}}
+		return map[string]any{"ratingKey": key, "type": "artist", "guid": "plex://artist/1", "title": name, "Similar": similar, "Guid": []any{map[string]string{"id": "mbid://mb-" + name}}}
 	}
 	n, _ := strconv.Atoi(key)
 	i, track := n/1000-1, n%1000
@@ -689,7 +696,7 @@ func (s *Server) metadata(key string) map[string]any {
 		for _, g := range a.Genres {
 			gs = append(gs, map[string]string{"tag": g})
 		}
-		m := map[string]any{"ratingKey": key, "type": "album", "title": a.Title, "parentTitle": a.Artist, "parentRatingKey": ArtistKey(i), "leafCount": len(a.Tracks),
+		m := map[string]any{"ratingKey": key, "type": "album", "guid": "plex://album/1", "title": a.Title, "parentTitle": a.Artist, "parentRatingKey": ArtistKey(i), "leafCount": len(a.Tracks),
 			"addedAt": max(a.Created.Unix(), 0), "updatedAt": s.now().Unix(), "Genre": gs, "thumb": thumb, "librarySectionID": s.section(a)}
 		if a.Year > 0 {
 			m["year"] = a.Year
@@ -716,7 +723,7 @@ func (s *Server) metadata(key string) map[string]any {
 	if track == 1 && len(a.Lyrics) > 0 {
 		streams = append(streams, map[string]any{"id": i + 1, "key": fmt.Sprint("/library/streams/", i+1), "streamType": 4, "codec": "lrc", "format": "lrc"})
 	}
-	m := map[string]any{"ratingKey": key, "type": "track", "title": a.Tracks[track-1], "parentTitle": a.Title, "parentRatingKey": Key(i), "grandparentRatingKey": ArtistKey(i), "grandparentTitle": a.Artist,
+	m := map[string]any{"ratingKey": key, "type": "track", "guid": "plex://track/1", "title": a.Tracks[track-1], "parentTitle": a.Title, "parentRatingKey": Key(i), "grandparentRatingKey": ArtistKey(i), "grandparentTitle": a.Artist,
 		"parentThumb": thumb, "index": track, "parentIndex": 1, "duration": s.length.Milliseconds(), "librarySectionID": s.section(a),
 		"Media": []any{map[string]any{"id": n, "audioCodec": suffix, "container": suffix, "Part": []any{
 			map[string]any{"id": n, "key": "/library/parts/" + key + "/1/file." + suffix, "Stream": streams}}}}}

@@ -74,6 +74,11 @@ func TestPlaylists(t *testing.T) {
 		t.Error(err)
 	}
 	has("Empty", "Empty")
+	s.SetPlaylists(plextest.Playlist{ID: "79", Name: "Once", Tracks: keys(1, 2)}, plextest.Playlist{ID: "78", Name: "Rules", Smart: true})
+	if err := l.ReplacePlaylist(ctx, "79", keys(1, 2), keys(1, 2, 1), 0); err == nil || !strings.Contains(err.Error(), "only once") {
+		t.Errorf("a track twice: %v", err)
+	}
+	has("79", append([]string{"Once"}, keys(1, 2)...)...)
 	has("77")
 	for _, bad := range []string{"", "1/../2", "1,2"} {
 		if l.DeletePlaylist(ctx, bad) == nil || l.AddToPlaylist(ctx, "78", []string{bad}) == nil {
@@ -115,11 +120,11 @@ func TestLongPlaylist(t *testing.T) {
 
 // Any list can become any other.
 func TestReplaceAnyPlaylist(t *testing.T) {
-	s := plextest.New(t, time.Minute, album("One", "Ann", "a", "b", "c", "d", "e"))
+	s := plextest.New(t, time.Minute, album("One", "Ann", "a", "b", "c", "d", "e", "f", "g", "h"))
 	l, _, _, _ := signedIn(t, s)
 	some := func() (out []string) {
-		for range rand.IntN(9) {
-			out = append(out, keys(1+rand.IntN(5))...)
+		for _, n := range rand.Perm(8)[:rand.IntN(9)] {
+			out = append(out, keys(n+1)...)
 		}
 		return out
 	}

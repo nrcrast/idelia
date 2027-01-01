@@ -72,28 +72,44 @@ func (c *Client) uri(tracks []string) (string, error) {
 	return "server://" + c.access.host + "/" + whole + "/library/metadata/" + strings.Join(tracks, ","), nil
 }
 
-// CreatePlaylist makes a new playlist.
+// CreatePlaylist makes a new playlist. Plex makes none without tracks, so an
+// empty one begins with some track, which is taken out again.
 func (c *Client) CreatePlaylist(ctx context.Context, name string, tracks []string) error {
 	first := tracks[:min(len(tracks), batch)]
-	q := url.Values{"type": {"audio"}, "smart": {"0"}, "title": {name}}
-	if len(first) > 0 {
-		uri, err := c.uri(first)
+	if len(tracks) == 0 {
+		any, err := c.Random(ctx, 1)
 		if err != nil {
 			return err
 		}
-		q.Set("uri", uri)
+		if len(any) == 0 {
+			return errors.New("Plex can't make a playlist while there is no music")
+		}
+		first = []string{any[0].ID}
 	}
-	r, err := c.call(ctx, http.MethodPost, "/playlists", q, nil)
+	uri, err := c.uri(first)
+	if err != nil {
+		return err
+	}
+	r, err := c.call(ctx, http.MethodPost, "/playlists", url.Values{"type": {"audio"}, "smart": {"0"}, "title": {name}, "uri": {uri}}, nil)
 	if err != nil || len(tracks) == len(first) {
 		return err
 	}
 	if len(r.Metadata) == 0 {
 		return errors.New("the server didn't say where the new playlist is")
 	}
-	return c.AddToPlaylist(ctx, r.Metadata[0].Key, tracks[len(first):])
+	id, err := number(r.Metadata[0].Key)
+	if err != nil {
+		return err
+	}
+	if len(tracks) == 0 {
+		_, err := c.call(ctx, http.MethodDelete, "/playlists/"+id+"/items", nil, nil)
+		return err
+	}
+	return c.AddToPlaylist(ctx, id, tracks[len(first):])
 }
 
-// AddToPlaylist adds tracks at the end.
+// AddToPlaylist adds tracks at the end. Plex leaves out those that are in the
+// playlist already.
 func (c *Client) AddToPlaylist(ctx context.Context, id string, tracks []string) error {
 	id, err := number(id)
 	if err != nil {
@@ -157,7 +173,7 @@ func (c *Client) ReplacePlaylist(ctx context.Context, id string, was, now []stri
 	}
 	placed, missing, rest := match(items, now)
 	if len(missing) > 0 {
-		return errors.New("the server didn't take all tracks")
+		return errors.New("Plex has each track only once in a playlist")
 	}
 	stay := rising(placed)
 	for i, at := range placed {
