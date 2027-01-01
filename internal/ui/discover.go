@@ -491,10 +491,15 @@ func (a *App) openNew(x newRow) tea.Cmd {
 }
 
 func (a *App) opened(m linkMsg) tea.Cmd {
+	text := m.site + " opens in your browser: " + m.what
 	if m.err != nil {
-		return a.say("No browser opened. The page is "+m.link, true)
+		text = "No browser opened. The page is " + m.link
 	}
-	return a.say(m.site+" opens in your browser: "+m.what, false)
+	if a.setup != nil {
+		a.setup.say(text, m.err != nil)
+		return nil
+	}
+	return a.say(text, m.err != nil)
 }
 
 // why shows all that is known about a suggestion.

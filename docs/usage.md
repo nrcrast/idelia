@@ -6,7 +6,7 @@ tab: Using
 
 # Using idelia
 
-`?` shows the keys in the app.
+`?` shows the keys in the app. Enter then opens the part of this page about the screen you came from.
 
 ## The first start
 

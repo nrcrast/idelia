@@ -21,8 +21,8 @@ welcome.
 Don't add your `config.yaml`. It gives access to your music. Look for names and addresses in pictures of the screen,
 too.
 
-**If the problem is about security,** don't describe it in an issue, because everyone can read it. Open an issue that
-only says that you found one, and wait for an answer.
+**If the problem is about security,** don't open an issue, because everyone can read it.
+[Report it privately](https://github.com/nrcrast/idelia/security/advisories/new) instead.
 
 ## Suggest something
 

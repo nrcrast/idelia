@@ -91,6 +91,8 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 <path class="c3" transform="translate(156 354)" d="M4.5 0v19"/>
 <text class="c2" x="192" y="368" textLength="63">[ Add ]</text>
 <text class="c2" x="273" y="368" textLength="72">[ Quit ]</text>
+<text class="c11" x="363" y="368" textLength="45">Help:</text>
+<text class="c2" x="417" y="368" textLength="198">[ idelia.cra.st/docs ]</text>
 <path class="c3" transform="translate(750 354)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(156 373)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
 <path class="c3" transform="translate(165 373)" d="M0 9.5h585"/>

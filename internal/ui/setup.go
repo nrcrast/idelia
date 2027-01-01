@@ -33,6 +33,7 @@ const (
 	fieldStay
 	fieldAdd
 	fieldCancel
+	fieldDocs // opens the documentation
 	fieldCount
 )
 
@@ -43,8 +44,9 @@ type setup struct {
 	// (see Options).
 	servers bool
 	reach   func(string) (string, bool)
-	first   bool // the first start; there is nothing to go back to
-	folder  bool // a folder, not a server
+	first   bool               // the first start; there is nothing to go back to
+	open    func(string) error // shows a page in the browser; may be nil
+	folder  bool               // a folder, not a server
 	// In a page, there is another choice than a music server: device pairs with
 	// an idelia server. If it has one already, via, that one gets the login.
 	page   bool
@@ -82,7 +84,7 @@ const (
 )
 
 func newSetup(th theme.Theme, first bool, o Options) *setup {
-	s := &setup{theme: th, first: first, servers: o.OnlyServers, reach: o.Reach, free: o.Config.FreeName}
+	s := &setup{theme: th, first: first, servers: o.OnlyServers, reach: o.Reach, open: o.OpenLink, free: o.Config.FreeName}
 	if s.servers {
 		s.focus = fieldAddress
 	}
@@ -117,6 +119,13 @@ func address(p *Page) string {
 
 // fields returns the fields shown, in order.
 func (s *setup) fields() []field {
+	if s.first {
+		return append(s.asked(), fieldDocs)
+	}
+	return s.asked()
+}
+
+func (s *setup) asked() []field {
 	if s.folder {
 		return []field{fieldKind, fieldFolder, fieldAdd, fieldCancel}
 	}
@@ -352,9 +361,21 @@ func (s *setup) key(msg tea.KeyPressMsg) (setupDone, tea.Cmd) {
 			return setupStays, nil
 		case fieldAdd:
 			s.setFocus(fieldCancel)
+			if k == "left" && s.first {
+				s.setFocus(fieldDocs)
+			}
 			return setupStays, nil
 		case fieldCancel:
 			s.setFocus(fieldAdd)
+			if k != "left" && s.first {
+				s.setFocus(fieldDocs)
+			}
+			return setupStays, nil
+		case fieldDocs:
+			s.setFocus(fieldAdd)
+			if k == "left" {
+				s.setFocus(fieldCancel)
+			}
 			return setupStays, nil
 		}
 	case "enter":
@@ -364,6 +385,12 @@ func (s *setup) key(msg tea.KeyPressMsg) (setupDone, tea.Cmd) {
 			return setupStays, nil
 		case fieldCancel:
 			return setupLeft, nil
+		case fieldDocs:
+			part := docsStart
+			if s.device {
+				part = docsBrowser
+			}
+			return setupStays, openDocs(part, s.open)
 		}
 		return setupStays, s.check()
 	}
@@ -485,7 +512,11 @@ func (s *setup) view(width, height int) string {
 	if s.first {
 		leave = "Quit"
 	}
-	add("", lipgloss.NewStyle().Height(2).Render(status), "", button(done, fieldAdd)+"  "+button(leave, fieldCancel))
+	buttons := button(done, fieldAdd) + "  " + button(leave, fieldCancel)
+	if s.first {
+		buttons += "  " + fg(th.Muted).Render("Help: ") + button(docsAt, fieldDocs)
+	}
+	add("", lipgloss.NewStyle().Height(2).Render(status), "", buttons)
 	box := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(th.FocusBorder).Padding(0, 3).Render(strings.Join(lines, "\n"))
 	return fit(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box), width, height)
 }

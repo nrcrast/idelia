@@ -17,4 +17,4 @@
 
 ## 3. Links from idelia
 
-- [ ] 3.1 Help and setup. Verify: tests in the terminal and as the page; every address exists in `docs`.
+- [x] 3.1 Help and setup. Verify: tests in the terminal and as the page; every address exists in `docs`.

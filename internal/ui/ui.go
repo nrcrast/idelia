@@ -1323,7 +1323,8 @@ func (a *App) actions() []actionbar.Action {
 		}
 	}
 	if a.help {
-		return append(acts, act("esc", "back", do(func() { a.help = false })))
+		return append(acts, act("enter", "documentation", func() tea.Cmd { return openDocs(a.docsHere(), a.o.OpenLink) }),
+			act("esc", "back", do(func() { a.help = false })))
 	}
 	help := act("?", "help", do(func() { a.help, a.helpAt = true, 0 }))
 	if a.settings != nil {
@@ -1880,6 +1881,7 @@ func (a *App) bottomKeys() [][2]string {
 	}
 	switch {
 	case a.help:
+		add("enter", "documentation")
 		add("esc", "back")
 		return ks
 	case a.settings != nil:
