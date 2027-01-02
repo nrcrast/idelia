@@ -548,7 +548,7 @@ func gain(db *float64, peak float64) *music.Gain {
 // what is in an M4A file; only lossless ones have such a high rate.
 func lossless(suffix string, kbps int) bool {
 	switch strings.ToLower(suffix) {
-	case "flac", "wav", "aiff", "aif", "ape", "wv", "alac", "dsf", "dff", "tta":
+	case "flac", "wav", "aiff", "aif", "ape", "wv", "wavpack", "alac", "dsf", "dff", "tta":
 		return true
 	case "m4a", "mp4":
 		return kbps > 512

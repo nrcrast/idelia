@@ -63,10 +63,12 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 <text class="c0 m" x="322.5" y="216">●</text>
 <text class="c0" x="336" y="216" textLength="54">Server</text>
 <text class="c11 m" x="412.5" y="216">○</text>
-<text class="c11" x="426" y="216" textLength="54">Folder</text>
-<text class="c11 m" x="511.5" y="216">←</text>
-<text class="c11 m" x="529.5" y="216">→</text>
-<text class="c11" x="543" y="216" textLength="81">to change</text>
+<text class="c11" x="426" y="216" textLength="36">Plex</text>
+<text class="c11 m" x="484.5" y="216">○</text>
+<text class="c11" x="498" y="216" textLength="54">Folder</text>
+<text class="c11 m" x="583.5" y="216">←</text>
+<text class="c11 m" x="601.5" y="216">→</text>
+<text class="c11" x="615" y="216" textLength="81">to change</text>
 <path class="c3" transform="translate(750 202)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(156 221)" d="M4.5 0v19"/>
 <text class="c2" x="192" y="235" textLength="63">Address</text>

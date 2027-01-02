@@ -107,6 +107,8 @@ type Options struct {
 	Terminal io.Writer
 	// CheckEvery is how often servers are asked for changes; default a minute.
 	CheckEvery time.Duration
+	// Plex lets this device into a Plex account; nil if Plex can't be used here.
+	Plex func() PlexSignIn
 	// OnlyServers leaves out folders, where there are none, as in a page.
 	OnlyServers bool
 	// Page is set in a browser.
@@ -402,6 +404,19 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, cmd
 		}
 		return a, a.key(msg)
+	case plexMsg:
+		if a.setup == nil {
+			return a, nil
+		}
+		lib, cmd := a.setup.plexAnswer(msg)
+		if lib != nil && a.setup.only {
+			a.setup = nil
+			return a, tea.Batch(a.say("The idelia server uses "+lib.Name, false), a.syncLater())
+		}
+		if lib != nil {
+			return a, a.finishSetup(*lib)
+		}
+		return a, cmd
 	case checkedMsg:
 		if a.setup == nil || !a.setup.checked(msg) {
 			return a, nil
@@ -583,6 +598,11 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (a *App) finishSetup(l config.Library) tea.Cmd {
 	c := a.o.Config
+	if i := slices.IndexFunc(c.Libraries, func(x config.Library) bool { return a.through(l) && x.URL == l.URL && x.User == l.User }); i >= 0 {
+		// The idelia server has signed in to it again.
+		a.setup, a.settings = nil, nil
+		return tea.Batch(a.say("The idelia server uses "+l.User, false), a.load(a.shelves[i]))
+	}
 	l.Name = c.FreeName(l.Name)
 	c.Libraries = append(slices.Clone(c.Libraries), l)
 	c.View = "" // show it with the others

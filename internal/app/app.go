@@ -3,6 +3,8 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"io"
 	"os"
@@ -17,6 +19,7 @@ import (
 	"github.com/nrcrast/idelia/internal/lyrics"
 	"github.com/nrcrast/idelia/internal/music"
 	"github.com/nrcrast/idelia/internal/player"
+	"github.com/nrcrast/idelia/internal/plex"
 	"github.com/nrcrast/idelia/internal/subsonic"
 	"github.com/nrcrast/idelia/internal/suggest"
 	"github.com/nrcrast/idelia/internal/ui"
@@ -42,6 +45,8 @@ type Options struct {
 	// Covers is the way to draw them here, whatever the settings say; from
 	// $IDELIA_COVERS.
 	Covers string
+	// PlexAt is the address of plex.tv; for tests.
+	PlexAt string
 	// Look is what the colours depend on: the terminal's background, and how
 	// many colours it has.
 	Look theme.Terminal
@@ -54,6 +59,9 @@ type Options struct {
 type sources struct {
 	mu   sync.Mutex
 	libs map[string]music.Library
+	// plex has the access of each device to each server, so that two libraries
+	// with the same one don't renew it twice.
+	plex map[string]*plex.Access
 }
 
 func (s *sources) add(l music.Library) {
@@ -148,6 +156,38 @@ func open(l config.Library, cacheDir string) (music.Library, error) {
 	return c.In(l.Folder), nil
 }
 
+// access returns what opens the server of a Plex library. s.mu is held.
+func (s *sources) access(l config.Library, at, cacheDir string) *plex.Access {
+	id := l.Device + " " + l.Host
+	x := s.plex[id]
+	if x == nil {
+		a := plex.Account{Device: plex.Device{ID: l.Device, Key: l.Key}, At: at}
+		sum := sha256.Sum256([]byte(id)) // the config could have anything
+		x = plex.NewAccess(a, l.Host, filepath.Join(cacheDir, "plex", hex.EncodeToString(sum[:8])+".json"))
+		s.plex[id] = x
+	}
+	return x
+}
+
+// forget deletes the access of a library that isn't used any more.
+func (s *sources) forget(l config.Library, cacheDir string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.access(l, "", cacheDir).Forget()
+	delete(s.plex, l.Device+" "+l.Host)
+}
+
+// openPlex returns a library on a Plex server.
+func (s *sources) openPlex(l config.Library, at, cacheDir string) (music.Library, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c, err := plex.New(l.Name, l.URL, s.access(l, at, cacheDir))
+	if err != nil {
+		return nil, err
+	}
+	return c.In(l.Folder), nil
+}
+
 // New returns the program's model, and a function that ends the music.
 func New(o Options) (*ui.App, func(), error) {
 	c, err := config.Load(o.ConfigPath)
@@ -161,7 +201,7 @@ func New(o Options) (*ui.App, func(), error) {
 		}
 		o.CacheDir = filepath.Join(dir, "idelia")
 	}
-	from := &sources{libs: map[string]music.Library{}}
+	from := &sources{libs: map[string]music.Library{}, plex: map[string]*plex.Access{}}
 	if o.QueuePath == "" {
 		if o.QueuePath, err = queuePath(); err != nil {
 			return nil, nil, err
@@ -210,6 +250,7 @@ func New(o Options) (*ui.App, func(), error) {
 		Static:     o.Static,
 		Now:        o.Now,
 		CheckEvery: o.CheckEvery,
+		Plex:       func() ui.PlexSignIn { return plex.NewSignIn(o.PlexAt) },
 		Player:     p,
 		Keep:       keep,
 		Sharing:    shared,
@@ -217,6 +258,9 @@ func New(o Options) (*ui.App, func(), error) {
 		Pair:       pair,
 		Open: func(l config.Library) (music.Library, error) {
 			lib, err := open(l, o.CacheDir)
+			if l.Type == config.TypePlex {
+				lib, err = from.openPlex(l, o.PlexAt, o.CacheDir)
+			}
 			if err != nil {
 				return nil, err
 			}

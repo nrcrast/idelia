@@ -41,13 +41,12 @@ type standIn struct {
 	replies map[int]func(message)
 
 	// What follows belongs to the goroutine.
-	last          int64
-	list          []*entry // the current one and those after it
-	paused        bool
-	from          float64 // where the next track that is loaded starts
-	boost, untold float64 // decibels: for all, and for tracks without values
-	since         time.Time
-	waits         bool
+	last   int64
+	list   []*entry // the current one and those after it
+	paused bool
+	from   float64 // where the next track that is loaded starts
+	since  time.Time
+	waits  bool
 }
 
 // entry is a track that idelia gave.
@@ -55,7 +54,8 @@ type entry struct {
 	id     int64
 	it     *item
 	src    string
-	mode   string // of ReplayGain: "track", "album" or "no"
+	mode   string  // of ReplayGain: "track", "album" or "no"
+	untold float64 // decibels to add
 	sound  Sound
 	whole  bool
 	ready  bool
@@ -174,11 +174,11 @@ func (s *standIn) expect(reply func(message)) int {
 	return s.request
 }
 
-func (s *standIn) load(reply func(message), it *item, src, how, gain string) {
+func (s *standIn) load(reply func(message), it *item, src, how, gain string, untold float64) {
 	request := s.expect(reply)
 	s.do(func() {
 		s.last++
-		e := &entry{id: s.last, it: it, src: src, mode: gain}
+		e := &entry{id: s.last, it: it, src: src, mode: gain, untold: untold}
 		s.say(message{RequestID: request, Data: payload{Entry: e.id}})
 		if how == "replace" {
 			s.drop(0)
@@ -236,11 +236,10 @@ func (s *standIn) set(name string, to any) {
 		s.deck.Volume(math.Pow(float64(to.(int))/MaxVolume, 3)) // as mpv does
 	case "start":
 		s.from, _ = strconv.ParseFloat(to.(string), 64) // "none" is 0
-	case "replaygain-preamp":
-		s.boost = float64(to.(int))
-		s.level()
 	case "replaygain-fallback":
-		s.untold = float64(to.(int))
+		if cur := s.current(); cur != nil {
+			cur.untold = to.(float64)
+		}
 		s.level()
 	case "replaygain":
 		if cur := s.current(); cur != nil {
@@ -290,7 +289,7 @@ func (s *standIn) open(e *entry, whole bool) {
 		})
 	})
 	e.sound = sound
-	sound.Gain(s.gain(e))
+	sound.Gain(e.gain())
 }
 
 func (s *standIn) event(e *entry, x SoundEvent) {
@@ -482,25 +481,15 @@ func (s *standIn) tick() {
 // level tells the deck how loud the tracks are.
 func (s *standIn) level() {
 	for _, e := range s.list {
-		e.sound.Gain(s.gain(e))
+		e.sound.Gain(e.gain())
 	}
 }
 
-// gain returns how loud a track is played, as mpv would.
-func (s *standIn) gain(e *entry) float64 {
-	g := e.it.TrackGain
-	if e.mode == "album" && e.it.AlbumGain != nil || g == nil {
-		g = e.it.AlbumGain
-	}
+// gain returns how loud a track is played. What is in the file's tags is not
+// read here; the server says the same.
+func (e *entry) gain() float64 {
 	if e.mode == "no" {
 		return 1
 	}
-	if g == nil {
-		return math.Pow(10, s.untold/20)
-	}
-	v := math.Pow(10, (g.DB+s.boost)/20)
-	if g.Peak > 0 {
-		v = min(v, 1/g.Peak) // or it would clip
-	}
-	return v
+	return math.Pow(10, e.untold/20)
 }

@@ -49,6 +49,7 @@ type aServer struct {
 	away atomic.Bool   // it can't be reached
 	hour time.Duration // between making lists by itself; short unless it is set
 	log  buffer
+	plex string // plex.tv's address
 }
 
 func (h *aServer) clock() time.Time { h.mu.Lock(); defer h.mu.Unlock(); return h.now }
@@ -92,7 +93,7 @@ func (h *aServer) run(t *testing.T) {
 	if h.hour == 0 {
 		h.hour = 200 * time.Millisecond
 	}
-	s, err := app.NewServer(app.ServeOptions{ListenBrainz: listenbrainz.At(h.lb, h.lb, "test"), Now: h.clock, Out: &h.log, Every: h.hour}, h.dir)
+	s, err := app.NewServer(app.ServeOptions{ListenBrainz: listenbrainz.At(h.lb, h.lb, "test"), Now: h.clock, Out: &h.log, Every: h.hour, PlexAt: h.plex}, h.dir)
 	if err != nil {
 		t.Fatal(err)
 	}

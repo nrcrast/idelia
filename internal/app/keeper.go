@@ -31,6 +31,7 @@ type keeper struct {
 	dir, cache   string
 	listenBrainz *listenbrainz.Client
 	now          func() time.Time
+	plex         *plexing
 }
 
 // sharedFile is all that the server keeps, besides the lists of earlier weeks.
@@ -209,7 +210,7 @@ func (k keeper) stock(ctx context.Context) (stock, error) {
 	var all []music.Album
 	for _, l := range s.c.Libraries {
 		counts := slices.Contains(own, l)
-		lib, err := open(l, k.cache)
+		lib, err := k.open(l)
 		x := shelved{lib: lib}
 		if err == nil {
 			err = lib.Albums(ctx, func(p []music.Album) { x.albums = slices.Clone(p) })

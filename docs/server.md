@@ -23,7 +23,7 @@ The idelia server doesn't replace your music server. idelia in a terminal still 
 
 ## Set it up
 
-You need Docker with Compose, and a music server such as Navidrome.
+You need Docker with Compose, and a music server such as Navidrome or Plex.
 
 1. **Get the file.** Save [compose.yaml](https://github.com/nrcrast/idelia/blob/main/compose.yaml) in an empty folder
    on the server.
@@ -45,7 +45,8 @@ You need Docker with Compose, and a music server such as Navidrome.
    The code works once, for 10 minutes.
 6. **Pair your first device.** In idelia, press `s` and choose "idelia server". Type the address, then the code.
 
-The first device also sends the login of your music server and your ListenBrainz name to the idelia server.
+The first device also sends the login of your music server and your ListenBrainz name to the idelia server. For Plex,
+the idelia server [signs in by itself](#play-from-plex).
 
 **If idelia says that the server can't reach your music server,** the idelia server needs another address for it:
 
@@ -53,6 +54,21 @@ The first device also sends the login of your music server and your ListenBrainz
 2. Choose "Let it use …" with the name of your library.
 3. Type the address that the idelia server can reach, such as `http://192.168.1.5:4533`. Don't use `localhost`. In a
    container, `localhost` is the container itself.
+
+### Play from Plex
+
+The idelia server needs its own access to Plex. It never gets the access of your devices.
+
+1. On a paired device, press `s` and choose "idelia server".
+2. Choose "Let it use Plex", then "Get a code".
+3. Open [plex.tv/link](https://plex.tv/link) on any device, and type the code there.
+4. If you have several servers or music libraries, choose one.
+
+The idelia server must be able to reach your Plex server. If it can't, type an address that it can reach, such as
+`192.168.1.5:32400`.
+
+If Plex doesn't accept the idelia server any more, choose "Uses …" in the same menu, and sign in again.
+[Plex](usage.md#plex) explains what Plex learns, and how to take the access back.
 
 ## Add more devices
 
@@ -86,12 +102,15 @@ you trust everyone. Never open this port to the internet.
 ## In the browser
 
 1. Open the address of your idelia server in a desktop browser.
-2. Sign in with the user name and password of your music server.
+2. Sign in with the user name and password of your music server. If the idelia server plays only from Plex, the page
+   asks for a [code](#add-more-devices) instead.
 
 ![The first screen in the browser, with the address of the idelia server filled in](assets/screens/web.svg)
 
 - **First device:** a new idelia server doesn't know your music server yet. Choose "Code" instead of the login.
-- **Who can sign in:** only the user whose music the idelia server plays.
+  The page then asks where your music is. For Plex, it shows the code for plex.tv there.
+- **Plex:** the music goes through the idelia server. The browser never gets the access to Plex.
+- **Who can sign in with a login:** only the user whose music the idelia server plays.
 - **Your password:** the idelia server checks it with the music server and doesn't keep it. The browser gets its own
   key.
 - **Wrong logins:** after ten of them, only codes work for ten minutes.
@@ -130,8 +149,8 @@ To update the server, run this command in the folder with `compose.yaml`:
 docker compose pull && docker compose up -d
 ```
 
-All data is in the volume `idelia`, at `/data` in the container. It contains the login of your music server and the
-keys of your devices. Keep backups where nobody else can read them.
+All data is in the volume `idelia`, at `/data` in the container. It contains the login of your music server, the
+access to Plex, and the keys of your devices. Keep backups where nobody else can read them.
 
 If you lose the data, pair your devices again. Each device sends back what it has.
 

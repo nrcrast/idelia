@@ -1,6 +1,7 @@
 package page
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -42,8 +43,23 @@ func (a *App) Options(ctx context.Context, from string) (ui.Options, error) {
 	if err != nil {
 		return ui.Options{}, err
 	}
+	codes := false
+	if at := cmp.Or(c.Server.URL, from); at != "" && c.Server.Key == "" {
+		codes = onlyCodes(ctx, at)
+	}
 	return ui.Options{Config: c, OnlyServers: true, Sharing: s, Share: a.sharing, Pair: a.pair, Similar: a.similar,
-		Page: &ui.Page{Server: from, Stays: a.Kept.Stays, Stay: a.Kept.Stay, SignIn: a.signIn}, Open: a.Servers.open, Lyrics: a.Servers.lyrics}, nil
+		Page: &ui.Page{Server: from, Stays: a.Kept.Stays, Stay: a.Kept.Stay, SignIn: a.signIn, OnlyCodes: codes}, Open: a.Servers.open, Lyrics: a.Servers.lyrics}, nil
+}
+
+// onlyCodes reports whether an idelia server says that it takes no login.
+func onlyCodes(ctx context.Context, at string) bool {
+	x, err := api.At(at, "")
+	if err != nil {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	return !x.Entry(ctx).Login
 }
 
 // refresh gets the server's libraries, which another device may have changed.

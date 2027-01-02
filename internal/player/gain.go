@@ -1,5 +1,11 @@
 package player
 
+import (
+	"math"
+
+	"github.com/nrcrast/idelia/internal/music"
+)
+
 // Gain is how the loudness that is written in the files (ReplayGain) is used.
 type Gain struct {
 	Mode GainMode
@@ -35,6 +41,7 @@ func (p *Player) SetGain(g Gain) {
 	p.sendGain()
 	if p.cur != nil && p.state.Playing {
 		p.mpv.send(nil, "set_property", "replaygain", p.gainOf(p.cur))
+		p.mpv.send(nil, "set_property", "replaygain-fallback", p.untold(p.cur))
 		if p.begun {
 			p.prepare() // the next one was prepared with the old settings
 		}
@@ -44,12 +51,38 @@ func (p *Player) SetGain(g Gain) {
 // sendGain tells mpv what is the same for all tracks. It turns a track down
 // further if it would clip.
 func (p *Player) sendGain() {
-	boost, fallback := p.gain.Boost, noGain+p.gain.Boost
-	if p.gainOf(nil) == "no" { // mpv would use the fallback nevertheless
-		boost, fallback = 0, 0
+	boost := p.gain.Boost
+	if p.gainOf(nil) == "no" {
+		boost = 0
 	}
 	p.mpv.send(nil, "set_property", "replaygain-preamp", boost)
-	p.mpv.send(nil, "set_property", "replaygain-fallback", fallback)
+}
+
+// untold is how many decibels mpv adds to a track whose file has no values:
+// what its server has measured, or about what most others get.
+func (p *Player) untold(it *item) float64 {
+	mode := p.gainOf(it)
+	if mode == "no" { // mpv would use it nevertheless
+		return 0
+	}
+	g := choose(it.Track, mode)
+	if g == nil {
+		return float64(noGain + p.gain.Boost)
+	}
+	db := g.DB + float64(p.gain.Boost)
+	if g.Peak > 0 {
+		db = min(db, -20*math.Log10(g.Peak)) // or it would clip
+	}
+	return db
+}
+
+// choose returns the value that counts in a mode, or the other one if there is
+// only that.
+func choose(t music.Track, mode string) *music.Gain {
+	if mode == "album" && t.AlbumGain != nil || t.TrackGain == nil {
+		return t.AlbumGain
+	}
+	return t.TrackGain
 }
 
 // gainOf returns mpv's setting for a track, or for none.

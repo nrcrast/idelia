@@ -116,38 +116,41 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 <path class="c10" transform="translate(903 240)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(12 259)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(48 259)" d="M4.5 0v19"/>
-<text class="c2" x="66" y="273" textLength="198">ListenBrainz user name</text>
-<text class="c13" x="336" y="273" textLength="36">demo</text>
+<text class="c2" x="66" y="273" textLength="135">Let it use Plex</text>
+<text class="c13" x="336" y="273" textLength="207">shows a code to sign in</text>
 <path class="c10" transform="translate(867 259)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(903 259)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(12 278)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(48 278)" d="M4.5 0v19"/>
-<text class="c2" x="66" y="292" textLength="135">Device computer</text>
-<text class="c13" x="336" y="292" textLength="72">this one</text>
+<text class="c2" x="66" y="292" textLength="198">ListenBrainz user name</text>
+<text class="c13" x="336" y="292" textLength="36">demo</text>
 <path class="c10" transform="translate(867 278)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(903 278)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(12 297)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(48 297)" d="M4.5 0v19"/>
-<text class="c2" x="66" y="311" textLength="108">Plugin robot</text>
-<text class="c13" x="336" y="311" textLength="522">seen 17 June 20:00, can see what you want and report on it</text>
+<text class="c2" x="66" y="311" textLength="135">Device computer</text>
+<text class="c13" x="336" y="311" textLength="72">this one</text>
 <path class="c10" transform="translate(867 297)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(903 297)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(12 316)" d="M4.5 0v19"/>
 <text class="c11" x="30" y="330" textLength="18">Co</text>
 <path class="c10" transform="translate(48 316)" d="M4.5 0v19"/>
-<text class="c2" x="66" y="330" textLength="189">Stop using the server</text>
-<text class="c13" x="336" y="330" textLength="234">this device keeps its copy</text>
+<text class="c2" x="66" y="330" textLength="108">Plugin robot</text>
+<text class="c13" x="336" y="330" textLength="522">seen 17 June 20:00, can see what you want and report on it</text>
 <path class="c10" transform="translate(867 316)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(903 316)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(12 335)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(48 335)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
-<path class="c10" transform="translate(57 335)" d="M0 9.5h810"/>
-<path class="c10" transform="translate(867 335)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<path class="c10" transform="translate(48 335)" d="M4.5 0v19"/>
+<text class="c2" x="66" y="349" textLength="189">Stop using the server</text>
+<text class="c13" x="336" y="349" textLength="234">this device keeps its copy</text>
+<path class="c10" transform="translate(867 335)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(903 335)" d="M4.5 0v19"/>
-<rect class="c10" x="21" y="354" width="882" height="19"/>
+<rect class="c10" x="21" y="354" width="27" height="19"/>
+<rect class="c10" x="876" y="354" width="27" height="19"/>
 <path class="c10" transform="translate(12 354)" d="M4.5 0v19"/>
-<text class="c0" x="48" y="368" textLength="117">idelia server</text>
-<text class="c0" x="264" y="368" textLength="189">https://nas.home:8443</text>
+<path class="c10" transform="translate(48 354)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c10" transform="translate(57 354)" d="M0 9.5h810"/>
+<path class="c10" transform="translate(867 354)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
 <path class="c10" transform="translate(903 354)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(12 373)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(903 373)" d="M4.5 0v19"/>

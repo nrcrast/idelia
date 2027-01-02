@@ -55,7 +55,7 @@ func TestFolderOnly(t *testing.T) {
 	dir := folder(t, time.Minute, subsonictest.Album{Title: "Homemade", Artist: "Me", Tracks: []string{"Uno", "Dos"}})
 	s := start(t, 100, 24, app.Options{ConfigPath: filepath.Join(t.TempDir(), "c.yaml")})
 	s.sees("Where is your music?")
-	s.press("right", "enter", dir+"/nowhere", "enter")
+	s.press("left", "enter", dir+"/nowhere", "enter")
 	s.sees("doesn't exist")
 	for range "/nowhere" {
 		s.press("backspace")
@@ -88,7 +88,7 @@ func TestMixed(t *testing.T) {
 	s.sees("‹ Lossless ›", "3 albums", "Add a library")
 	s.press("a")
 	s.sees("Add a library.", "Nothing playing")
-	s.press("right", "enter", dir, "enter")
+	s.press("left", "enter", dir, "enter")
 	s.sees("● All", "○ Navidrome", "○ Records", "3 albums", "Navidrome + Records")
 
 	// Equal quality: the local copy plays. c changes to the others.

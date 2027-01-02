@@ -31,6 +31,7 @@ const (
 	fieldFolder
 	fieldCode
 	fieldStay
+	fieldPlace // one of several with music on Plex
 	fieldAdd
 	fieldCancel
 	fieldDocs // opens the documentation
@@ -47,6 +48,10 @@ type setup struct {
 	first   bool               // the first start; there is nothing to go back to
 	open    func(string) error // shows a page in the browser; may be nil
 	folder  bool               // a folder, not a server
+	plex    bool               // Plex, not another server
+	plexNew func() PlexSignIn  // nil if Plex can't be used here
+	only    bool               // Plex, and only for the idelia server
+	px      plexSetup
 	// In a page, there is another choice than a music server: device pairs with
 	// an idelia server. If it has one already, via, that one gets the login.
 	page   bool
@@ -84,16 +89,17 @@ const (
 )
 
 func newSetup(th theme.Theme, first bool, o Options) *setup {
-	s := &setup{theme: th, first: first, servers: o.OnlyServers, reach: o.Reach, open: o.OpenLink, free: o.Config.FreeName}
+	s := &setup{theme: th, first: first, servers: o.OnlyServers, reach: o.Reach, open: o.OpenLink, free: o.Config.FreeName, plexNew: o.Plex}
 	if s.servers {
 		s.focus = fieldAddress
 	}
 	if o.Page != nil && o.Server != nil {
 		s.via, s.reach = o.Server, nil // the browser doesn't go there
+		s.plexNew = func() PlexSignIn { return serverPlex{o.Server} }
 	}
 	s.page, s.pair = first && o.Page != nil && o.Server == nil && o.Pair != nil, o.Pair
 	if s.stay = s.page && o.Page.Stays(); s.page {
-		s.login, s.signIn = true, o.Page.SignIn
+		s.login, s.signIn = !o.Page.OnlyCodes, o.Page.SignIn
 	}
 	hints := map[field]string{fieldAddress: "https://music.example.com or nas:4533", fieldFolder: "~/Music", fieldCode: "ABCD-EFGH"}
 	for f := fieldAddress; f <= fieldCode; f++ {
@@ -104,6 +110,9 @@ func newSetup(th theme.Theme, first bool, o Options) *setup {
 	s.inputs[fieldPassword].EchoMode = textinput.EchoPassword
 	if at := cmp.Or(o.Config.Server.URL, address(o.Page)); s.page && at != "" {
 		s.device, s.focus = true, fieldUser
+		if !s.login {
+			s.focus = fieldCode
+		}
 		s.inputs[fieldAddress].SetValue(at)
 	}
 	s.setFocus(s.focus)
@@ -126,6 +135,9 @@ func (s *setup) fields() []field {
 }
 
 func (s *setup) asked() []field {
+	if s.plex {
+		return s.plexFields()
+	}
 	if s.folder {
 		return []field{fieldKind, fieldFolder, fieldAdd, fieldCancel}
 	}
@@ -135,7 +147,7 @@ func (s *setup) asked() []field {
 	if s.device {
 		return []field{fieldKind, fieldAddress, fieldWith, fieldCode, fieldStay, fieldAdd, fieldCancel}
 	}
-	if s.servers && !s.page {
+	if s.servers && !s.page && s.plexNew == nil {
 		return []field{fieldAddress, fieldUser, fieldPassword, fieldAdd, fieldCancel}
 	}
 	if s.page {
@@ -167,6 +179,34 @@ func (s *setup) move(by int) {
 }
 
 func (s *setup) say(text string, isErr bool) { s.msg, s.isErr = text, isErr }
+
+// turn goes to the next kind of library, or to the one before.
+func (s *setup) turn(back bool) {
+	kinds := 3 // server, Plex, folder
+	at, by := 0, 1
+	switch {
+	case s.plex:
+		at = 1
+	case s.folder:
+		at = 2
+	}
+	if back {
+		by = -1
+	}
+	for range kinds {
+		if at = (at + by + kinds) % kinds; at == 0 || at == 1 && s.plexNew != nil || at == 2 && !s.servers {
+			break
+		}
+	}
+	s.plex, s.folder, s.px = at == 1, at == 2, plexSetup{}
+}
+
+func (s *setup) plexKind(kind func(string, bool) string) string {
+	if s.plexNew == nil {
+		return ""
+	}
+	return "  " + kind("Plex", s.plex)
+}
 
 // wrong says what is wrong with a field.
 func (s *setup) wrong(f field, text string) tea.Cmd {
@@ -326,7 +366,12 @@ func (s *setup) stop() {
 
 func (s *setup) key(msg tea.KeyPressMsg) (setupDone, tea.Cmd) {
 	k := msg.String()
-	if s.cancel != nil {
+	if s.plex {
+		if cmd, handled := s.plexKey(k); handled {
+			return setupStays, cmd
+		}
+	}
+	if s.cancel != nil && !(s.plex && s.px.step == plexCode) {
 		if k == "esc" {
 			s.stop()
 			s.say("Stopped", false)
@@ -348,7 +393,7 @@ func (s *setup) key(msg tea.KeyPressMsg) (setupDone, tea.Cmd) {
 			if s.page {
 				s.device = !s.device
 			} else {
-				s.folder = !s.folder
+				s.turn(k == "left")
 			}
 			s.say("", false)
 			return setupStays, nil
@@ -441,9 +486,12 @@ func (s *setup) view(width, height int) string {
 	label := fg(th.Fg).Width(14)
 	var lines []string
 	add := func(l ...string) { lines = append(lines, l...) }
+	done, leave := "Add", "Cancel"
 	add(wordmark(th), "")
 	if s.first {
 		add(fg(th.Muted).Render("Where is your music? You can add more places later."), "")
+	} else if s.only {
+		add(fg(th.Muted).Render("Let the idelia server play from Plex."), "", "")
 	} else {
 		add(fg(th.Muted).Render("Add a library."), "")
 	}
@@ -453,11 +501,20 @@ func (s *setup) view(width, height int) string {
 	}
 	if s.page {
 		add(label.Render("Kind") + kind("Music server", !s.device) + "  " + kind("idelia server", s.device) + hint)
-	} else if !s.servers {
-		add(label.Render("Kind") + kind("Server", !s.folder) + "  " + kind("Folder", s.folder) + hint)
+	} else if !s.only && (!s.servers || s.plexNew != nil) {
+		kinds := kind("Server", !s.folder && !s.plex) + s.plexKind(kind)
+		if !s.servers {
+			kinds += "  " + kind("Folder", s.folder)
+		}
+		add(label.Render("Kind") + kinds + hint)
 	}
 	note := ""
-	if s.device {
+	if s.plex {
+		var ls []string
+		ls, note, done = s.plexView(func(t string) string { return label.Render(t) }, func(t string, on bool) string { return pick(fieldPlace, t, on) },
+			func(t string) string { return fg(th.Accent).Bold(true).Render(t) })
+		add(ls...)
+	} else if s.device {
 		hint := ""
 		if s.focus == fieldWith {
 			hint = fg(th.Muted).Render("   ← → to change")
@@ -502,15 +559,17 @@ func (s *setup) view(width, height int) string {
 		status = fg(th.Muted).Width(w).Render(s.msg)
 	case s.expect() != "":
 		status = fg(th.Warning).Width(w).Render(s.expect())
-	case !s.folder && subsonic.Exposed(s.inputs[fieldAddress].Value()):
+	case !s.folder && !(s.plex && s.px.step != plexAddress) && subsonic.Exposed(s.inputs[fieldAddress].Value()):
 		status = fg(th.Warning).Width(w).Render("This address has no https. Others on the network could read your login and use your account.")
 	}
-	done, leave := "Add", "Cancel"
 	if s.device && s.login {
 		done = "Sign in"
 	}
 	if s.first {
 		leave = "Quit"
+	}
+	if s.plex && s.px.step != plexStart {
+		leave = "Back"
 	}
 	buttons := button(done, fieldAdd) + "  " + button(leave, fieldCancel)
 	if s.first {

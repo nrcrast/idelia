@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/nrcrast/idelia/internal/config"
+	"github.com/nrcrast/idelia/internal/plex"
 	"github.com/nrcrast/idelia/internal/server"
 	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/share"
@@ -88,6 +89,20 @@ func (k *keeper) Library(name string) (config.Library, error) {
 }
 func (k *keeper) Similar(_ context.Context, id string) ([]string, error) {
 	return []string{"like " + id}, nil
+}
+func (k *keeper) Open(config.Library) (server.Whole, error) { return nil, errors.New("no") }
+func (k *keeper) Entry() api.Entry                          { return api.Entry{Login: true} }
+func (k *keeper) PlexBegin(context.Context, string) (api.PlexCode, error) {
+	return api.PlexCode{}, nil
+}
+func (k *keeper) PlexLook(context.Context, string) (api.PlexFound, error) {
+	return api.PlexFound{}, nil
+}
+func (k *keeper) PlexAt(context.Context, string, string) (api.PlexFound, error) {
+	return api.PlexFound{}, nil
+}
+func (k *keeper) PlexTake(context.Context, string, plex.Place) (api.Library, error) {
+	return api.Library{}, nil
 }
 func (k *keeper) SetUser(context.Context, string) error { return errors.New("no such user") }
 

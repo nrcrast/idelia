@@ -14,6 +14,7 @@ import (
 
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/plex"
 	"github.com/nrcrast/idelia/internal/share"
 	"github.com/nrcrast/idelia/internal/subsonic"
 	"github.com/nrcrast/idelia/internal/suggest"
@@ -101,12 +102,41 @@ type Setup struct {
 // Library is a config.Library on a server. The server's answers have no login.
 type Library struct {
 	Name   string `json:"name"`
+	Kind   string `json:"kind,omitempty"` // KindPlex; empty for a Subsonic server
 	URL    string `json:"url"`
 	User   string `json:"user"`
 	Salt   string `json:"salt,omitempty"`
 	Token  string `json:"token,omitempty"`
 	Folder string `json:"folder,omitempty"`
 	Apart  bool   `json:"apart,omitempty"`
+}
+
+// KindPlex is the kind of a library on a Plex server.
+const KindPlex = "plex"
+
+// Plex signs the server in to Plex, with a key that it makes and keeps. Only the
+// device that began can go on.
+type (
+	// PlexCode is what the user types on Plex's page.
+	PlexCode struct {
+		Code  string    `json:"code"`
+		Until time.Time `json:"until"`
+	}
+	// PlexFound says whether that was done, and where there is music.
+	PlexFound struct {
+		Typed  bool         `json:"typed"`
+		Places []plex.Place `json:"places,omitempty"`
+		Error  string       `json:"error,omitempty"` // why it can't go on with this code
+	}
+	// PlexAddress is where the user says that their Plex server is.
+	PlexAddress struct {
+		Address string `json:"address"`
+	}
+)
+
+// Entry says how to sign in. Anybody may ask that.
+type Entry struct {
+	Login bool `json:"login"` // the music server's login works, not only a code
 }
 
 // Of returns what the server has to know about a library.
@@ -210,6 +240,38 @@ func (c *Client) Setup(ctx context.Context) (s Setup, err error) {
 // SetLibrary adds a library, or replaces the one with its name.
 func (c *Client) SetLibrary(ctx context.Context, l Library) error {
 	return c.do(ctx, http.MethodPut, "setup/library", l, nil)
+}
+
+// PlexBegin has the server get a code from Plex.
+func (c *Client) PlexBegin(ctx context.Context) (x PlexCode, err error) {
+	return x, c.do(ctx, http.MethodPost, "setup/plex", struct{}{}, &x)
+}
+
+// PlexLook asks whether the code was typed.
+func (c *Client) PlexLook(ctx context.Context) (x PlexFound, err error) {
+	if err = c.do(ctx, http.MethodGet, "setup/plex", nil, &x); err != nil && err.Error() == plex.ErrExpired.Error() {
+		err = plex.ErrExpired
+	}
+	return x, err
+}
+
+// PlexAt has the server look for Plex at an address.
+func (c *Client) PlexAt(ctx context.Context, address string) (x PlexFound, err error) {
+	return x, c.do(ctx, http.MethodPut, "setup/plex", PlexAddress{address}, &x)
+}
+
+// PlexTake makes one of the places a library of the server.
+func (c *Client) PlexTake(ctx context.Context, p plex.Place) (l Library, err error) {
+	return l, c.do(ctx, http.MethodPost, "setup/plex/library", p, &l)
+}
+
+// Entry says how to sign in. Servers that don't know that take a login.
+func (c *Client) Entry(ctx context.Context) Entry {
+	x := Entry{Login: true}
+	if c.do(ctx, http.MethodGet, "signin", nil, &x) != nil {
+		x.Login = true
+	}
+	return x
 }
 
 // SetUser sets the ListenBrainz name.

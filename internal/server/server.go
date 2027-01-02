@@ -16,6 +16,7 @@ import (
 
 	"github.com/nrcrast/idelia/internal/config"
 	"github.com/nrcrast/idelia/internal/music"
+	"github.com/nrcrast/idelia/internal/plex"
 	"github.com/nrcrast/idelia/internal/server/api"
 	"github.com/nrcrast/idelia/internal/share"
 	"github.com/nrcrast/idelia/internal/suggest"
@@ -54,6 +55,17 @@ type Keeper interface {
 	Similar(ctx context.Context, mbid string) ([]string, error)
 	// Library returns a library with its login, by its name.
 	Library(name string) (config.Library, error)
+	// Open returns one that the server answers for itself, as its server
+	// doesn't speak what pages do.
+	Open(config.Library) (Whole, error)
+	// Entry says how to sign in.
+	Entry() api.Entry
+	// PlexBegin and the others let the server into Plex. by is the device that
+	// asks.
+	PlexBegin(ctx context.Context, by string) (api.PlexCode, error)
+	PlexLook(ctx context.Context, by string) (api.PlexFound, error)
+	PlexAt(ctx context.Context, by, address string) (api.PlexFound, error)
+	PlexTake(ctx context.Context, by string, p plex.Place) (api.Library, error)
 	// SignIn checks a login with the music server. It returns
 	// subsonic.ErrRefused if it is wrong or not that of the server's user.
 	SignIn(context.Context, api.Login) error
@@ -85,9 +97,10 @@ type Server struct {
 	due   Job
 	doing Job
 	wake  chan struct{}
-	news  chan struct{} // closed when something may have changed for plugins
-	quit  chan struct{} // closed when the server stops
-	wrong []time.Time   // logins, and those being tried
+	news  chan struct{}     // closed when something may have changed for plugins
+	quit  chan struct{}     // closed when the server stops
+	wrong []time.Time       // logins, and those being tried
+	own   map[string]*owned // libraries that the server answers for
 }
 
 // New returns a server with the data in a folder, which may be empty.
@@ -209,6 +222,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { answer(w, struct{}{}, nil) })
 	m.HandleFunc("POST /api/pair", s.pair)
 	m.HandleFunc("POST /api/signin", s.signIn)
+	m.HandleFunc("GET /api/signin", func(w http.ResponseWriter, _ *http.Request) { answer(w, s.o.Keeper.Entry(), nil) })
 	// with is for a call that needs a permission, or a device if that is empty.
 	with := func(pattern, may string, f func(http.ResponseWriter, *http.Request, device)) {
 		m.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
@@ -266,6 +280,32 @@ func (s *Server) Handler() http.Handler {
 		var l api.Library
 		if read(w, r, mostOther, &l) {
 			s.changed(w, s.o.Keeper.SetLibrary(r.Context(), l))
+		}
+	})
+	known("POST /api/setup/plex", func(w http.ResponseWriter, r *http.Request, d device) {
+		x, err := s.o.Keeper.PlexBegin(r.Context(), d.ID)
+		answer(w, x, err)
+	})
+	known("GET /api/setup/plex", func(w http.ResponseWriter, r *http.Request, d device) {
+		x, err := s.o.Keeper.PlexLook(r.Context(), d.ID)
+		answer(w, x, err)
+	})
+	known("PUT /api/setup/plex", func(w http.ResponseWriter, r *http.Request, d device) {
+		var at api.PlexAddress
+		if read(w, r, mostOther, &at) {
+			x, err := s.o.Keeper.PlexAt(r.Context(), d.ID, at.Address)
+			answer(w, x, err)
+		}
+	})
+	known("POST /api/setup/plex/library", func(w http.ResponseWriter, r *http.Request, d device) {
+		var p plex.Place
+		if read(w, r, mostOther, &p) {
+			l, err := s.o.Keeper.PlexTake(r.Context(), d.ID, p)
+			if err == nil {
+				s.log.Print("the idelia server plays from Plex")
+				s.add(Job{Lists: true, Hand: true})
+			}
+			answer(w, l, err)
 		}
 	})
 	known("PUT /api/setup/listenbrainz", func(w http.ResponseWriter, r *http.Request, _ device) {

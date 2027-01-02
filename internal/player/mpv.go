@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -98,8 +99,8 @@ func soundEnv(env []string, dir string) []string {
 	return append(slices.Clone(env), name+dir)
 }
 
-func (m *process) load(reply func(message), _ *item, src, how, gain string) {
-	m.send(reply, map[string]any{"name": "loadfile", "url": src, "flags": how, "options": map[string]string{"replaygain": gain}})
+func (m *process) load(reply func(message), _ *item, src, how, gain string, untold float64) {
+	m.send(reply, map[string]any{"name": "loadfile", "url": src, "flags": how, "options": map[string]string{"replaygain": gain, "replaygain-fallback": strconv.FormatFloat(untold, 'f', 2, 64)}})
 }
 
 func (m *process) send(reply func(message), command ...any) {
