@@ -1,14 +1,14 @@
 ---
 title: Components
-nav_order: 7
+nav_order: 31
 tab: Inside
 ---
 
 # Components
 
-This page shows the inside of idelia. [How it fits together](overview.md) shows it from the outside.
+This page shows the inside of idelia. [Architecture](architecture.md) shows it from the outside.
 
-## Three programs from the same packages
+## Packages
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
     subsonic["subsonic<br/>music servers"]
     plex["plex<br/>Plex servers, plex.tv"]
     local["local<br/>folders"]
-    suggest["suggest<br/>suggestions, weekly list"]
+    suggest["suggest<br/>suggestions, This week"]
     lb["listenbrainz"]
 
     app --> ui
@@ -141,7 +141,7 @@ classDiagram
   tells whether a library works, and `Report` counts a play.
 - `player` gives mpv's commands to both kinds of `link`. In a browser, `standIn` does what mpv would do.
 
-## What runs at the same time
+## Concurrency
 
 ```mermaid
 flowchart TD
@@ -172,7 +172,7 @@ flowchart TD
 Everything that changes the queue takes the player's lock. Lookups don't hold it, so a network drive that hangs
 doesn't freeze the screen.
 
-## Inside the idelia server
+## idelia server
 
 ```mermaid
 flowchart LR
@@ -192,7 +192,7 @@ flowchart LR
   Plex, it answers them itself, so the browser never gets the access.
 - `server` defines the `Keeper` interface, and `app` implements it with files.
 
-## How devices share
+## Sync
 
 ```mermaid
 sequenceDiagram
@@ -212,7 +212,7 @@ sequenceDiagram
 A device sends changes, not its whole list. Thus an empty device can't delete the wishes of another one. If two
 devices change the same thing, the later change wins.
 
-## Playing an album
+## Playback
 
 ```mermaid
 sequenceDiagram
@@ -251,7 +251,7 @@ sequenceDiagram
     Note over P,M: the next track starts without a gap
 ```
 
-## When a track fails
+## Failures
 
 ```mermaid
 flowchart TD

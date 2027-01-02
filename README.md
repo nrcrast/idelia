@@ -14,7 +14,7 @@ It is at an early stage.
 - **Try it in a browser:** [idelia.cra.st](https://idelia.cra.st) needs no installation.
 - **Several devices:** an optional [server](https://idelia.cra.st/docs/server) shares your
   wishes, stations and suggestions between them, and has the web player, too.
-- **Documentation:** [how it fits together](https://idelia.cra.st/docs/overview), and
+- **Documentation:** [architecture](https://idelia.cra.st/docs/architecture), and
   [everything else](https://idelia.cra.st/docs/).
 
 ## Install in a terminal
@@ -44,7 +44,7 @@ With more than one library, an album that is in several of them is listed once.
 
 ## Suggestions
 
-Press `7` for new music with reasons, a wishlist and links to Qobuz. The same as
+Press `7` for music you don't have, with reasons, a wishlist and links to Qobuz. The same as
 commands:
 
     idelia suggest --user NAME   # your ListenBrainz user name, only the first time
@@ -60,12 +60,12 @@ the name.
 
 `--taste 1` to `5` goes from what you played lately to what you played in the
 past, `--fame 1` to `5` from famous artists to rare ones. `idelia suggest --help`
-lists the rest. [How it works](https://idelia.cra.st/docs/recommendations).
+lists the rest. [How it works](https://idelia.cra.st/docs/how-suggestions-work).
 
 ## Keys
 
 Enter plays, Space pauses, `a` adds to the queue, `/` filters, `1` to `7` change
-the screen, `.` shows what can be done, and `?` shows all keys. [Using idelia](https://idelia.cra.st/docs/usage)
+the screen, `.` shows what can be done, and `?` shows all keys. [The guide](https://idelia.cra.st/docs/home)
 explains the rest.
 
 ## Contributing

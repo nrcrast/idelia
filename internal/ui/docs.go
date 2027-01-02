@@ -13,19 +13,19 @@ const docsAt = "idelia.cra.st/docs"
 type docsPart struct{ name, page, heading string }
 
 var (
-	docsStart    = docsPart{"The first start", "usage", "the-first-start"}
-	docsBrowser  = docsPart{"In the browser", "server", "in-the-browser"}
-	docsServer   = docsPart{"A server for all your devices", "server", ""}
-	docsSettings = docsPart{"Settings", "usage", "settings"}
-	docsLyrics   = docsPart{"Lyrics", "usage", "lyrics"}
+	docsStart    = docsPart{"First start", "libraries", "first-start"}
+	docsBrowser  = docsPart{"Web player", "server", "web-player"}
+	docsServer   = docsPart{"idelia server", "server", ""}
+	docsSettings = docsPart{"Settings", "settings", ""}
+	docsLyrics   = docsPart{"Lyrics", "playing", "lyrics"}
 	docsTabs     = [...]docsPart{
-		tabHome:      {"Home", "usage", "home"},
-		tabAlbums:    {"Albums, artists and tracks", "usage", "albums-artists-and-tracks"},
-		tabArtists:   {"Albums, artists and tracks", "usage", "albums-artists-and-tracks"},
-		tabPlaylists: {"Playlists", "usage", "playlists"},
-		tabSearch:    {"Search", "usage", "search"},
-		tabQueue:     {"What plays, and the queue", "usage", "what-plays-and-the-queue"},
-		tabNew:       {"New music", "usage", "new-music"},
+		tabHome:        {"Home", "home", ""},
+		tabAlbums:      {"Albums and artists", "albums", ""},
+		tabArtists:     {"Albums and artists", "albums", ""},
+		tabPlaylists:   {"Playlists", "playlists", ""},
+		tabSearch:      {"Search", "albums", "search"},
+		tabQueue:       {"Playing", "playing", ""},
+		tabSuggestions: {"Suggestions", "suggestions", ""},
 	}
 )
 

@@ -27,10 +27,10 @@ const (
 	tabPlaylists
 	tabSearch
 	tabQueue
-	tabNew
+	tabSuggestions
 )
 
-var tabNames = []string{"Home", "Albums", "Artists", "Playlists", "Search", "Playing", "New"}
+var tabNames = []string{"Home", "Albums", "Artists", "Playlists", "Search", "Playing", "Suggestions"}
 
 const (
 	// typingPause is how long to wait for another key before searching.
@@ -91,7 +91,7 @@ func (a *App) list() *treelist.Model {
 		return &a.foundList
 	case a.tab == tabQueue:
 		return &a.queueList
-	case a.tab == tabNew:
+	case a.tab == tabSuggestions:
 		return &a.newList
 	}
 	return &a.albumList
@@ -468,6 +468,23 @@ func (a *App) tabs(all bool) string {
 	return strings.Join(out, "")
 }
 
+// closeTabs names all screens with one space between them, for little room.
+func (a *App) closeTabs() string {
+	out := ""
+	for i, n := range tabNames {
+		text := fmt.Sprintf("%d %s", i+1, n)
+		if tab(i) == a.tab {
+			out = strings.TrimSuffix(out, " ") + lipgloss.NewStyle().Foreground(a.theme.SelectedFg).Background(a.theme.SelectedBg).Render(" "+text+" ") + " "
+			continue
+		}
+		if i == 0 {
+			out = " "
+		}
+		out += a.fg(a.theme.Muted).Render(text) + " "
+	}
+	return out
+}
+
 func (a *App) artistRow(r treelist.Row, w int) string {
 	ar := r.Data.(music.Artist)
 	return " " + a.withPlace(r, a.theme.Fg, ar.Name, ar.Libraries, max(w-1-2-10-1, 1)) + "  " + tint(r, a.theme.Muted, rcol(plural(ar.Albums, "album"), 10)) + " "
@@ -680,12 +697,12 @@ var helpKeys = [][2]string{
 	{"R", "radio: music like it, without an end"},
 	{"N", "new station: a genre and years (on Home)"},
 	{"x", "remove a station (on Home)"},
-	{"w", "new music, and music to try: album on the wishlist, or off it"},
-	{"y", "new music: I know that artist already"},
-	{"x", "new music: not interested"},
-	{"i", "new music: why it is suggested"},
-	{"t", "new music: settings (on New)"},
-	{"u", "new music: take back the last answer"},
+	{"w", "suggestions, and libraries kept apart: album on the wishlist, or off it"},
+	{"y", "suggestions: I know that artist already"},
+	{"x", "suggestions: not interested"},
+	{"i", "suggestions: why it is suggested"},
+	{"t", "suggestions: settings (on that screen)"},
+	{"u", "suggestions: take back the last answer"},
 	{"P", "add to a playlist"},
 	{"m  M", "mark this one, all of the list; again: unmark"},
 	{"", "a, A and P then add everything marked"},
@@ -717,7 +734,7 @@ var helpKeys = [][2]string{
 	{"1 to 7", "the screens named at the top"},
 	{"v", "next library, or all of them"},
 	{"s", "settings and libraries"},
-	{"f", "find new music: make the server scan its files"},
+	{"f", "scan for new files"},
 	{"r", "read the libraries again, without a scan"},
 	{"?", "this help"},
 	{"q", "quit"},

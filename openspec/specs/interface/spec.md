@@ -78,4 +78,4 @@ The user SHALL be able to open a search for guitar tabs of what plays in the bro
 
 #### Scenario: A remaster
 - **WHEN** the title of the current track ends in "(2011 Remaster)"
-- **THEN** the search is for the song without it
+- **THEN** the search is for the track without it

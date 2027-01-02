@@ -62,8 +62,8 @@ Settings for all:
 For artists and tracks:
   --last-week     with --tracks: the list of the week before
   --count N       how many (%d artists, %d tracks)
-                  Other settings make the week's tracks anew; artists of the
-                  last four weeks stay away, and no song comes twice.
+                  Other settings make this week's tracks anew; artists of the
+                  last four weeks stay away, and no track comes twice.
 
 For new releases:
   --days N        how far back, up to %d (60)

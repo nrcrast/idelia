@@ -1,4 +1,4 @@
-# new-music Specification
+# suggestions Specification
 
 ## Purpose
 
@@ -6,7 +6,7 @@ Shows lists of music that the user doesn't have, and what can be done with it.
 
 ## Requirements
 
-### Requirement: Lists of new music
+### Requirement: Lists of suggestions
 idelia SHALL show tracks for the week, new releases and new artists that the user doesn't have, each with the user's artists that led to it. The week's tracks SHALL stay for the week unless the settings change. If the services can't be asked, the last lists SHALL stay.
 
 #### Scenario: Before it is switched on

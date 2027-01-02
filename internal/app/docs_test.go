@@ -18,12 +18,12 @@ func TestDocsFromHelp(t *testing.T) {
 	o.OpenLink = func(l string) error { links <- l; return nil }
 	s := start(t, 130, 40, o)
 	s.sees("3 albums")
-	for _, x := range []struct{ key, part string }{{"1", "home"}, {"4", "playlists"}, {"7", "new-music"}, {"s", "settings"}} {
+	for _, x := range []struct{ key, part string }{{"1", "home"}, {"4", "playlists"}, {"7", "suggestions"}, {"s", "settings"}} {
 		s.press(x.key, "?")
 		s.sees("idelia.cra.st/docs", "enter documentation")
 		s.press("enter")
 		s.sees("The documentation opens in your browser")
-		if l := <-links; l != "https://idelia.cra.st/docs/usage#"+x.part {
+		if l := <-links; l != "https://idelia.cra.st/docs/"+x.part {
 			t.Errorf("after %s it opened %s", x.key, l)
 		}
 		s.press("esc")
@@ -37,10 +37,10 @@ func TestDocsFromSetup(t *testing.T) {
 	s := startHome(t, 80, 24, o)
 	s.sees("Where is your music?", "idelia.cra.st/docs")
 	s.press("up", "enter") // the last button
-	if l := <-links; l != "https://idelia.cra.st/docs/usage#the-first-start" {
+	if l := <-links; l != "https://idelia.cra.st/docs/libraries#first-start" {
 		t.Errorf("it opened %s", l)
 	}
-	s.sees("No browser opened. The page is", "the-first-start")
+	s.sees("No browser opened. The page is", "first-start")
 	s.press("left", "left", "enter") // Add, with nothing typed
 	s.sees("✕")
 }
@@ -53,5 +53,5 @@ func TestDocsFromPage(t *testing.T) {
 	s := openPage(t, page.Kept{Tab: &memory{}, Browser: &memory{}}, h.web.URL)
 	s.sees("Sign in with", "idelia.cra.st/docs")
 	s.press("down", "down", "down", "down", "down", "enter")
-	s.sees("idelia.cra.st/docs/server#in-the-browser")
+	s.sees("idelia.cra.st/docs/server#web-player")
 }

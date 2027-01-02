@@ -23,7 +23,7 @@ const (
 	outFor    = 14              // days that a wish is on Home after its release
 )
 
-// Question is what new music is looked for with.
+// Question is what suggestions is looked for with.
 type Question struct {
 	Config    config.Config
 	Albums    []music.Album
@@ -33,7 +33,7 @@ type Question struct {
 	Again     bool // ask the services now
 }
 
-// discovery is the state of new music.
+// discovery is the state of suggestions.
 type discovery struct {
 	lists  suggest.Lists
 	made   time.Time // zero before the first
@@ -72,7 +72,7 @@ func (a *App) canDiscover() bool {
 	return a.o.Shared != nil || a.o.Discover != nil && a.o.Config.ListenBrainz != ""
 }
 
-// discover makes the lists of new music, in the background.
+// discover makes the lists of suggestions, in the background.
 func (a *App) discover(again bool) tea.Cmd {
 	if !a.canDiscover() {
 		return nil
@@ -112,7 +112,7 @@ func (a *App) discoverLater() tea.Cmd {
 }
 
 // settled follows up when albums were read: with wishes that came true, and
-// the lists of new music.
+// the lists of suggestions.
 func (a *App) settled() tea.Cmd {
 	for _, sh := range a.mixed() {
 		if sh.loading || sh.err != nil {
@@ -137,7 +137,7 @@ func (a *App) gotLists(m listsMsg) tea.Cmd {
 		return a.discover(false)
 	}
 	cmd := a.look()
-	if a.tab == tabNew && m.err == nil && m.lists.Note != "" {
+	if a.tab == tabSuggestions && m.err == nil && m.lists.Note != "" {
 		cmd = tea.Batch(cmd, a.say(m.lists.Note, true))
 	}
 	return cmd
@@ -227,8 +227,8 @@ func (a *App) newRows() []newRow {
 
 const (
 	partWeek     = "This week"
-	partLiked    = "New releases"
-	partSimilar  = "Similar artists'"
+	partLiked    = "New releases · artists you like"
+	partSimilar  = "New releases · similar artists"
 	partReissues = "Reissues"
 	partArtists  = "New artists"
 	partWishes   = "Wishlist"
@@ -338,8 +338,8 @@ func (a *App) showNew() {
 	}
 }
 
-// newKey handles the keys for new music. on is what is under the cursor, if
-// that is new music.
+// newKey handles the keys for suggestions. on is what is under the cursor, if
+// that is suggestions.
 func (a *App) newKey(k string) (bool, tea.Cmd) {
 	x, on := a.under().(newRow)
 	if on {
@@ -363,7 +363,7 @@ func (a *App) newKey(k string) (bool, tea.Cmd) {
 		cmd := a.react(r, "Taken back")
 		a.disc.before = nil
 		return true, cmd
-	case a.tab != tabNew:
+	case a.tab != tabSuggestions:
 	case k == "t":
 		a.tune(0, a.o.Config.Suggestions)
 		return true, nil
@@ -529,7 +529,7 @@ func (a *App) askUser() tea.Cmd {
 	if a.o.Discover == nil {
 		return nil
 	}
-	cmd := a.askName("New music · your ListenBrainz user name", a.o.Config.ListenBrainz, func(name string) tea.Cmd {
+	cmd := a.askName("Suggestions · your ListenBrainz user name", a.o.Config.ListenBrainz, func(name string) tea.Cmd {
 		c := a.o.Config
 		c.ListenBrainz = name
 		ok, cmd := a.save(c)
@@ -620,7 +620,7 @@ func (a *App) tune(row int, was config.Suggestions) {
 	if a.o.Shared != nil {
 		part := "these settings apply to all your devices"
 		if len(s.HandOver) > 0 {
-			part = "makes the lists; hand_over in this computer's config has no effect"
+			part = "makes the lists; hand_over in this device's config has no effect"
 		}
 		switch {
 		case a.syncing.denied:
@@ -630,7 +630,7 @@ func (a *App) tune(row int, was config.Suggestions) {
 		}
 		items[len(items)-1] = menuItem{label: "idelia server", part: part}
 	}
-	a.choose("New music · settings", items, nil)
+	a.choose("Suggestions · settings", items, nil)
 	a.menu.leave = func() tea.Cmd {
 		s := a.o.Config.Suggestions
 		if fmt.Sprint(s) == fmt.Sprint(was) || !a.canDiscover() {
@@ -668,11 +668,11 @@ func (a *App) newView(w, h int) string {
 		a.newList.SetHeight(max(ih, 1))
 		body = a.newList.View(a.theme, iw, !a.covered())
 	case a.o.Discover == nil:
-		body = a.middle(iw, ih, a.theme.Muted, "New music isn't available here.")
+		body = a.middle(iw, ih, a.theme.Muted, "Suggestions aren't available here.")
 	case !a.canDiscover():
 		body = a.middle(iw, ih, a.theme.Muted, "idelia can suggest music you don't have. It uses your listening history on ListenBrainz.\nIt needs your ListenBrainz user name.\n\nPress Enter to type the name. Before that, idelia sends nothing to ListenBrainz.")
 	case a.disc.busy || loading || a.syncing.busy || a.syncing.making:
-		body = a.middle(iw, ih, a.theme.Muted, "Looking for new music. The first time takes a minute or two…")
+		body = a.middle(iw, ih, a.theme.Muted, "Looking for suggestions. The first time takes a minute or two…")
 	case a.disc.err != nil && a.o.Shared != nil:
 		body = a.middle(iw, ih, a.theme.Error, a.disc.err.Error()+"\n\nPress r to ask the idelia server for them.")
 	case a.disc.err != nil:
@@ -680,7 +680,7 @@ func (a *App) newView(w, h int) string {
 	default:
 		body = a.middle(iw, ih, a.theme.Muted, "Nothing found with these settings. Press t to change them.")
 	}
-	return panel.Render(a.theme, panel.Opts{Title: "New music", Counter: counter, Focused: !a.covered(), Thumb: thumb(&a.newList, 0), Width: w, Height: h}, body)
+	return panel.Render(a.theme, panel.Opts{Title: "Suggestions", Counter: counter, Focused: !a.covered(), Thumb: thumb(&a.newList, 0), Width: w, Height: h}, body)
 }
 
 func (a *App) newRowView(r treelist.Row, w int) string { return a.newColumns(r, r.Data.(newRow), w) }

@@ -25,7 +25,7 @@ type Sharing struct {
 	Server *api.Client
 	Shared *Shared
 	Save   func(config.Config) error
-	// Discover makes the lists of new music; nil if that isn't possible.
+	// Discover makes suggestions; nil if that isn't possible.
 	Discover func(context.Context, Question) (suggest.Lists, error)
 	// Reactions are what the user said about them.
 	Reactions     suggest.Reactions

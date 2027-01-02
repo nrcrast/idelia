@@ -1,6 +1,6 @@
 {%- comment -%}
 The docs look like idelia. Pages are plain Markdown; "tab" in their front matter names their tab, and "nav_order" sorts
-them. Nothing may load from elsewhere: the web player at the same address keeps its key in the browser.
+them. The sidebar lists the pages of a tab, and below the open page its headings. Nothing may load from elsewhere: the web player at the same address keeps its key in the browser.
 {%- endcomment -%}
 {%- assign pages = site.pages | where_exp: "p", "p.tab" | sort: "nav_order" -%}
 {%- capture contents -%}
@@ -56,23 +56,19 @@ them. Nothing may load from elsewhere: the web player at the same address keeps 
 </header>
 
 <aside class="side">
-{%- if siblings.size > 1 -%}
 <nav class="panel" aria-label="{{ page.tab }}"><h2 class="title">{{ page.tab }}</h2>
-<ul>{% for p in siblings %}<li><a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}>{{ p.title }}</a></li>{% endfor %}</ul>
+<ul class="pages">{% for p in siblings %}<li><a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}>{{ p.label | default: p.title }}</a>
+{%- if p.url == page.url and parts.size > 2 %}<div class="contents">{{ contents }}</div>{% endif %}</li>{% endfor %}</ul>
 </nav>
-{%- endif -%}
-{%- if parts.size > 1 -%}
-<nav class="panel contents" aria-label="On this page"><h2 class="title">On this page</h2>{{ contents }}</nav>
-{%- endif -%}
 </aside>
 
 <div class="frame" aria-hidden="true"><span class="title">{{ page.title }}</span><span class="place"></span></div>
 
 <main id="_main" tabindex="-1">
 {%- if siblings.size > 1 -%}
-<nav class="narrow" aria-label="{{ page.tab }}">{% for p in siblings %}<a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}>{{ p.title }}</a>{% endfor %}</nav>
+<nav class="narrow" aria-label="{{ page.tab }}">{% for p in siblings %}<a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}>{{ p.label | default: p.title }}</a>{% endfor %}</nav>
 {%- endif -%}
-{%- if parts.size > 1 -%}
+{%- if parts.size > 2 -%}
 <details class="narrow"><summary>On this page</summary>{{ contents }}</details>
 {%- endif -%}
 <article>
@@ -88,7 +84,7 @@ them. Nothing may load from elsewhere: the web player at the same address keeps 
 </main>
 
 <footer class="keys">
-<span class="hint"><kbd>1-7</kbd> pages</span>
+<span class="hint"><kbd>1-{{ n }}</kbd> pages</span>
 <span class="hint"><kbd>j k</kbd> move</span>
 <button type="button" class="needs-js" data-do="search"><kbd>/</kbd> search</button>
 <button type="button" class="needs-js" data-do="help"><kbd>?</kbd> keys</button>
@@ -104,7 +100,7 @@ them. Nothing may load from elsewhere: the web player at the same address keeps 
 <dialog id="_keys" aria-label="Keys">
 <h2 class="title">Keys</h2>
 <dl>
-<div><dt>1 to 7</dt><dd>the pages named at the top</dd></div>
+<div><dt>1 to {{ n }}</dt><dd>the pages named at the top</dd></div>
 <div><dt>j k</dt><dd>down, up</dd></div>
 <div><dt>g G</dt><dd>to the start, to the end</dd></div>
 <div><dt>/</dt><dd>search</dd></div>

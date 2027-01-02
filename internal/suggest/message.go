@@ -8,7 +8,7 @@ import (
 )
 
 // Message is what idelia hands over to another program. It always has
-// everything. Its form is described in docs/usage.md.
+// everything. Its form is described in docs/suggestions.md.
 type Message struct {
 	Version int      `json:"version"` // 1
 	Week    string   `json:"week"`    // its Monday, 2026-12-21

@@ -50,7 +50,7 @@ func (a *App) scan() tea.Cmd {
 	}
 	text := "Reading the folder again…"
 	if len(names) > 0 {
-		text = strings.Join(names, " and ") + " looks for new music. You can go on meanwhile."
+		text = "Scanning " + strings.Join(names, " and ") + " for new files. You can go on meanwhile."
 	}
 	return tea.Batch(append(cmds, a.say(text, false))...)
 }
@@ -58,7 +58,7 @@ func (a *App) scan() tea.Cmd {
 func (a *App) scanned(m scannedMsg) tea.Cmd {
 	m.shelf.scanning = false
 	if m.err != nil {
-		return a.say(m.shelf.name()+" couldn't look for new music: "+m.err.Error(), true)
+		return a.say(m.shelf.name()+" couldn't scan for new files: "+m.err.Error(), true)
 	}
 	for _, sh := range a.shelves {
 		if sh == m.shelf {

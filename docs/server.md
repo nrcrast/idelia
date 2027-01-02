@@ -1,29 +1,29 @@
 ---
-title: A server at home
-nav_order: 4
+title: idelia server
+nav_order: 20
 tab: Server
 ---
 
-# A server for all your devices
+# idelia server
 
 The idelia server is an optional program for a computer that is always on, such as a NAS. It shares your wishes,
-stations and suggestions between your devices. It also has the [web player](#in-the-browser).
+stations and suggestions between your devices. It also has the [web player](#web-player).
 
 | Shared | Stays on each device |
 | --- | --- |
 | wishlist, "not interested", "I know this artist" | queue and volume |
 | stations | theme, order, preferred copy |
-| weekly list, new releases, and the settings for them | libraries and logins |
+| suggestions, and the settings for them | libraries and logins |
 
-Without the server, each computer has its own wishes, stations and lists. It makes new lists only while idelia is
+Without the server, each device has its own wishes, stations and lists. It makes new lists only while idelia is
 open.
 
 The idelia server doesn't replace your music server. idelia in a terminal still plays straight from there.
-[How it fits together](overview.md) has a picture.
+[Architecture](architecture.md) has a picture.
 
-## Set it up
+## Set up
 
-You need Docker with Compose, and a [music server](usage.md#music-servers) or [Plex](usage.md#plex).
+You need Docker with Compose, and a [music server](libraries.md#music-servers) or [Plex](libraries.md#plex).
 
 1. **Get the file.** Save [compose.yaml](https://github.com/nrcrast/idelia/blob/main/compose.yaml) in an empty folder
    on the server.
@@ -35,7 +35,7 @@ You need Docker with Compose, and a [music server](usage.md#music-servers) or [P
    ```
 
    On a Synology, you can create a project in Container Manager with this file instead.
-4. **Give it an address.** Choose one of the ways [below](#give-it-an-address).
+4. **Give it an address.** Choose one of the ways [below](#address).
 5. **Get a code.** Run this command on the server:
 
    ```
@@ -68,9 +68,9 @@ The idelia server must be able to reach your Plex server. If it can't, type an a
 `192.168.1.5:32400`.
 
 If Plex doesn't accept the idelia server any more, choose "Uses …" in the same menu, and sign in again.
-[Plex](usage.md#plex) explains what Plex learns, and how to take the access back.
+[Plex](libraries.md#plex) explains what Plex learns, and how to take the access back.
 
-## Add more devices
+## Devices
 
 1. On a paired device, press `s` and choose "idelia server".
 2. Choose "Pair another device". idelia shows a code.
@@ -79,7 +79,7 @@ If Plex doesn't accept the idelia server any more, choose "Uses …" in the same
 
 3. On the new device, press `s` and choose "idelia server". Type the address, then the code.
 
-## Give it an address
+## Address
 
 At first, the server answers only on its own computer. Use HTTPS to make it available to your devices. Without
 HTTPS, others on the network can read everything, including the keys of your devices.
@@ -99,11 +99,11 @@ idelia server needs its own host name or port there.
 **Without HTTPS, only at home:** change the port in `compose.yaml` to `"4534:4534"`. Do this only in a network where
 you trust everyone. Never open this port to the internet.
 
-## In the browser
+## Web player
 
 1. Open the address of your idelia server in a desktop browser.
 2. Sign in with the user name and password of your music server. If the idelia server plays only from Plex, the page
-   asks for a [code](#add-more-devices) instead.
+   asks for a [code](#devices) instead.
 
 ![The first screen in the browser, with the address of the idelia server filled in](assets/screens/web.svg)
 
@@ -124,11 +124,11 @@ website can use your server.
 
 ## Daily use
 
-- idelia syncs when it starts, a few seconds after a change, and every 15 minutes. While the New screen is open, it
+- idelia syncs when it starts, a few seconds after a change, and every 15 minutes. While the Suggestions screen is open, it
   syncs every minute.
 - Without a connection, idelia uses its own copy. It sends your changes later.
 - If two devices change the same thing, the later change wins.
-- `r` on the New screen makes new lists.
+- `r` on the Suggestions screen makes new lists.
 - idelia shows the problems of the server. `docker logs idelia-server` shows more details.
 
 **If you lose a device:** press `s`, choose "idelia server", then the device, then "Remove its access".
@@ -138,10 +138,10 @@ website can use your server.
 ## Plugins
 
 A plugin is a program of your own that works with the server. It can do only what its permissions allow. For example,
-a plugin can see what music you want and get it. The New screen then shows how far it is with each item, and `i` shows
+a plugin can read your wishlist and This week, and get the music. The Suggestions screen then shows how far it is with each item, and `i` shows
 why one is missing. [Plugins](plugins.md) explains how to write one.
 
-## Updates and backups
+## Updates
 
 To update the server, run this command in the folder with `compose.yaml`:
 

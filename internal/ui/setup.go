@@ -489,7 +489,7 @@ func (s *setup) view(width, height int) string {
 	done, leave := "Add", "Cancel"
 	add(wordmark(th), "")
 	if s.first {
-		add(fg(th.Muted).Render("Where is your music? You can add more places later."), "")
+		add(fg(th.Muted).Render("Where is your music? You can add more libraries later."), "")
 	} else if s.only {
 		add(fg(th.Muted).Render("Let the idelia server play from Plex."), "", "")
 	} else {

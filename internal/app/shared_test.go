@@ -75,7 +75,7 @@ func TestTwoComputers(t *testing.T) {
 	s2.press("7")
 	for range 400 {
 		s2.press("t")
-		s2.sees("New music · settings")
+		s2.sees("Suggestions · settings")
 		if strings.Contains(s2.now(), "can't be reached; idelia will try again") {
 			break
 		}

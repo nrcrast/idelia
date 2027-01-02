@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>idelia: moved</title>
+<link rel="canonical" href="home">
+<script>
+// Copies of idelia that are in use open these parts.
+const moved = {
+  "the-first-start": "libraries#first-start",
+  "music-servers": "libraries#music-servers",
+  "plex": "libraries#plex",
+  "home": "home",
+  "playing": "playing#keys",
+  "albums-artists-and-tracks": "albums",
+  "menu-of-actions": "albums#menu",
+  "radio": "radio#radio",
+  "stations": "radio#stations",
+  "new-music": "suggestions",
+  "music-to-try-apart-from-yours": "libraries#keep-a-library-apart",
+  "handing-suggestions-over": "suggestions#send-to-a-program",
+  "several-computers": "server",
+  "playlists": "playlists",
+  "several-at-once": "albums#mark-several",
+  "search": "albums#search",
+  "what-plays-and-the-queue": "playing",
+  "everywhere": "keys#everywhere",
+  "settings": "settings",
+  "lyrics": "playing#lyrics",
+  "guitar-tabs": "playing#guitar-tabs",
+  "mouse": "keys#mouse",
+  "colours": "settings#colours",
+  "size-of-the-window": "settings#window-size",
+  "covers": "settings#covers",
+  "equal-loudness": "playing#equal-loudness",
+  "new-music-on-the-server": "libraries#scan-for-new-files",
+  "when-something-goes-wrong": "problems",
+  "files": "settings#files",
+};
+const part = location.hash.slice(1);
+location.replace(Object.hasOwn(moved, part) ? moved[part] : "home");
+</script>
+<meta http-equiv="refresh" content="1; url=home">
+<p>This page is now called <a href="home">Home</a>.</p>
+</html>

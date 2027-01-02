@@ -1,5 +1,5 @@
 // Package suggest finds music the user may like: artists they don't own, and
-// new releases. How it works is described in docs/recommendations.md.
+// new releases. How it works is described in docs/how-suggestions-work.md.
 package suggest
 
 import (
