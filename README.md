@@ -2,20 +2,21 @@
 
 # idelia
 
-A music player for the terminal and the browser. It plays from
-any music server with the Subsonic API, such as [Navidrome](https://www.navidrome.org),
-and from [Plex](https://www.plex.tv). In a terminal, it also plays from folders on your computer. Show each library by
-itself, or all of them as one.
+**Your music collection, at the speed of your keyboard.** idelia plays the music you own, from any music server with the
+Subsonic API, such as [Navidrome](https://www.navidrome.org), from [Plex](https://www.plex.tv), or from folders on your
+computer, and finds you more to love. It runs in a terminal and in a browser.
 
 ![idelia: an album is found and played, then its cover, the queue and the lyrics](docs/assets/screens/play.svg)
 
-It is at an early stage.
+- **Keyboard first:** everything is a key away, and the screen shows which one.
+- **Always responsive:** loading and searching happen in the background, and the screen fits any window.
+- **Native performance:** one native program, without a browser inside. It starts in a blink and needs little memory.
+- **Effortless discovery:** new tracks and releases each week, each with the reason for it.
+- **Made to extend:** an open music server interface, and [plugins](https://idelia.cra.st/docs/plugins) of your own.
 
-- **Try it in a browser:** [idelia.cra.st](https://idelia.cra.st) needs no installation.
-- **Several devices:** an optional [server](https://idelia.cra.st/docs/server) shares your
-  wishes, stations and suggestions between them, and has the web player, too.
-- **Documentation:** [architecture](https://idelia.cra.st/docs/architecture), and
-  [everything else](https://idelia.cra.st/docs/).
+**[Try it in your browser](https://idelia.cra.st)**, or read the [documentation](https://idelia.cra.st/docs/). An
+optional [idelia server](https://idelia.cra.st/docs/server) shares your wishes, stations and suggestions between your
+devices. idelia is at an early stage.
 
 ## Install in a terminal
 
