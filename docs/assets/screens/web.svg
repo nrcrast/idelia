@@ -11,97 +11,135 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 .c0{color:#0d1117}
 .c1{color:#30363d}
 .c2{color:#e6edf3}
-.c3{color:#58a6ff}
-.c4{color:#bc8cff}
-.c5{color:#b190ff}
-.c6{color:#a695ff}
-.c7{color:#9998ff}
-.c8{color:#8c9cff}
-.c9{color:#7da0ff}
-.c10{color:#6ca3ff}
-.c11{color:#8b949e}
+.c3{color:#7fe5c4}
+.c4{color:#8b949e}
 @media (prefers-color-scheme:light){
 .c0{color:#ffffff}
 .c1{color:#d0d7de}
 .c2{color:#1f2328}
-.c3{color:#0969da}
-.c4{color:#8250df}
-.c5{color:#7855de}
-.c6{color:#6d59de}
-.c7{color:#625ddd}
-.c8{color:#5560dc}
-.c9{color:#4563db}
-.c10{color:#3166db}
-.c11{color:#6e7781}
+.c3{color:#08765b}
+.c4{color:#6e7781}
 }
 </style>
 <rect class="c1" width="924" height="518" rx="9"/><rect class="c0" x="1" y="1" width="922" height="516" rx="8"/>
-<path class="c3" transform="translate(129 88)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
-<path class="c3" transform="translate(138 88)" d="M0 9.5h639"/>
-<path class="c3" transform="translate(777 88)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c3" transform="translate(129 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c3" transform="translate(138 31)" d="M0 9.5h639"/>
+<path class="c3" transform="translate(777 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c3" transform="translate(129 50)" d="M4.5 0v19"/>
+<text class="c3 m" x="178.5" y="64">▄</text>
+<text class="c3 m" x="187.5" y="64">▄</text>
+<text class="c3 m" x="232.5" y="64">█</text>
+<text class="c3 m" x="241.5" y="64">▄</text>
+<path class="c3" transform="translate(777 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(129 69)" d="M4.5 0v19"/>
+<text class="c3 m" x="169.5" y="83">█</text>
+<text class="c3 m" x="178.5" y="83">█</text>
+<text class="c3 m" x="187.5" y="83">█</text>
+<text class="c3 m" x="196.5" y="83">█</text>
+<text class="c3 m" x="232.5" y="83">█</text>
+<text class="c3 m" x="241.5" y="83">█</text>
+<text class="c3 m" x="250.5" y="83">█</text>
+<text class="c3 m" x="259.5" y="83">▄</text>
+<path class="c3" transform="translate(777 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(129 88)" d="M4.5 0v19"/>
+<text class="c3 m" x="178.5" y="102">▀</text>
+<text class="c3 m" x="187.5" y="102">▀</text>
+<text class="c3 m" x="214.5" y="102">▄</text>
+<text class="c3 m" x="223.5" y="102">█</text>
+<text class="c3 m" x="232.5" y="102">█</text>
+<text class="c3 m" x="241.5" y="102">█</text>
+<text class="c3 m" x="250.5" y="102">█</text>
+<text class="c3 m" x="259.5" y="102">█</text>
+<text class="c3 m" x="268.5" y="102">▄</text>
+<path class="c3" transform="translate(777 88)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(129 107)" d="M4.5 0v19"/>
-<text class="c4 b m" x="169.5" y="121">♫</text>
-<text class="c6 b" x="183" y="121" textLength="9">i</text>
-<text class="c7 b" x="192" y="121" textLength="9">d</text>
-<text class="c8 b" x="201" y="121" textLength="9">e</text>
-<text class="c9 b" x="210" y="121" textLength="9">l</text>
-<text class="c10 b" x="219" y="121" textLength="9">i</text>
-<text class="c3 b" x="228" y="121" textLength="9">a</text>
+<text class="c3 m" x="187.5" y="121">▄</text>
+<text class="c3 m" x="196.5" y="121">█</text>
+<text class="c3 m" x="205.5" y="121">█</text>
+<text class="c3 m" x="214.5" y="121">█</text>
+<text class="c3 m" x="223.5" y="121">█</text>
+<text class="c3 m" x="232.5" y="121">█</text>
+<text class="c3 m" x="241.5" y="121">█</text>
+<text class="c3 m" x="250.5" y="121">█</text>
+<text class="c3 m" x="259.5" y="121">█</text>
+<text class="c3 m" x="268.5" y="121">█</text>
 <path class="c3" transform="translate(777 107)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(129 126)" d="M4.5 0v19"/>
+<text class="c3 m" x="178.5" y="140">█</text>
+<text class="c3 m" x="187.5" y="140">█</text>
+<text class="c3 m" x="196.5" y="140">█</text>
+<text class="c3 m" x="205.5" y="140">▀</text>
+<text class="c3 m" x="214.5" y="140">▀</text>
+<text class="c3 m" x="241.5" y="140">▀</text>
+<text class="c3 m" x="250.5" y="140">▀</text>
+<text class="c3 m" x="259.5" y="140">▀</text>
+<text class="c3 m" x="268.5" y="140">▀</text>
 <path class="c3" transform="translate(777 126)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(129 145)" d="M4.5 0v19"/>
-<text class="c11" x="165" y="159" textLength="459">Where is your music? You can add more places later.</text>
+<text class="c3 m" x="178.5" y="159">█</text>
+<text class="c3 m" x="187.5" y="159">█</text>
+<text class="c3 m" x="196.5" y="159">█</text>
 <path class="c3" transform="translate(777 145)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(129 164)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(777 164)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(129 183)" d="M4.5 0v19"/>
-<text class="c2" x="165" y="197" textLength="36">Kind</text>
-<text class="c11 m" x="295.5" y="197">○</text>
-<text class="c11" x="309" y="197" textLength="108">Music server</text>
-<text class="c4 m" x="439.5" y="197">●</text>
-<text class="c4" x="453" y="197" textLength="117">idelia server</text>
+<text class="c3 b m" x="169.5" y="197">♫</text>
+<text class="c3 b" x="183" y="197" textLength="54">idelia</text>
 <path class="c3" transform="translate(777 183)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(129 202)" d="M4.5 0v19"/>
-<text class="c2" x="165" y="216" textLength="63">Address</text>
-<text class="c2" x="291" y="216" textLength="189">https://nas.home:8443</text>
 <path class="c3" transform="translate(777 202)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(129 221)" d="M4.5 0v19"/>
-<text class="c2" x="165" y="235" textLength="108">Sign in with</text>
-<text class="c4 m" x="295.5" y="235">●</text>
-<text class="c4" x="309" y="235" textLength="162">Music server login</text>
-<text class="c11 m" x="493.5" y="235">○</text>
-<text class="c11" x="507" y="235" textLength="36">Code</text>
+<text class="c4" x="165" y="235" textLength="459">Where is your music? You can add more places later.</text>
 <path class="c3" transform="translate(777 221)" d="M4.5 0v19"/>
-<rect class="c2" x="291" y="240" width="9" height="19"/>
 <path class="c3" transform="translate(129 240)" d="M4.5 0v19"/>
-<text class="c2" x="165" y="254" textLength="81">User name</text>
 <path class="c3" transform="translate(777 240)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(129 259)" d="M4.5 0v19"/>
-<text class="c2" x="165" y="273" textLength="72">Password</text>
+<text class="c2" x="165" y="273" textLength="36">Kind</text>
+<text class="c4 m" x="295.5" y="273">○</text>
+<text class="c4" x="309" y="273" textLength="108">Music server</text>
+<text class="c3 m" x="439.5" y="273">●</text>
+<text class="c3" x="453" y="273" textLength="117">idelia server</text>
 <path class="c3" transform="translate(777 259)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(129 278)" d="M4.5 0v19"/>
-<text class="c2 m" x="295.5" y="292">○</text>
-<text class="c2" x="309" y="292" textLength="126">Stay signed in</text>
-<text class="c11" x="462" y="292" textLength="288">or only until this tab is closed</text>
+<text class="c2" x="165" y="292" textLength="63">Address</text>
+<text class="c2" x="291" y="292" textLength="189">https://nas.home:8443</text>
 <path class="c3" transform="translate(777 278)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(129 297)" d="M4.5 0v19"/>
+<text class="c2" x="165" y="311" textLength="108">Sign in with</text>
+<text class="c3 m" x="295.5" y="311">●</text>
+<text class="c3" x="309" y="311" textLength="162">Music server login</text>
+<text class="c4 m" x="493.5" y="311">○</text>
+<text class="c4" x="507" y="311" textLength="36">Code</text>
 <path class="c3" transform="translate(777 297)" d="M4.5 0v19"/>
+<rect class="c2" x="291" y="316" width="9" height="19"/>
 <path class="c3" transform="translate(129 316)" d="M4.5 0v19"/>
-<text class="c11" x="165" y="330" textLength="504">Use the login of your music server. This browser doesn&#39;t</text>
+<text class="c2" x="165" y="330" textLength="81">User name</text>
 <path class="c3" transform="translate(777 316)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(129 335)" d="M4.5 0v19"/>
-<text class="c11" x="165" y="349" textLength="162">keep the password.</text>
+<text class="c2" x="165" y="349" textLength="72">Password</text>
 <path class="c3" transform="translate(777 335)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(129 354)" d="M4.5 0v19"/>
+<text class="c2 m" x="295.5" y="368">○</text>
+<text class="c2" x="309" y="368" textLength="126">Stay signed in</text>
+<text class="c4" x="462" y="368" textLength="288">or only until this tab is closed</text>
 <path class="c3" transform="translate(777 354)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(129 373)" d="M4.5 0v19"/>
-<text class="c2" x="165" y="387" textLength="99">[ Sign in ]</text>
-<text class="c2" x="282" y="387" textLength="72">[ Quit ]</text>
-<text class="c11" x="372" y="387" textLength="45">Help:</text>
-<text class="c2" x="426" y="387" textLength="198">[ idelia.cra.st/docs ]</text>
 <path class="c3" transform="translate(777 373)" d="M4.5 0v19"/>
-<path class="c3" transform="translate(129 392)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
-<path class="c3" transform="translate(138 392)" d="M0 9.5h639"/>
-<path class="c3" transform="translate(777 392)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<path class="c3" transform="translate(129 392)" d="M4.5 0v19"/>
+<text class="c4" x="165" y="406" textLength="504">Use the login of your music server. This browser doesn&#39;t</text>
+<path class="c3" transform="translate(777 392)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(129 411)" d="M4.5 0v19"/>
+<text class="c4" x="165" y="425" textLength="162">keep the password.</text>
+<path class="c3" transform="translate(777 411)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(129 430)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(777 430)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(129 449)" d="M4.5 0v19"/>
+<text class="c2" x="165" y="463" textLength="99">[ Sign in ]</text>
+<text class="c2" x="282" y="463" textLength="72">[ Quit ]</text>
+<text class="c4" x="372" y="463" textLength="45">Help:</text>
+<text class="c2" x="426" y="463" textLength="198">[ idelia.cra.st/docs ]</text>
+<path class="c3" transform="translate(777 449)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(129 468)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c3" transform="translate(138 468)" d="M0 9.5h639"/>
+<path class="c3" transform="translate(777 468)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
 </svg>

@@ -1,16 +1,16 @@
 /* The colours are those of idelia's default theme, in internal/ui/theme/builtin.go. */
 :root {
   color-scheme: dark light;
-  --bg: #0d1117; --fg: #e6edf3; --muted: #8b949e; --accent: #bc8cff; --border: #30363d; --focus: #58a6ff;
-  --selected-fg: #0d1117; --selected-bg: #58a6ff; --success: #3fb950; --warning: #e3b341; --error: #f85149;
-  --raised: #161b22; --from: #bc8cff; --to: #58a6ff;
+  --bg: #0d1117; --fg: #e6edf3; --muted: #8b949e; --accent: #7fe5c4; --border: #30363d; --focus: #7fe5c4;
+  --selected-fg: #0d1117; --selected-bg: #7fe5c4; --success: #7fe5c4; --warning: #e3b341; --error: #f85149;
+  --raised: #161b22;
   --side: 32ch; --top: 3.1rem; --bottom: 2rem;
 }
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #ffffff; --fg: #1f2328; --muted: #636c76; --accent: #8250df; --border: #d0d7de; --focus: #0969da;
-    --selected-fg: #ffffff; --selected-bg: #0969da; --success: #1a7f37; --warning: #9a6700; --error: #cf222e;
-    --raised: #f6f8fa; --from: #8250df; --to: #0969da;
+    --bg: #ffffff; --fg: #1f2328; --muted: #636c76; --accent: #08765b; --border: #d0d7de; --focus: #08765b;
+    --selected-fg: #ffffff; --selected-bg: #08765b; --success: #08765b; --warning: #9a6700; --error: #cf222e;
+    --raised: #f6f8fa;
   }
 }
 *, ::before, ::after { box-sizing: border-box; }
@@ -31,7 +31,8 @@ main:focus { outline: none; }
 /* The top row */
 .top { position: fixed; inset: 0 0 auto; height: var(--top); z-index: 3; display: flex; align-items: center; gap: 2ch; padding: 0 2ch .6rem; background: var(--bg); white-space: nowrap; }
 .top a { text-decoration: none; }
-.mark { font-weight: 700; color: var(--accent); background: linear-gradient(90deg, var(--from), var(--to)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.mark { font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: .7ch; }
+.mark svg { height: 1.25em; fill: currentColor; }
 .tabs { display: flex; flex: 1; gap: .5ch; overflow-x: auto; scrollbar-width: none; }
 .tabs a { color: var(--muted); padding: 0 1ch; }
 .tabs a:hover { color: var(--fg); }
@@ -160,9 +161,9 @@ dialog .title { color: var(--fg); }
   body, button, input { font-size: 14px; }
   input { font-size: 16px; }
   article p:has(> img:only-child) { overflow-x: auto; }
-  article p > img:only-child { width: 660px; max-width: none; }
+  article p > img:only-child:not([src$="logo.svg"]) { width: 660px; max-width: none; }
   .mark { font-size: 0; }
-  .mark span { font-size: 16px; }
+  .mark svg { height: 22px; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media print { .top, .side, .frame, .keys, .next, .copy, .narrow, .source { display: none !important; } main { margin: 0; padding: 0; } }

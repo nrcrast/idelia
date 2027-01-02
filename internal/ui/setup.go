@@ -576,6 +576,10 @@ func (s *setup) view(width, height int) string {
 		buttons += "  " + fg(th.Muted).Render("Help: ") + button(docsAt, fieldDocs)
 	}
 	add("", lipgloss.NewStyle().Height(2).Render(status), "", buttons)
-	box := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(th.FocusBorder).Padding(0, 3).Render(strings.Join(lines, "\n"))
+	frame := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(th.FocusBorder).Padding(0, 3)
+	box := frame.Render(strings.Join(lines, "\n"))
+	if s.first && lipgloss.Height(box)+len(horn)+1 <= height { // the form comes first
+		box = frame.Render(logo(th) + "\n\n" + strings.Join(lines, "\n"))
+	}
 	return fit(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box), width, height)
 }

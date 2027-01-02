@@ -1,3 +1,5 @@
+<img src="docs/assets/logo.svg" width="96" height="96" alt="The logo of idelia: a phonograph horn in the shape of an i">
+
 # idelia
 
 A music player for the terminal and the browser. It plays from

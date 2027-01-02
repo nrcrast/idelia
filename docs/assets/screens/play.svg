@@ -11,32 +11,16 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 .c0{color:#0d1117}
 .c1{color:#30363d}
 .c2{color:#e6edf3}
-.c3{color:#bc8cff}
-.c4{color:#b190ff}
-.c5{color:#a695ff}
-.c6{color:#9998ff}
-.c7{color:#8c9cff}
-.c8{color:#7da0ff}
-.c9{color:#6ca3ff}
-.c10{color:#58a6ff}
-.c11{color:#8b949e}
-.c12{color:#3fb950}
-.c13{color:#bcc4cc}
+.c3{color:#7fe5c4}
+.c4{color:#8b949e}
+.c5{color:#bcc4cc}
 @media (prefers-color-scheme:light){
 .c0{color:#ffffff}
 .c1{color:#d0d7de}
 .c2{color:#1f2328}
-.c3{color:#8250df}
-.c4{color:#7855de}
-.c5{color:#6d59de}
-.c6{color:#625ddd}
-.c7{color:#5560dc}
-.c8{color:#4563db}
-.c9{color:#3166db}
-.c10{color:#0969da}
-.c11{color:#6e7781}
-.c12{color:#1a7f37}
-.c13{color:#41474e}
+.c3{color:#08765b}
+.c4{color:#6e7781}
+.c5{color:#41474e}
 }
 g{visibility:hidden}
 .z{visibility:visible}
@@ -122,580 +106,575 @@ g{animation:14.36s step-end infinite}
 </style>
 <rect class="c1" width="924" height="556" rx="9"/><rect class="c0" x="1" y="1" width="922" height="554" rx="8"/>
 <g id="g0">
-<rect class="c10" x="111" y="12" width="72" height="19"/>
+<rect class="c3" x="111" y="12" width="72" height="19"/>
 <text class="c3 b m" x="25.5" y="26">♫</text>
-<text class="c5 b" x="39" y="26" textLength="9">i</text>
-<text class="c6 b" x="48" y="26" textLength="9">d</text>
-<text class="c7 b" x="57" y="26" textLength="9">e</text>
-<text class="c8 b" x="66" y="26" textLength="9">l</text>
-<text class="c9 b" x="75" y="26" textLength="9">i</text>
-<text class="c10 b" x="84" y="26" textLength="9">a</text>
+<text class="c3 b" x="39" y="26" textLength="54">idelia</text>
 <text class="c0" x="120" y="26" textLength="54">1 Home</text>
-<text class="c11" x="192" y="26" textLength="72">2 Albums</text>
-<text class="c11" x="282" y="26" textLength="81">3 Artists</text>
-<text class="c11" x="381" y="26" textLength="99">4 Playlists</text>
-<text class="c11" x="498" y="26" textLength="72">5 Search</text>
-<text class="c11" x="588" y="26" textLength="81">6 Playing</text>
-<text class="c11" x="687" y="26" textLength="45">7 New</text>
-<text class="c12 m" x="790.5" y="26">●</text>
-<text class="c12" x="804" y="26" textLength="99">Home server</text>
-<path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
-<path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
+<text class="c4" x="192" y="26" textLength="72">2 Albums</text>
+<text class="c4" x="282" y="26" textLength="81">3 Artists</text>
+<text class="c4" x="381" y="26" textLength="99">4 Playlists</text>
+<text class="c4" x="498" y="26" textLength="72">5 Search</text>
+<text class="c4" x="588" y="26" textLength="81">6 Playing</text>
+<text class="c4" x="687" y="26" textLength="45">7 New</text>
+<text class="c3 m" x="790.5" y="26">●</text>
+<text class="c3" x="804" y="26" textLength="99">Home server</text>
+<path class="c3" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c3" transform="translate(21 31)" d="M0 9.5h9"/>
 <text class="c3 b" x="39" y="45" textLength="36">Home</text>
-<path class="c10" transform="translate(84 31)" d="M0 9.5h819"/>
-<path class="c10" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
-<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(84 31)" d="M0 9.5h819"/>
+<path class="c3" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c3 b" x="30" y="64" textLength="81">This week</text>
-<path class="c10" transform="translate(903 50)" d="M4.5 0v19"/>
-<rect class="c10" x="21" y="69" width="882" height="19"/>
-<path class="c10" transform="translate(12 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 50)" d="M4.5 0v19"/>
+<rect class="c3" x="21" y="69" width="882" height="19"/>
+<path class="c3" transform="translate(12 69)" d="M4.5 0v19"/>
 <text class="c0" x="30" y="83" textLength="45">Reeds</text>
 <text class="c0" x="318" y="83" textLength="135">Saltmarsh Choir</text>
 <text class="c0" x="579" y="83" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
-<path class="c10" transform="translate(903 69)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 88)" d="M4.5 0v19"/>
 <text class="c2" x="30" y="102" textLength="63">Inkwell</text>
-<text class="c13" x="318" y="102" textLength="81">Ada Quill</text>
-<text class="c11" x="579" y="102" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
-<path class="c10" transform="translate(903 88)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 107)" d="M4.5 0v19"/>
+<text class="c5" x="318" y="102" textLength="81">Ada Quill</text>
+<text class="c4" x="579" y="102" textLength="315">like Mirrorfen, Ottoline Vesk, Vel…</text>
+<path class="c3" transform="translate(903 88)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 107)" d="M4.5 0v19"/>
 <text class="c2" x="30" y="121" textLength="171">Snow on the Antenna</text>
-<text class="c13" x="318" y="121" textLength="90">Orrin Fell</text>
-<text class="c11" x="579" y="121" textLength="315">like Ottoline Vesk, The Harbour La…</text>
-<path class="c10" transform="translate(903 107)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 126)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="140" textLength="81">… 22 more</text>
-<path class="c10" transform="translate(903 126)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 145)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 145)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 164)" d="M4.5 0v19"/>
+<text class="c5" x="318" y="121" textLength="90">Orrin Fell</text>
+<text class="c4" x="579" y="121" textLength="315">like Ottoline Vesk, The Harbour La…</text>
+<path class="c3" transform="translate(903 107)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 126)" d="M4.5 0v19"/>
+<text class="c4" x="30" y="140" textLength="81">… 22 more</text>
+<path class="c3" transform="translate(903 126)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 145)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 145)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 164)" d="M4.5 0v19"/>
 <text class="c3 b" x="30" y="178" textLength="90">Rediscover</text>
-<path class="c10" transform="translate(903 164)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 183)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 164)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 183)" d="M4.5 0v19"/>
 <text class="c2" x="30" y="197" textLength="144">Every Window Lit</text>
-<text class="c13" x="318" y="197" textLength="153">The Harbour Lamps</text>
-<text class="c11" x="579" y="197" textLength="261">last played in September 2025</text>
-<path class="c10" transform="translate(903 183)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 202)" d="M4.5 0v19"/>
+<text class="c5" x="318" y="197" textLength="153">The Harbour Lamps</text>
+<text class="c4" x="579" y="197" textLength="261">last played in September 2025</text>
+<path class="c3" transform="translate(903 183)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 202)" d="M4.5 0v19"/>
 <text class="c2" x="30" y="216" textLength="90">Rust Hymns</text>
-<text class="c13" x="318" y="216" textLength="99">Tin Orchard</text>
-<text class="c11" x="579" y="216" textLength="270">never played, yours since 2024</text>
-<path class="c10" transform="translate(903 202)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 221)" d="M4.5 0v19"/>
+<text class="c5" x="318" y="216" textLength="99">Tin Orchard</text>
+<text class="c4" x="579" y="216" textLength="270">never played, yours since 2024</text>
+<path class="c3" transform="translate(903 202)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 221)" d="M4.5 0v19"/>
 <text class="c2" x="30" y="235" textLength="153">Counting Sideways</text>
-<text class="c13" x="318" y="235" textLength="117">Velvet Abacus</text>
-<text class="c11" x="579" y="235" textLength="243">last played in October 2025</text>
-<path class="c10" transform="translate(903 221)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 240)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="254" textLength="72">… 3 more</text>
-<path class="c10" transform="translate(903 240)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 259)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 259)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 278)" d="M4.5 0v19"/>
+<text class="c5" x="318" y="235" textLength="117">Velvet Abacus</text>
+<text class="c4" x="579" y="235" textLength="243">last played in October 2025</text>
+<path class="c3" transform="translate(903 221)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 240)" d="M4.5 0v19"/>
+<text class="c4" x="30" y="254" textLength="72">… 3 more</text>
+<path class="c3" transform="translate(903 240)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 259)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 259)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 278)" d="M4.5 0v19"/>
 <text class="c3 b" x="30" y="292" textLength="72">Stations</text>
-<path class="c10" transform="translate(903 278)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 297)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 278)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 297)" d="M4.5 0v19"/>
 <text class="c2" x="30" y="311" textLength="117">+ New station</text>
-<text class="c11" x="579" y="311" textLength="153">a genre and years</text>
-<path class="c10" transform="translate(903 297)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 316)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 316)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 335)" d="M4.5 0v19"/>
+<text class="c4" x="579" y="311" textLength="153">a genre and years</text>
+<path class="c3" transform="translate(903 297)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 316)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 316)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 335)" d="M4.5 0v19"/>
 <text class="c3 b" x="30" y="349" textLength="144">Recently changed</text>
-<path class="c10" transform="translate(903 335)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 354)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 335)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 354)" d="M4.5 0v19"/>
 <text class="c2" x="30" y="368" textLength="81">Forecasts</text>
-<text class="c13" x="318" y="368" textLength="117">Glass Almanac</text>
-<text class="c11" x="579" y="368" textLength="153">added 25 May 2025</text>
-<path class="c10" transform="translate(903 354)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 373)" d="M4.5 0v19"/>
+<text class="c5" x="318" y="368" textLength="117">Glass Almanac</text>
+<text class="c4" x="579" y="368" textLength="153">added 25 May 2025</text>
+<path class="c3" transform="translate(903 354)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 373)" d="M4.5 0v19"/>
 <text class="c2" x="30" y="387" textLength="108">Three Chairs</text>
-<text class="c13" x="318" y="387" textLength="153">Juno Bracken Trio</text>
-<text class="c11" x="579" y="387" textLength="171">added 18 April 2025</text>
-<path class="c10" transform="translate(903 373)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 392)" d="M4.5 0v19"/>
+<text class="c5" x="318" y="387" textLength="153">Juno Bracken Trio</text>
+<text class="c4" x="579" y="387" textLength="171">added 18 April 2025</text>
+<path class="c3" transform="translate(903 373)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 392)" d="M4.5 0v19"/>
 <text class="c2" x="30" y="406" textLength="117">Bright Enough</text>
-<text class="c13" x="318" y="406" textLength="90">Pola Grint</text>
-<text class="c11" x="579" y="406" textLength="171">added 30 March 2025</text>
-<path class="c10" transform="translate(903 392)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 411)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="425" textLength="81">… 13 more</text>
-<path class="c10" transform="translate(903 411)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 430)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
-<path class="c10" transform="translate(21 430)" d="M0 9.5h882"/>
-<path class="c10" transform="translate(903 430)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<text class="c5" x="318" y="406" textLength="90">Pola Grint</text>
+<text class="c4" x="579" y="406" textLength="171">added 30 March 2025</text>
+<path class="c3" transform="translate(903 392)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 411)" d="M4.5 0v19"/>
+<text class="c4" x="30" y="425" textLength="81">… 13 more</text>
+<path class="c3" transform="translate(903 411)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 430)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c3" transform="translate(21 430)" d="M0 9.5h882"/>
+<path class="c3" transform="translate(903 430)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
 <text class="c3 b" x="21" y="539" textLength="45">enter</text>
-<text class="c11" x="75" y="539" textLength="36">open</text>
+<text class="c4" x="75" y="539" textLength="36">open</text>
 <text class="c3 b" x="129" y="539" textLength="9">w</text>
-<text class="c11" x="147" y="539" textLength="72">wishlist</text>
+<text class="c4" x="147" y="539" textLength="72">wishlist</text>
 <text class="c3 b" x="237" y="539" textLength="9">x</text>
-<text class="c11" x="255" y="539" textLength="126">not interested</text>
+<text class="c4" x="255" y="539" textLength="126">not interested</text>
 <text class="c3 b" x="399" y="539" textLength="9">i</text>
-<text class="c11" x="417" y="539" textLength="27">why</text>
+<text class="c4" x="417" y="539" textLength="27">why</text>
 <text class="c3 b" x="462" y="539" textLength="9">.</text>
-<text class="c11" x="480" y="539" textLength="99">all actions</text>
+<text class="c4" x="480" y="539" textLength="99">all actions</text>
 <text class="c3 b" x="597" y="539" textLength="9">/</text>
-<text class="c11" x="615" y="539" textLength="54">search</text>
+<text class="c4" x="615" y="539" textLength="54">search</text>
 <text class="c3 b" x="687" y="539" textLength="9">?</text>
-<text class="c11" x="705" y="539" textLength="36">keys</text>
+<text class="c4" x="705" y="539" textLength="36">keys</text>
 <text class="c3 b" x="759" y="539" textLength="9">q</text>
-<text class="c11" x="777" y="539" textLength="36">quit</text>
+<text class="c4" x="777" y="539" textLength="36">quit</text>
 </g>
 <g id="g1">
-<rect class="c10" x="21" y="50" width="477" height="19"/>
+<rect class="c3" x="21" y="50" width="477" height="19"/>
 <rect class="c1" x="516" y="50" width="387" height="19"/>
-<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c0" x="30" y="64" textLength="117">Copper Static</text>
 <text class="c0" x="201" y="64" textLength="126">Voltage Garden</text>
 <text class="c0" x="453" y="64" textLength="36">2015</text>
-<path class="c10" transform="translate(498 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 50)" d="M4.5 0v19"/>
 <text class="c2" x="561" y="64" textLength="9">1</text>
 <text class="c2" x="588" y="64" textLength="72">Seedling</text>
 <text class="c2" x="858" y="64" textLength="36">3:49</text>
 <path class="c1" transform="translate(903 50)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 69)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="83" textLength="117">Glass Almanac</text>
+<path class="c3" transform="translate(12 69)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="83" textLength="117">Glass Almanac</text>
 <text class="c2" x="201" y="83" textLength="81">Forecasts</text>
-<text class="c11" x="453" y="83" textLength="36">2024</text>
-<path class="c10" transform="translate(498 69)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="83" textLength="36">2024</text>
+<path class="c3" transform="translate(498 69)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 69)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="83" textLength="9">2</text>
+<text class="c4" x="561" y="83" textLength="9">2</text>
 <text class="c2" x="588" y="83" textLength="126">Voltage Garden</text>
-<text class="c11" x="858" y="83" textLength="36">4:58</text>
+<text class="c4" x="858" y="83" textLength="36">4:58</text>
 <path class="c1" transform="translate(903 69)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="102" textLength="153">The Harbour Lamps</text>
+<path class="c3" transform="translate(12 88)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="102" textLength="153">The Harbour Lamps</text>
 <text class="c2" x="201" y="102" textLength="117">Salt &amp; Signal</text>
-<text class="c11" x="453" y="102" textLength="36">2014</text>
-<path class="c10" transform="translate(498 88)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="102" textLength="36">2014</text>
+<path class="c3" transform="translate(498 88)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 88)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="102" textLength="9">3</text>
+<text class="c4" x="561" y="102" textLength="9">3</text>
 <text class="c2" x="588" y="102" textLength="126">Greenhouse Hum</text>
-<text class="c11" x="858" y="102" textLength="36">5:33</text>
+<text class="c4" x="858" y="102" textLength="36">5:33</text>
 <path class="c1" transform="translate(903 88)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 107)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="121" textLength="153">The Harbour Lamps</text>
+<path class="c3" transform="translate(12 107)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="121" textLength="153">The Harbour Lamps</text>
 <text class="c2" x="201" y="121" textLength="144">Every Window Lit</text>
-<text class="c11" x="453" y="121" textLength="36">2020</text>
-<path class="c10" transform="translate(498 107)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="121" textLength="36">2020</text>
+<path class="c3" transform="translate(498 107)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 107)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="121" textLength="9">4</text>
+<text class="c4" x="561" y="121" textLength="9">4</text>
 <text class="c2" x="588" y="121" textLength="126">Pollen Circuit</text>
-<text class="c11" x="858" y="121" textLength="36">4:07</text>
+<text class="c4" x="858" y="121" textLength="36">4:07</text>
 <path class="c1" transform="translate(903 107)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 126)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="140" textLength="99">Ilse Marrow</text>
+<path class="c3" transform="translate(12 126)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="140" textLength="99">Ilse Marrow</text>
 <text class="c2" x="201" y="140" textLength="126">North of Sleep</text>
-<text class="c11" x="453" y="140" textLength="36">2017</text>
-<path class="c10" transform="translate(498 126)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="140" textLength="36">2017</text>
+<path class="c3" transform="translate(498 126)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 126)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="140" textLength="9">5</text>
+<text class="c4" x="561" y="140" textLength="9">5</text>
 <text class="c2" x="588" y="140" textLength="126">Night Watering</text>
-<text class="c11" x="858" y="140" textLength="36">6:18</text>
+<text class="c4" x="858" y="140" textLength="36">6:18</text>
 <path class="c1" transform="translate(903 126)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 145)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="159" textLength="153">Juno Bracken Trio</text>
+<path class="c3" transform="translate(12 145)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="159" textLength="153">Juno Bracken Trio</text>
 <text class="c2" x="201" y="159" textLength="108">Three Chairs</text>
-<text class="c11" x="453" y="159" textLength="36">2010</text>
-<path class="c10" transform="translate(498 145)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="159" textLength="36">2010</text>
+<path class="c3" transform="translate(498 145)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 145)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 145)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 164)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="178" textLength="108">Kestrel Yard</text>
+<path class="c3" transform="translate(12 164)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="178" textLength="108">Kestrel Yard</text>
 <text class="c2" x="201" y="178" textLength="126">Scaffold Songs</text>
-<text class="c11" x="453" y="178" textLength="36">2012</text>
-<path class="c10" transform="translate(498 164)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="178" textLength="36">2012</text>
+<path class="c3" transform="translate(498 164)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 164)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 164)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 183)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="197" textLength="135">Low Tide Bureau</text>
+<path class="c3" transform="translate(12 183)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="197" textLength="135">Low Tide Bureau</text>
 <text class="c2" x="201" y="197" textLength="162">Minutes of the Sea</text>
-<text class="c11" x="453" y="197" textLength="36">2013</text>
-<path class="c10" transform="translate(498 183)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="197" textLength="36">2013</text>
+<path class="c3" transform="translate(498 183)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 183)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 183)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 202)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="216" textLength="81">Mirrorfen</text>
+<path class="c3" transform="translate(12 202)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="216" textLength="81">Mirrorfen</text>
 <text class="c2" x="201" y="216" textLength="189">Lanterns for the Tide</text>
-<text class="c11" x="453" y="216" textLength="36">2019</text>
-<path class="c10" transform="translate(498 202)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="216" textLength="36">2019</text>
+<path class="c3" transform="translate(498 202)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 202)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 202)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 221)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="235" textLength="81">Mirrorfen</text>
+<path class="c3" transform="translate(12 221)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="235" textLength="81">Mirrorfen</text>
 <text class="c2" x="201" y="235" textLength="144">Slow Cartography</text>
-<text class="c11" x="453" y="235" textLength="36">2022</text>
-<path class="c10" transform="translate(498 221)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="235" textLength="36">2022</text>
+<path class="c3" transform="translate(498 221)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 221)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 221)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 240)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="254" textLength="153">Nine Quiet Machi…</text>
+<path class="c3" transform="translate(12 240)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="254" textLength="153">Nine Quiet Machi…</text>
 <text class="c2" x="201" y="254" textLength="234">Night Shift at the Observ…</text>
-<text class="c11" x="453" y="254" textLength="36">2018</text>
-<path class="c10" transform="translate(498 240)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="254" textLength="36">2018</text>
+<path class="c3" transform="translate(498 240)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 240)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 240)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 259)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="273" textLength="117">Ottoline Vesk</text>
+<path class="c3" transform="translate(12 259)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="273" textLength="117">Ottoline Vesk</text>
 <text class="c2" x="201" y="273" textLength="117">Paper Weather</text>
-<text class="c11" x="453" y="273" textLength="36">2016</text>
-<path class="c10" transform="translate(498 259)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="273" textLength="36">2016</text>
+<path class="c3" transform="translate(498 259)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 259)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 259)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 278)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="292" textLength="117">Ottoline Vesk</text>
+<path class="c3" transform="translate(12 278)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="292" textLength="117">Ottoline Vesk</text>
 <text class="c2" x="201" y="292" textLength="144">The Long Orchard</text>
-<text class="c11" x="453" y="292" textLength="36">2021</text>
-<path class="c10" transform="translate(498 278)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="292" textLength="36">2021</text>
+<path class="c3" transform="translate(498 278)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 278)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 278)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 297)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="311" textLength="90">Pola Grint</text>
+<path class="c3" transform="translate(12 297)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="311" textLength="90">Pola Grint</text>
 <text class="c2" x="201" y="311" textLength="117">Bright Enough</text>
-<text class="c11" x="453" y="311" textLength="36">2023</text>
-<path class="c10" transform="translate(498 297)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="311" textLength="36">2023</text>
+<path class="c3" transform="translate(498 297)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 297)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 297)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 316)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="330" textLength="99">Tin Orchard</text>
+<path class="c3" transform="translate(12 316)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="330" textLength="99">Tin Orchard</text>
 <text class="c2" x="201" y="330" textLength="90">Rust Hymns</text>
-<text class="c11" x="453" y="330" textLength="36">2011</text>
-<path class="c10" transform="translate(498 316)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="330" textLength="36">2011</text>
+<path class="c3" transform="translate(498 316)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 316)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 316)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 335)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="349" textLength="117">Velvet Abacus</text>
+<path class="c3" transform="translate(12 335)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="349" textLength="117">Velvet Abacus</text>
 <text class="c2" x="201" y="349" textLength="153">Counting Sideways</text>
-<text class="c11" x="453" y="349" textLength="36">2008</text>
-<path class="c10" transform="translate(498 335)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="349" textLength="36">2008</text>
+<path class="c3" transform="translate(498 335)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 335)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 335)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 354)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 354)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 354)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 354)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 354)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 354)" d="M4.5 0v19"/>
 <text class="c3 b" x="21" y="539" textLength="45">enter</text>
-<text class="c11" x="75" y="539" textLength="36">play</text>
+<text class="c4" x="75" y="539" textLength="36">play</text>
 <text class="c3 b" x="129" y="539" textLength="9">a</text>
-<text class="c11" x="147" y="539" textLength="108">add to queue</text>
+<text class="c4" x="147" y="539" textLength="108">add to queue</text>
 <text class="c3 b" x="273" y="539" textLength="9">.</text>
-<text class="c11" x="291" y="539" textLength="99">all actions</text>
+<text class="c4" x="291" y="539" textLength="99">all actions</text>
 <text class="c3 b" x="408" y="539" textLength="9">/</text>
-<text class="c11" x="426" y="539" textLength="54">filter</text>
+<text class="c4" x="426" y="539" textLength="54">filter</text>
 <text class="c3 b" x="498" y="539" textLength="9">?</text>
-<text class="c11" x="516" y="539" textLength="36">keys</text>
+<text class="c4" x="516" y="539" textLength="36">keys</text>
 <text class="c3 b" x="570" y="539" textLength="9">q</text>
-<text class="c11" x="588" y="539" textLength="36">quit</text>
+<text class="c4" x="588" y="539" textLength="36">quit</text>
 </g>
 <g id="g2">
-<path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
-<path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
+<path class="c3" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c3" transform="translate(21 31)" d="M0 9.5h9"/>
 <text class="c3 b" x="39" y="45" textLength="54">Albums</text>
-<text class="c11" x="102" y="45" textLength="198">· 16 albums, by artist</text>
-<path class="c10" transform="translate(309 31)" d="M0 9.5h189"/>
-<path class="c10" transform="translate(498 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<text class="c4" x="102" y="45" textLength="198">· 16 albums, by artist</text>
+<path class="c3" transform="translate(309 31)" d="M0 9.5h189"/>
+<path class="c3" transform="translate(498 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(507 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(516 31)" d="M0 9.5h9"/>
-<text class="c11" x="534" y="45" textLength="351">Voltage Garden · Home server MP3 · 201…</text>
+<text class="c4" x="534" y="45" textLength="351">Voltage Garden · Home server MP3 · 201…</text>
 <path class="c1" transform="translate(894 31)" d="M0 9.5h9"/>
 <path class="c1" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 </g>
 <g id="g3">
 <rect class="c2" x="48" y="50" width="9" height="19"/>
 <rect class="c1" x="516" y="50" width="387" height="19"/>
-<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c3" x="30" y="64" textLength="9">/</text>
-<path class="c10" transform="translate(498 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 50)" d="M4.5 0v19"/>
 <text class="c2" x="561" y="64" textLength="9">1</text>
 <text class="c2" x="588" y="64" textLength="72">Seedling</text>
 <text class="c2" x="858" y="64" textLength="36">3:49</text>
 <path class="c1" transform="translate(903 50)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 164)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="178" textLength="153">Juno Bracken Trio</text>
+<path class="c3" transform="translate(12 164)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="178" textLength="153">Juno Bracken Trio</text>
 <text class="c2" x="201" y="178" textLength="108">Three Chairs</text>
-<text class="c11" x="453" y="178" textLength="36">2010</text>
-<path class="c10" transform="translate(498 164)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="178" textLength="36">2010</text>
+<path class="c3" transform="translate(498 164)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 164)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 164)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 183)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="197" textLength="108">Kestrel Yard</text>
+<path class="c3" transform="translate(12 183)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="197" textLength="108">Kestrel Yard</text>
 <text class="c2" x="201" y="197" textLength="126">Scaffold Songs</text>
-<text class="c11" x="453" y="197" textLength="36">2012</text>
-<path class="c10" transform="translate(498 183)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="197" textLength="36">2012</text>
+<path class="c3" transform="translate(498 183)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 183)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 183)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 202)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="216" textLength="135">Low Tide Bureau</text>
+<path class="c3" transform="translate(12 202)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="216" textLength="135">Low Tide Bureau</text>
 <text class="c2" x="201" y="216" textLength="162">Minutes of the Sea</text>
-<text class="c11" x="453" y="216" textLength="36">2013</text>
-<path class="c10" transform="translate(498 202)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="216" textLength="36">2013</text>
+<path class="c3" transform="translate(498 202)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 202)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 202)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 221)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="235" textLength="81">Mirrorfen</text>
+<path class="c3" transform="translate(12 221)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="235" textLength="81">Mirrorfen</text>
 <text class="c2" x="201" y="235" textLength="189">Lanterns for the Tide</text>
-<text class="c11" x="453" y="235" textLength="36">2019</text>
-<path class="c10" transform="translate(498 221)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="235" textLength="36">2019</text>
+<path class="c3" transform="translate(498 221)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 221)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 221)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 240)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="254" textLength="81">Mirrorfen</text>
+<path class="c3" transform="translate(12 240)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="254" textLength="81">Mirrorfen</text>
 <text class="c2" x="201" y="254" textLength="144">Slow Cartography</text>
-<text class="c11" x="453" y="254" textLength="36">2022</text>
-<path class="c10" transform="translate(498 240)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="254" textLength="36">2022</text>
+<path class="c3" transform="translate(498 240)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 240)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 240)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 259)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="273" textLength="153">Nine Quiet Machi…</text>
+<path class="c3" transform="translate(12 259)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="273" textLength="153">Nine Quiet Machi…</text>
 <text class="c2" x="201" y="273" textLength="234">Night Shift at the Observ…</text>
-<text class="c11" x="453" y="273" textLength="36">2018</text>
-<path class="c10" transform="translate(498 259)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="273" textLength="36">2018</text>
+<path class="c3" transform="translate(498 259)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 259)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 259)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 278)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="292" textLength="117">Ottoline Vesk</text>
+<path class="c3" transform="translate(12 278)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="292" textLength="117">Ottoline Vesk</text>
 <text class="c2" x="201" y="292" textLength="117">Paper Weather</text>
-<text class="c11" x="453" y="292" textLength="36">2016</text>
-<path class="c10" transform="translate(498 278)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="292" textLength="36">2016</text>
+<path class="c3" transform="translate(498 278)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 278)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 278)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 297)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="311" textLength="117">Ottoline Vesk</text>
+<path class="c3" transform="translate(12 297)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="311" textLength="117">Ottoline Vesk</text>
 <text class="c2" x="201" y="311" textLength="144">The Long Orchard</text>
-<text class="c11" x="453" y="311" textLength="36">2021</text>
-<path class="c10" transform="translate(498 297)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="311" textLength="36">2021</text>
+<path class="c3" transform="translate(498 297)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 297)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 297)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 316)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="330" textLength="90">Pola Grint</text>
+<path class="c3" transform="translate(12 316)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="330" textLength="90">Pola Grint</text>
 <text class="c2" x="201" y="330" textLength="117">Bright Enough</text>
-<text class="c11" x="453" y="330" textLength="36">2023</text>
-<path class="c10" transform="translate(498 316)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="330" textLength="36">2023</text>
+<path class="c3" transform="translate(498 316)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 316)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 316)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 335)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="349" textLength="99">Tin Orchard</text>
+<path class="c3" transform="translate(12 335)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="349" textLength="99">Tin Orchard</text>
 <text class="c2" x="201" y="349" textLength="90">Rust Hymns</text>
-<text class="c11" x="453" y="349" textLength="36">2011</text>
-<path class="c10" transform="translate(498 335)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="349" textLength="36">2011</text>
+<path class="c3" transform="translate(498 335)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 335)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 335)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 354)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="368" textLength="117">Velvet Abacus</text>
+<path class="c3" transform="translate(12 354)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="368" textLength="117">Velvet Abacus</text>
 <text class="c2" x="201" y="368" textLength="153">Counting Sideways</text>
-<text class="c11" x="453" y="368" textLength="36">2008</text>
-<path class="c10" transform="translate(498 354)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="368" textLength="36">2008</text>
+<path class="c3" transform="translate(498 354)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 354)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 354)" d="M4.5 0v19"/>
 </g>
 <g id="g4">
-<path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
-<path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
+<path class="c3" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c3" transform="translate(21 31)" d="M0 9.5h9"/>
 <text class="c3 b" x="39" y="45" textLength="54">Albums</text>
-<text class="c11" x="102" y="45" textLength="252">· 13 of 16 albums, by artist</text>
-<path class="c10" transform="translate(363 31)" d="M0 9.5h135"/>
-<path class="c10" transform="translate(498 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<text class="c4" x="102" y="45" textLength="252">· 13 of 16 albums, by artist</text>
+<path class="c3" transform="translate(363 31)" d="M0 9.5h135"/>
+<path class="c3" transform="translate(498 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(507 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(516 31)" d="M0 9.5h9"/>
-<text class="c11" x="534" y="45" textLength="351">Voltage Garden · Home server MP3 · 201…</text>
+<text class="c4" x="534" y="45" textLength="351">Voltage Garden · Home server MP3 · 201…</text>
 <path class="c1" transform="translate(894 31)" d="M0 9.5h9"/>
 <path class="c1" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <rect class="c2" x="57" y="50" width="9" height="19"/>
 <rect class="c1" x="516" y="50" width="387" height="19"/>
-<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c3" x="30" y="64" textLength="9">/</text>
 <text class="c2" x="48" y="64" textLength="9">l</text>
-<path class="c10" transform="translate(498 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 50)" d="M4.5 0v19"/>
 <text class="c2" x="561" y="64" textLength="9">1</text>
 <text class="c2" x="588" y="64" textLength="72">Seedling</text>
 <text class="c2" x="858" y="64" textLength="36">3:49</text>
 <path class="c1" transform="translate(903 50)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 164)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="178" textLength="108">Kestrel Yard</text>
+<path class="c3" transform="translate(12 164)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="178" textLength="108">Kestrel Yard</text>
 <text class="c2" x="201" y="178" textLength="126">Scaffold Songs</text>
-<text class="c11" x="453" y="178" textLength="36">2012</text>
-<path class="c10" transform="translate(498 164)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="178" textLength="36">2012</text>
+<path class="c3" transform="translate(498 164)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 164)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 164)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 183)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="197" textLength="135">Low Tide Bureau</text>
+<path class="c3" transform="translate(12 183)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="197" textLength="135">Low Tide Bureau</text>
 <text class="c2" x="201" y="197" textLength="162">Minutes of the Sea</text>
-<text class="c11" x="453" y="197" textLength="36">2013</text>
-<path class="c10" transform="translate(498 183)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="197" textLength="36">2013</text>
+<path class="c3" transform="translate(498 183)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 183)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 183)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 202)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="216" textLength="81">Mirrorfen</text>
+<path class="c3" transform="translate(12 202)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="216" textLength="81">Mirrorfen</text>
 <text class="c2" x="201" y="216" textLength="189">Lanterns for the Tide</text>
-<text class="c11" x="453" y="216" textLength="36">2019</text>
-<path class="c10" transform="translate(498 202)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="216" textLength="36">2019</text>
+<path class="c3" transform="translate(498 202)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 202)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 202)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 221)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="235" textLength="81">Mirrorfen</text>
+<path class="c3" transform="translate(12 221)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="235" textLength="81">Mirrorfen</text>
 <text class="c2" x="201" y="235" textLength="144">Slow Cartography</text>
-<text class="c11" x="453" y="235" textLength="36">2022</text>
-<path class="c10" transform="translate(498 221)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="235" textLength="36">2022</text>
+<path class="c3" transform="translate(498 221)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 221)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 221)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 240)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="254" textLength="117">Ottoline Vesk</text>
+<path class="c3" transform="translate(12 240)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="254" textLength="117">Ottoline Vesk</text>
 <text class="c2" x="201" y="254" textLength="117">Paper Weather</text>
-<text class="c11" x="453" y="254" textLength="36">2016</text>
-<path class="c10" transform="translate(498 240)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="254" textLength="36">2016</text>
+<path class="c3" transform="translate(498 240)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 240)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 240)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 259)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="273" textLength="117">Ottoline Vesk</text>
+<path class="c3" transform="translate(12 259)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="273" textLength="117">Ottoline Vesk</text>
 <text class="c2" x="201" y="273" textLength="144">The Long Orchard</text>
-<text class="c11" x="453" y="273" textLength="36">2021</text>
-<path class="c10" transform="translate(498 259)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="273" textLength="36">2021</text>
+<path class="c3" transform="translate(498 259)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 259)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 259)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 278)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="292" textLength="90">Pola Grint</text>
+<path class="c3" transform="translate(12 278)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="292" textLength="90">Pola Grint</text>
 <text class="c2" x="201" y="292" textLength="117">Bright Enough</text>
-<text class="c11" x="453" y="292" textLength="36">2023</text>
-<path class="c10" transform="translate(498 278)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="292" textLength="36">2023</text>
+<path class="c3" transform="translate(498 278)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 278)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 278)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 297)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="311" textLength="117">Velvet Abacus</text>
+<path class="c3" transform="translate(12 297)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="311" textLength="117">Velvet Abacus</text>
 <text class="c2" x="201" y="311" textLength="153">Counting Sideways</text>
-<text class="c11" x="453" y="311" textLength="36">2008</text>
-<path class="c10" transform="translate(498 297)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="311" textLength="36">2008</text>
+<path class="c3" transform="translate(498 297)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 297)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 297)" d="M4.5 0v19"/>
 </g>
 <g id="g5">
 <rect class="c1" x="21" y="69" width="477" height="19"/>
-<path class="c10" transform="translate(12 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 69)" d="M4.5 0v19"/>
 <text class="c2" x="30" y="83" textLength="117">Copper Static</text>
 <text class="c2" x="201" y="83" textLength="126">Voltage Garden</text>
 <text class="c2" x="453" y="83" textLength="36">2015</text>
-<path class="c10" transform="translate(498 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 69)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 69)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="83" textLength="9">2</text>
+<text class="c4" x="561" y="83" textLength="9">2</text>
 <text class="c2" x="588" y="83" textLength="126">Voltage Garden</text>
-<text class="c11" x="858" y="83" textLength="36">4:58</text>
+<text class="c4" x="858" y="83" textLength="36">4:58</text>
 <path class="c1" transform="translate(903 69)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="102" textLength="117">Glass Almanac</text>
+<path class="c3" transform="translate(12 88)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="102" textLength="117">Glass Almanac</text>
 <text class="c2" x="201" y="102" textLength="81">Forecasts</text>
-<text class="c11" x="453" y="102" textLength="36">2024</text>
-<path class="c10" transform="translate(498 88)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="102" textLength="36">2024</text>
+<path class="c3" transform="translate(498 88)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 88)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="102" textLength="9">3</text>
+<text class="c4" x="561" y="102" textLength="9">3</text>
 <text class="c2" x="588" y="102" textLength="126">Greenhouse Hum</text>
-<text class="c11" x="858" y="102" textLength="36">5:33</text>
+<text class="c4" x="858" y="102" textLength="36">5:33</text>
 <path class="c1" transform="translate(903 88)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 107)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="121" textLength="153">The Harbour Lamps</text>
+<path class="c3" transform="translate(12 107)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="121" textLength="153">The Harbour Lamps</text>
 <text class="c2" x="201" y="121" textLength="117">Salt &amp; Signal</text>
-<text class="c11" x="453" y="121" textLength="36">2014</text>
-<path class="c10" transform="translate(498 107)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="121" textLength="36">2014</text>
+<path class="c3" transform="translate(498 107)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 107)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="121" textLength="9">4</text>
+<text class="c4" x="561" y="121" textLength="9">4</text>
 <text class="c2" x="588" y="121" textLength="126">Pollen Circuit</text>
-<text class="c11" x="858" y="121" textLength="36">4:07</text>
+<text class="c4" x="858" y="121" textLength="36">4:07</text>
 <path class="c1" transform="translate(903 107)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 126)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="140" textLength="153">The Harbour Lamps</text>
+<path class="c3" transform="translate(12 126)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="140" textLength="153">The Harbour Lamps</text>
 <text class="c2" x="201" y="140" textLength="144">Every Window Lit</text>
-<text class="c11" x="453" y="140" textLength="36">2020</text>
-<path class="c10" transform="translate(498 126)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="140" textLength="36">2020</text>
+<path class="c3" transform="translate(498 126)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 126)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="140" textLength="9">5</text>
+<text class="c4" x="561" y="140" textLength="9">5</text>
 <text class="c2" x="588" y="140" textLength="126">Night Watering</text>
-<text class="c11" x="858" y="140" textLength="36">6:18</text>
+<text class="c4" x="858" y="140" textLength="36">6:18</text>
 <path class="c1" transform="translate(903 126)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 145)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="159" textLength="99">Ilse Marrow</text>
+<path class="c3" transform="translate(12 145)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="159" textLength="99">Ilse Marrow</text>
 <text class="c2" x="201" y="159" textLength="126">North of Sleep</text>
-<text class="c11" x="453" y="159" textLength="36">2017</text>
-<path class="c10" transform="translate(498 145)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="159" textLength="36">2017</text>
+<path class="c3" transform="translate(498 145)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 145)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 145)" d="M4.5 0v19"/>
 </g>
 <g id="g6">
-<path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
-<path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
+<path class="c3" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c3" transform="translate(21 31)" d="M0 9.5h9"/>
 <text class="c3 b" x="39" y="45" textLength="54">Albums</text>
-<text class="c11" x="102" y="45" textLength="243">· 5 of 16 albums, by artist</text>
-<path class="c10" transform="translate(354 31)" d="M0 9.5h144"/>
-<path class="c10" transform="translate(498 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<text class="c4" x="102" y="45" textLength="243">· 5 of 16 albums, by artist</text>
+<path class="c3" transform="translate(354 31)" d="M0 9.5h144"/>
+<path class="c3" transform="translate(498 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(507 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(516 31)" d="M0 9.5h9"/>
-<text class="c11" x="534" y="45" textLength="351">Forecasts · Home server FLAC · 2024 · …</text>
+<text class="c4" x="534" y="45" textLength="351">Forecasts · Home server FLAC · 2024 · …</text>
 <path class="c1" transform="translate(894 31)" d="M0 9.5h9"/>
 <path class="c1" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <rect class="c2" x="66" y="50" width="9" height="19"/>
 <rect class="c1" x="516" y="50" width="387" height="19"/>
-<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c3" x="30" y="64" textLength="9">/</text>
 <text class="c2" x="48" y="64" textLength="18">la</text>
-<path class="c10" transform="translate(498 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 50)" d="M4.5 0v19"/>
 <text class="c2" x="561" y="64" textLength="9">1</text>
 <text class="c2" x="588" y="64" textLength="144">Mild, Later Blue</text>
 <text class="c2" x="858" y="64" textLength="36">4:08</text>
 <path class="c1" transform="translate(903 50)" d="M4.5 0v19"/>
 <rect class="c1" x="21" y="69" width="477" height="19"/>
-<path class="c10" transform="translate(12 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 69)" d="M4.5 0v19"/>
 <text class="c2" x="30" y="83" textLength="117">Glass Almanac</text>
 <text class="c2" x="201" y="83" textLength="81">Forecasts</text>
 <text class="c2" x="453" y="83" textLength="36">2024</text>
-<path class="c10" transform="translate(498 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 69)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 69)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="83" textLength="9">2</text>
+<text class="c4" x="561" y="83" textLength="9">2</text>
 <text class="c2" x="588" y="83" textLength="81">Barometer</text>
-<text class="c11" x="858" y="83" textLength="36">3:35</text>
+<text class="c4" x="858" y="83" textLength="36">3:35</text>
 <path class="c1" transform="translate(903 69)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="102" textLength="153">The Harbour Lamps</text>
+<path class="c3" transform="translate(12 88)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="102" textLength="153">The Harbour Lamps</text>
 <text class="c2" x="201" y="102" textLength="117">Salt &amp; Signal</text>
-<text class="c11" x="453" y="102" textLength="36">2014</text>
-<path class="c10" transform="translate(498 88)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="102" textLength="36">2014</text>
+<path class="c3" transform="translate(498 88)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 88)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="102" textLength="9">3</text>
+<text class="c4" x="561" y="102" textLength="9">3</text>
 <text class="c2" x="588" y="102" textLength="189">Ninety Percent Chance</text>
-<text class="c11" x="858" y="102" textLength="36">4:22</text>
+<text class="c4" x="858" y="102" textLength="36">4:22</text>
 <path class="c1" transform="translate(903 88)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 107)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="121" textLength="153">The Harbour Lamps</text>
+<path class="c3" transform="translate(12 107)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="121" textLength="153">The Harbour Lamps</text>
 <text class="c2" x="201" y="121" textLength="144">Every Window Lit</text>
-<text class="c11" x="453" y="121" textLength="36">2020</text>
-<path class="c10" transform="translate(498 107)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="121" textLength="36">2020</text>
+<path class="c3" transform="translate(498 107)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 107)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="121" textLength="9">4</text>
+<text class="c4" x="561" y="121" textLength="9">4</text>
 <text class="c2" x="588" y="121" textLength="99">Fog Lifting</text>
-<text class="c11" x="858" y="121" textLength="36">5:10</text>
+<text class="c4" x="858" y="121" textLength="36">5:10</text>
 <path class="c1" transform="translate(903 107)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 126)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="140" textLength="81">Mirrorfen</text>
+<path class="c3" transform="translate(12 126)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="140" textLength="81">Mirrorfen</text>
 <text class="c2" x="201" y="140" textLength="189">Lanterns for the Tide</text>
-<text class="c11" x="453" y="140" textLength="36">2019</text>
-<path class="c10" transform="translate(498 126)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="140" textLength="36">2019</text>
+<path class="c3" transform="translate(498 126)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 126)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 126)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 145)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="159" textLength="90">Pola Grint</text>
+<path class="c3" transform="translate(12 145)" d="M4.5 0v19"/>
+<text class="c5" x="30" y="159" textLength="90">Pola Grint</text>
 <text class="c2" x="201" y="159" textLength="117">Bright Enough</text>
-<text class="c11" x="453" y="159" textLength="36">2023</text>
-<path class="c10" transform="translate(498 145)" d="M4.5 0v19"/>
+<text class="c4" x="453" y="159" textLength="36">2023</text>
+<path class="c3" transform="translate(498 145)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 145)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 145)" d="M4.5 0v19"/>
 </g>
 <g id="g7">
 <rect class="c2" x="75" y="50" width="9" height="19"/>
 <rect class="c1" x="516" y="50" width="387" height="19"/>
-<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c3" x="30" y="64" textLength="9">/</text>
 <text class="c2" x="48" y="64" textLength="27">lan</text>
-<path class="c10" transform="translate(498 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 50)" d="M4.5 0v19"/>
 <text class="c2" x="561" y="64" textLength="9">1</text>
 <text class="c2" x="588" y="64" textLength="180">Harbour, Before Dawn</text>
@@ -705,10 +684,10 @@ g{animation:14.36s step-end infinite}
 <g id="g8">
 <rect class="c2" x="84" y="50" width="9" height="19"/>
 <rect class="c1" x="516" y="50" width="387" height="19"/>
-<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c3" x="30" y="64" textLength="9">/</text>
 <text class="c2" x="48" y="64" textLength="36">lant</text>
-<path class="c10" transform="translate(498 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 50)" d="M4.5 0v19"/>
 <text class="c2" x="561" y="64" textLength="9">1</text>
 <text class="c2" x="588" y="64" textLength="180">Harbour, Before Dawn</text>
@@ -718,10 +697,10 @@ g{animation:14.36s step-end infinite}
 <g id="g9">
 <rect class="c2" x="93" y="50" width="9" height="19"/>
 <rect class="c1" x="516" y="50" width="387" height="19"/>
-<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c3" x="30" y="64" textLength="9">/</text>
 <text class="c2" x="48" y="64" textLength="45">lante</text>
-<path class="c10" transform="translate(498 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 50)" d="M4.5 0v19"/>
 <text class="c2" x="561" y="64" textLength="9">1</text>
 <text class="c2" x="588" y="64" textLength="180">Harbour, Before Dawn</text>
@@ -731,10 +710,10 @@ g{animation:14.36s step-end infinite}
 <g id="g10">
 <rect class="c2" x="102" y="50" width="9" height="19"/>
 <rect class="c1" x="516" y="50" width="387" height="19"/>
-<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c3" x="30" y="64" textLength="9">/</text>
 <text class="c2" x="48" y="64" textLength="54">lanter</text>
-<path class="c10" transform="translate(498 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 50)" d="M4.5 0v19"/>
 <text class="c2" x="561" y="64" textLength="9">1</text>
 <text class="c2" x="588" y="64" textLength="180">Harbour, Before Dawn</text>
@@ -744,10 +723,10 @@ g{animation:14.36s step-end infinite}
 <g id="g11">
 <rect class="c2" x="111" y="50" width="9" height="19"/>
 <rect class="c1" x="516" y="50" width="387" height="19"/>
-<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c3" x="30" y="64" textLength="9">/</text>
 <text class="c2" x="48" y="64" textLength="63">lantern</text>
-<path class="c10" transform="translate(498 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 50)" d="M4.5 0v19"/>
 <text class="c2" x="561" y="64" textLength="9">1</text>
 <text class="c2" x="588" y="64" textLength="180">Harbour, Before Dawn</text>
@@ -756,53 +735,53 @@ g{animation:14.36s step-end infinite}
 </g>
 <g id="g12">
 <rect class="c1" x="21" y="69" width="477" height="19"/>
-<path class="c10" transform="translate(12 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 69)" d="M4.5 0v19"/>
 <text class="c2" x="30" y="83" textLength="81">Mirrorfen</text>
 <text class="c2" x="201" y="83" textLength="189">Lanterns for the Tide</text>
 <text class="c2" x="453" y="83" textLength="36">2019</text>
-<path class="c10" transform="translate(498 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 69)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 69)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="83" textLength="9">2</text>
+<text class="c4" x="561" y="83" textLength="9">2</text>
 <text class="c2" x="588" y="83" textLength="72">Lanterns</text>
-<text class="c11" x="858" y="83" textLength="36">5:03</text>
+<text class="c4" x="858" y="83" textLength="36">5:03</text>
 <path class="c1" transform="translate(903 69)" d="M4.5 0v19"/>
 </g>
 <g id="g13">
-<text class="c11" x="21" y="539" textLength="153">enter to the list</text>
-<text class="c11" x="192" y="539" textLength="162">esc clear and back</text>
+<text class="c4" x="21" y="539" textLength="153">enter to the list</text>
+<text class="c4" x="192" y="539" textLength="162">esc clear and back</text>
 </g>
 <g id="g14">
 <rect class="c1" x="516" y="50" width="387" height="19"/>
-<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c3" x="30" y="64" textLength="9">/</text>
 <text class="c2" x="48" y="64" textLength="63">lantern</text>
-<path class="c10" transform="translate(498 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 50)" d="M4.5 0v19"/>
 <text class="c2" x="561" y="64" textLength="9">1</text>
 <text class="c2" x="588" y="64" textLength="180">Harbour, Before Dawn</text>
 <text class="c2" x="858" y="64" textLength="36">4:12</text>
 <path class="c1" transform="translate(903 50)" d="M4.5 0v19"/>
 <text class="c3 b" x="21" y="539" textLength="45">enter</text>
-<text class="c11" x="75" y="539" textLength="36">play</text>
+<text class="c4" x="75" y="539" textLength="36">play</text>
 <text class="c3 b" x="129" y="539" textLength="9">a</text>
-<text class="c11" x="147" y="539" textLength="108">add to queue</text>
+<text class="c4" x="147" y="539" textLength="108">add to queue</text>
 <text class="c3 b" x="273" y="539" textLength="9">.</text>
-<text class="c11" x="291" y="539" textLength="99">all actions</text>
+<text class="c4" x="291" y="539" textLength="99">all actions</text>
 <text class="c3 b" x="408" y="539" textLength="9">/</text>
-<text class="c11" x="426" y="539" textLength="54">filter</text>
+<text class="c4" x="426" y="539" textLength="54">filter</text>
 <text class="c3 b" x="498" y="539" textLength="9">?</text>
-<text class="c11" x="516" y="539" textLength="36">keys</text>
+<text class="c4" x="516" y="539" textLength="36">keys</text>
 <text class="c3 b" x="570" y="539" textLength="9">q</text>
-<text class="c11" x="588" y="539" textLength="36">quit</text>
+<text class="c4" x="588" y="539" textLength="36">quit</text>
 </g>
 <g id="g15">
 <path class="c1" transform="translate(12 449)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(21 449)" d="M0 9.5h9"/>
-<text class="c11" x="39" y="463" textLength="135">Nothing playing</text>
+<text class="c4" x="39" y="463" textLength="135">Nothing playing</text>
 <path class="c1" transform="translate(183 449)" d="M0 9.5h720"/>
 <path class="c1" transform="translate(903 449)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(12 468)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="482" textLength="315">Press Enter on an album or a track.</text>
+<text class="c4" x="30" y="482" textLength="315">Press Enter on an album or a track.</text>
 <path class="c1" transform="translate(903 468)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 487)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 487)" d="M4.5 0v19"/>
@@ -815,89 +794,84 @@ g{animation:14.36s step-end infinite}
 <path class="c1" transform="translate(903 487)" d="M4.5 0v19"/>
 </g>
 <g id="g17">
-<rect class="c10" x="183" y="12" width="90" height="19"/>
+<rect class="c3" x="183" y="12" width="90" height="19"/>
 <text class="c3 b m" x="25.5" y="26">♫</text>
-<text class="c5 b" x="39" y="26" textLength="9">i</text>
-<text class="c6 b" x="48" y="26" textLength="9">d</text>
-<text class="c7 b" x="57" y="26" textLength="9">e</text>
-<text class="c8 b" x="66" y="26" textLength="9">l</text>
-<text class="c9 b" x="75" y="26" textLength="9">i</text>
-<text class="c10 b" x="84" y="26" textLength="9">a</text>
-<text class="c11" x="120" y="26" textLength="54">1 Home</text>
+<text class="c3 b" x="39" y="26" textLength="54">idelia</text>
+<text class="c4" x="120" y="26" textLength="54">1 Home</text>
 <text class="c0" x="192" y="26" textLength="72">2 Albums</text>
-<text class="c11" x="282" y="26" textLength="81">3 Artists</text>
-<text class="c11" x="381" y="26" textLength="99">4 Playlists</text>
-<text class="c11" x="498" y="26" textLength="72">5 Search</text>
-<text class="c11" x="588" y="26" textLength="81">6 Playing</text>
-<text class="c11" x="687" y="26" textLength="45">7 New</text>
-<text class="c12 m" x="790.5" y="26">●</text>
-<text class="c12" x="804" y="26" textLength="99">Home server</text>
-<path class="c10" transform="translate(12 373)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 373)" d="M4.5 0v19"/>
+<text class="c4" x="282" y="26" textLength="81">3 Artists</text>
+<text class="c4" x="381" y="26" textLength="99">4 Playlists</text>
+<text class="c4" x="498" y="26" textLength="72">5 Search</text>
+<text class="c4" x="588" y="26" textLength="81">6 Playing</text>
+<text class="c4" x="687" y="26" textLength="45">7 New</text>
+<text class="c3 m" x="790.5" y="26">●</text>
+<text class="c3" x="804" y="26" textLength="99">Home server</text>
+<path class="c3" transform="translate(12 373)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 373)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 373)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 373)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 392)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 392)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 392)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 392)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 392)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 392)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 411)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 411)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 411)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 411)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 411)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 411)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 430)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
-<path class="c10" transform="translate(21 430)" d="M0 9.5h477"/>
-<path class="c10" transform="translate(498 430)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<path class="c3" transform="translate(12 430)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c3" transform="translate(21 430)" d="M0 9.5h477"/>
+<path class="c3" transform="translate(498 430)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
 <path class="c1" transform="translate(507 430)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
 <path class="c1" transform="translate(516 430)" d="M0 9.5h387"/>
 <path class="c1" transform="translate(903 430)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
 </g>
 <g id="g18">
-<path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
-<path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
+<path class="c3" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c3" transform="translate(21 31)" d="M0 9.5h9"/>
 <text class="c3 b" x="39" y="45" textLength="54">Albums</text>
-<text class="c11" x="102" y="45" textLength="243">· 1 of 16 albums, by artist</text>
-<path class="c10" transform="translate(354 31)" d="M0 9.5h144"/>
-<path class="c10" transform="translate(498 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<text class="c4" x="102" y="45" textLength="243">· 1 of 16 albums, by artist</text>
+<path class="c3" transform="translate(354 31)" d="M0 9.5h144"/>
+<path class="c3" transform="translate(498 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(507 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(516 31)" d="M0 9.5h9"/>
-<text class="c11" x="534" y="45" textLength="351">Lanterns for the Ti… · Home server FLA…</text>
+<text class="c4" x="534" y="45" textLength="351">Lanterns for the Ti… · Home server FLA…</text>
 <path class="c1" transform="translate(894 31)" d="M0 9.5h9"/>
 <path class="c1" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
-<path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 88)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 88)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 88)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 88)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="102" textLength="9">3</text>
+<text class="c4" x="561" y="102" textLength="9">3</text>
 <text class="c2" x="588" y="102" textLength="144">The Ferry Sleeps</text>
-<text class="c11" x="858" y="102" textLength="36">3:47</text>
+<text class="c4" x="858" y="102" textLength="36">3:47</text>
 <path class="c1" transform="translate(903 88)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 107)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 107)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 107)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 107)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 107)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="121" textLength="9">4</text>
+<text class="c4" x="561" y="121" textLength="9">4</text>
 <text class="c2" x="588" y="121" textLength="99">Salt Meadow</text>
-<text class="c11" x="858" y="121" textLength="36">6:20</text>
+<text class="c4" x="858" y="121" textLength="36">6:20</text>
 <path class="c1" transform="translate(903 107)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 126)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 126)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 126)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 126)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 126)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="140" textLength="9">5</text>
+<text class="c4" x="561" y="140" textLength="9">5</text>
 <text class="c2" x="588" y="140" textLength="144">Undertow, Slowly</text>
-<text class="c11" x="858" y="140" textLength="36">4:38</text>
+<text class="c4" x="858" y="140" textLength="36">4:38</text>
 <path class="c1" transform="translate(903 126)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 145)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 145)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 145)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 145)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 145)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="159" textLength="9">6</text>
+<text class="c4" x="561" y="159" textLength="9">6</text>
 <text class="c2" x="588" y="159" textLength="198">All the Lights at Once</text>
-<text class="c11" x="858" y="159" textLength="36">7:11</text>
+<text class="c4" x="858" y="159" textLength="36">7:11</text>
 <path class="c1" transform="translate(903 145)" d="M4.5 0v19"/>
 </g>
 <g id="g19">
 <rect class="c1" x="516" y="50" width="387" height="19"/>
-<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c3" x="30" y="64" textLength="9">/</text>
 <text class="c2" x="48" y="64" textLength="63">lantern</text>
-<path class="c10" transform="translate(498 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 50)" d="M4.5 0v19"/>
 <text class="c2 m" x="520.5" y="64">▸</text>
 <text class="c2" x="561" y="64" textLength="9">1</text>
@@ -906,86 +880,86 @@ g{animation:14.36s step-end infinite}
 <path class="c1" transform="translate(903 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 449)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(21 449)" d="M0 9.5h9"/>
-<text class="c11" x="39" y="463" textLength="315">Playing · 1 of 6 · Home server FLAC</text>
+<text class="c4" x="39" y="463" textLength="315">Playing · 1 of 6 · Home server FLAC</text>
 <path class="c1" transform="translate(363 449)" d="M0 9.5h540"/>
 <path class="c1" transform="translate(903 449)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(12 468)" d="M4.5 0v19"/>
 <text class="c2 b" x="30" y="482" textLength="180">Harbour, Before Dawn</text>
-<text class="c11" x="228" y="482" textLength="297">Mirrorfen · Lanterns for the Tide</text>
+<text class="c4" x="228" y="482" textLength="297">Mirrorfen · Lanterns for the Tide</text>
 <path class="c1" transform="translate(903 468)" d="M4.5 0v19"/>
 <text class="c3 b" x="21" y="539" textLength="45">space</text>
-<text class="c11" x="75" y="539" textLength="45">pause</text>
+<text class="c4" x="75" y="539" textLength="45">pause</text>
 <text class="c3 b" x="138" y="539" textLength="45">enter</text>
-<text class="c11" x="192" y="539" textLength="36">play</text>
+<text class="c4" x="192" y="539" textLength="36">play</text>
 <text class="c3 b" x="246" y="539" textLength="9">a</text>
-<text class="c11" x="264" y="539" textLength="108">add to queue</text>
+<text class="c4" x="264" y="539" textLength="108">add to queue</text>
 <text class="c3 b" x="390" y="539" textLength="9">.</text>
-<text class="c11" x="408" y="539" textLength="99">all actions</text>
+<text class="c4" x="408" y="539" textLength="99">all actions</text>
 <text class="c3 b" x="525" y="539" textLength="9">/</text>
-<text class="c11" x="543" y="539" textLength="54">filter</text>
+<text class="c4" x="543" y="539" textLength="54">filter</text>
 <text class="c3 b" x="615" y="539" textLength="9">?</text>
-<text class="c11" x="633" y="539" textLength="36">keys</text>
+<text class="c4" x="633" y="539" textLength="36">keys</text>
 <text class="c3 b" x="687" y="539" textLength="9">q</text>
-<text class="c11" x="705" y="539" textLength="36">quit</text>
+<text class="c4" x="705" y="539" textLength="36">quit</text>
 </g>
 <g id="g20">
-<rect class="c10" x="21" y="69" width="477" height="19"/>
-<path class="c10" transform="translate(12 69)" d="M4.5 0v19"/>
+<rect class="c3" x="21" y="69" width="477" height="19"/>
+<path class="c3" transform="translate(12 69)" d="M4.5 0v19"/>
 <text class="c0" x="30" y="83" textLength="81">Mirrorfen</text>
 <text class="c0" x="201" y="83" textLength="189">Lanterns for the Tide</text>
 <text class="c0" x="453" y="83" textLength="36">2019</text>
-<path class="c10" transform="translate(498 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 69)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 69)" d="M4.5 0v19"/>
-<text class="c11" x="561" y="83" textLength="9">2</text>
+<text class="c4" x="561" y="83" textLength="9">2</text>
 <text class="c2" x="588" y="83" textLength="72">Lanterns</text>
-<text class="c11" x="858" y="83" textLength="36">5:03</text>
+<text class="c4" x="858" y="83" textLength="36">5:03</text>
 <path class="c1" transform="translate(903 69)" d="M4.5 0v19"/>
 </g>
 <g id="g21">
-<path class="c10" transform="translate(12 164)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 164)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 164)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 164)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 164)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 164)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 183)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 183)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 183)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 183)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 183)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 183)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 202)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 202)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 202)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 202)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 202)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 202)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 221)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 221)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 221)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 221)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 221)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 221)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 240)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 240)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 240)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 240)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 240)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 240)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 259)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 259)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 259)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 259)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 259)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 259)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 278)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 278)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 278)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 278)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 278)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 278)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 297)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 297)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 297)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 297)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 297)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 297)" d="M4.5 0v19"/>
 </g>
 <g id="g22">
-<path class="c10" transform="translate(12 316)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 316)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 316)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 316)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 316)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 316)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 335)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 335)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 335)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 335)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 335)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 335)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 354)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(498 354)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 354)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(498 354)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 354)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 354)" d="M4.5 0v19"/>
 </g>
@@ -1010,104 +984,104 @@ g{animation:14.36s step-end infinite}
 <g id="g26">
 <path class="c1" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(21 31)" d="M0 9.5h9"/>
-<text class="c11" x="39" y="45" textLength="144">Playing · 1 of 6</text>
+<text class="c4" x="39" y="45" textLength="144">Playing · 1 of 6</text>
 <path class="c1" transform="translate(192 31)" d="M0 9.5h171"/>
 <path class="c1" transform="translate(363 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
-<path class="c10" transform="translate(372 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
-<path class="c10" transform="translate(381 31)" d="M0 9.5h9"/>
+<path class="c3" transform="translate(372 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c3" transform="translate(381 31)" d="M0 9.5h9"/>
 <text class="c3 b" x="399" y="45" textLength="45">Queue</text>
-<text class="c11" x="453" y="45" textLength="153">· 6 tracks, 31:11</text>
-<path class="c10" transform="translate(615 31)" d="M0 9.5h288"/>
-<path class="c10" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
-<rect class="c10" x="381" y="50" width="522" height="19"/>
+<text class="c4" x="453" y="45" textLength="153">· 6 tracks, 31:11</text>
+<path class="c3" transform="translate(615 31)" d="M0 9.5h288"/>
+<path class="c3" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<rect class="c3" x="381" y="50" width="522" height="19"/>
 <path class="c1" transform="translate(12 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 50)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 50)" d="M4.5 0v19"/>
 <text class="c0 m" x="385.5" y="64">▸</text>
 <text class="c0" x="399" y="64" textLength="180">Harbour, Before Dawn</text>
 <text class="c0" x="615" y="64" textLength="198">Mirrorfen · Lanterns …</text>
 <text class="c0" x="858" y="64" textLength="36">4:12</text>
-<path class="c10" transform="translate(903 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 69)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 69)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 69)" d="M4.5 0v19"/>
 <text class="c2" x="399" y="83" textLength="72">Lanterns</text>
-<text class="c13" x="615" y="83" textLength="198">Mirrorfen · Lanterns …</text>
-<text class="c11" x="858" y="83" textLength="36">5:03</text>
-<path class="c10" transform="translate(903 69)" d="M4.5 0v19"/>
+<text class="c5" x="615" y="83" textLength="198">Mirrorfen · Lanterns …</text>
+<text class="c4" x="858" y="83" textLength="36">5:03</text>
+<path class="c3" transform="translate(903 69)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 88)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 88)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 88)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 88)" d="M4.5 0v19"/>
 <text class="c2" x="399" y="102" textLength="144">The Ferry Sleeps</text>
-<text class="c13" x="615" y="102" textLength="198">Mirrorfen · Lanterns …</text>
-<text class="c11" x="858" y="102" textLength="36">3:47</text>
-<path class="c10" transform="translate(903 88)" d="M4.5 0v19"/>
+<text class="c5" x="615" y="102" textLength="198">Mirrorfen · Lanterns …</text>
+<text class="c4" x="858" y="102" textLength="36">3:47</text>
+<path class="c3" transform="translate(903 88)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 107)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 107)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 107)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 107)" d="M4.5 0v19"/>
 <text class="c2" x="399" y="121" textLength="99">Salt Meadow</text>
-<text class="c13" x="615" y="121" textLength="198">Mirrorfen · Lanterns …</text>
-<text class="c11" x="858" y="121" textLength="36">6:20</text>
-<path class="c10" transform="translate(903 107)" d="M4.5 0v19"/>
+<text class="c5" x="615" y="121" textLength="198">Mirrorfen · Lanterns …</text>
+<text class="c4" x="858" y="121" textLength="36">6:20</text>
+<path class="c3" transform="translate(903 107)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 126)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 126)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 126)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 126)" d="M4.5 0v19"/>
 <text class="c2" x="399" y="140" textLength="144">Undertow, Slowly</text>
-<text class="c13" x="615" y="140" textLength="198">Mirrorfen · Lanterns …</text>
-<text class="c11" x="858" y="140" textLength="36">4:38</text>
-<path class="c10" transform="translate(903 126)" d="M4.5 0v19"/>
+<text class="c5" x="615" y="140" textLength="198">Mirrorfen · Lanterns …</text>
+<text class="c4" x="858" y="140" textLength="36">4:38</text>
+<path class="c3" transform="translate(903 126)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 145)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 145)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 145)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 145)" d="M4.5 0v19"/>
 <text class="c2" x="399" y="159" textLength="198">All the Lights at Once</text>
-<text class="c13" x="615" y="159" textLength="198">Mirrorfen · Lanterns …</text>
-<text class="c11" x="858" y="159" textLength="36">7:11</text>
-<path class="c10" transform="translate(903 145)" d="M4.5 0v19"/>
+<text class="c5" x="615" y="159" textLength="198">Mirrorfen · Lanterns …</text>
+<text class="c4" x="858" y="159" textLength="36">7:11</text>
+<path class="c3" transform="translate(903 145)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 164)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 164)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 164)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 164)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 164)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 164)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 183)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 183)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 183)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 183)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 183)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 183)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 202)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 202)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 202)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 202)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 202)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 202)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 221)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 221)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 221)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 221)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 221)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 221)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 240)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 240)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 240)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 240)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 240)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 240)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 259)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 259)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 259)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 259)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 259)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 259)" d="M4.5 0v19"/>
 <text class="c3 b" x="21" y="539" textLength="45">space</text>
-<text class="c11" x="75" y="539" textLength="45">pause</text>
+<text class="c4" x="75" y="539" textLength="45">pause</text>
 <text class="c3 b" x="138" y="539" textLength="45">enter</text>
-<text class="c11" x="192" y="539" textLength="126">play from here</text>
+<text class="c4" x="192" y="539" textLength="126">play from here</text>
 <text class="c3 b" x="336" y="539" textLength="27">tab</text>
-<text class="c11" x="372" y="539" textLength="54">lyrics</text>
+<text class="c4" x="372" y="539" textLength="54">lyrics</text>
 <text class="c3 b" x="444" y="539" textLength="9">x</text>
-<text class="c11" x="462" y="539" textLength="54">remove</text>
+<text class="c4" x="462" y="539" textLength="54">remove</text>
 <text class="c3 b" x="534" y="539" textLength="9">.</text>
-<text class="c11" x="552" y="539" textLength="99">all actions</text>
+<text class="c4" x="552" y="539" textLength="99">all actions</text>
 <text class="c3 b" x="669" y="539" textLength="9">?</text>
-<text class="c11" x="687" y="539" textLength="36">keys</text>
+<text class="c4" x="687" y="539" textLength="36">keys</text>
 <text class="c3 b" x="741" y="539" textLength="9">q</text>
-<text class="c11" x="759" y="539" textLength="36">quit</text>
+<text class="c4" x="759" y="539" textLength="36">quit</text>
 </g>
 <g id="g27">
 <path class="c1" transform="translate(12 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 50)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 50)" d="M4.5 0v19"/>
-<text class="c13" x="408" y="64" textLength="324">The harbour holds its breath tonight</text>
-<path class="c10" transform="translate(903 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 50)" d="M4.5 0v19"/>
+<text class="c5" x="408" y="64" textLength="324">The harbour holds its breath tonight</text>
+<path class="c3" transform="translate(903 50)" d="M4.5 0v19"/>
 </g>
 <g id="g28">
 <text class="c2" x="21" y="520" textLength="36">0:02</text>
@@ -1118,10 +1092,10 @@ g{animation:14.36s step-end infinite}
 <g id="g29">
 <path class="c1" transform="translate(12 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 50)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 50)" d="M4.5 0v19"/>
 <text class="c3 b m" x="394.5" y="64">▸</text>
 <text class="c3 b" x="408" y="64" textLength="324">The harbour holds its breath tonight</text>
-<path class="c10" transform="translate(903 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 50)" d="M4.5 0v19"/>
 <text class="c2" x="21" y="520" textLength="36">0:12</text>
 <path class="c3 h" transform="translate(66 506)" d="M0 9.5h36"/>
 <path class="c1" transform="translate(102 506)" d="M0 9.5h756"/>
@@ -1130,14 +1104,14 @@ g{animation:14.36s step-end infinite}
 <g id="g30">
 <path class="c1" transform="translate(12 69)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 69)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 69)" d="M4.5 0v19"/>
-<text class="c13" x="408" y="83" textLength="261">The water and the sky are one</text>
-<path class="c10" transform="translate(903 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 69)" d="M4.5 0v19"/>
+<text class="c5" x="408" y="83" textLength="261">The water and the sky are one</text>
+<path class="c3" transform="translate(903 69)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 88)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 88)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 88)" d="M4.5 0v19"/>
-<text class="c13" x="408" y="102" textLength="261">We hang a lantern on the rail</text>
-<path class="c10" transform="translate(903 88)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 88)" d="M4.5 0v19"/>
+<text class="c5" x="408" y="102" textLength="261">We hang a lantern on the rail</text>
+<path class="c3" transform="translate(903 88)" d="M4.5 0v19"/>
 </g>
 <g id="g31">
 <text class="c2" x="21" y="520" textLength="36">0:23</text>
@@ -1158,164 +1132,159 @@ g{animation:14.36s step-end infinite}
 <text class="c2" x="867" y="520" textLength="36">4:12</text>
 </g>
 <g id="g34" class="z">
-<rect class="c10" x="579" y="12" width="99" height="19"/>
+<rect class="c3" x="579" y="12" width="99" height="19"/>
 <text class="c3 b m" x="25.5" y="26">♫</text>
-<text class="c5 b" x="39" y="26" textLength="9">i</text>
-<text class="c6 b" x="48" y="26" textLength="9">d</text>
-<text class="c7 b" x="57" y="26" textLength="9">e</text>
-<text class="c8 b" x="66" y="26" textLength="9">l</text>
-<text class="c9 b" x="75" y="26" textLength="9">i</text>
-<text class="c10 b" x="84" y="26" textLength="9">a</text>
-<text class="c11" x="120" y="26" textLength="54">1 Home</text>
-<text class="c11" x="192" y="26" textLength="72">2 Albums</text>
-<text class="c11" x="282" y="26" textLength="81">3 Artists</text>
-<text class="c11" x="381" y="26" textLength="99">4 Playlists</text>
-<text class="c11" x="498" y="26" textLength="72">5 Search</text>
+<text class="c3 b" x="39" y="26" textLength="54">idelia</text>
+<text class="c4" x="120" y="26" textLength="54">1 Home</text>
+<text class="c4" x="192" y="26" textLength="72">2 Albums</text>
+<text class="c4" x="282" y="26" textLength="81">3 Artists</text>
+<text class="c4" x="381" y="26" textLength="99">4 Playlists</text>
+<text class="c4" x="498" y="26" textLength="72">5 Search</text>
 <text class="c0" x="588" y="26" textLength="81">6 Playing</text>
-<text class="c11" x="687" y="26" textLength="45">7 New</text>
-<text class="c12 m" x="790.5" y="26">●</text>
-<text class="c12" x="804" y="26" textLength="99">Home server</text>
+<text class="c4" x="687" y="26" textLength="45">7 New</text>
+<text class="c3 m" x="790.5" y="26">●</text>
+<text class="c3" x="804" y="26" textLength="99">Home server</text>
 <path class="c1" transform="translate(12 278)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 278)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 278)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 278)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 278)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 278)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 297)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 297)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 297)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 297)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 297)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 297)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 316)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 316)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 316)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 316)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 316)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 316)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 335)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 335)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 335)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 335)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 335)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 335)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 354)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 354)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 354)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 354)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 354)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 354)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 373)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 373)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 373)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 373)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 373)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 373)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 392)" d="M4.5 0v19"/>
 <text class="c3 b" x="30" y="406" textLength="180">Harbour, Before Dawn</text>
 <path class="c1" transform="translate(363 392)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 392)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 392)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 392)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 392)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 411)" d="M4.5 0v19"/>
-<text class="c13" x="30" y="425" textLength="81">Mirrorfen</text>
+<text class="c5" x="30" y="425" textLength="81">Mirrorfen</text>
 <path class="c1" transform="translate(363 411)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 411)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 411)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 411)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 411)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 430)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="444" textLength="324">Lanterns for the Tide · 2019 · trac…</text>
+<text class="c4" x="30" y="444" textLength="324">Lanterns for the Tide · 2019 · trac…</text>
 <path class="c1" transform="translate(363 430)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 430)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 430)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 430)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 430)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 449)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="463" textLength="144">Home server FLAC</text>
+<text class="c4" x="30" y="463" textLength="144">Home server FLAC</text>
 <path class="c1" transform="translate(363 449)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 449)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 449)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 449)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 449)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 468)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 468)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 468)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 468)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 468)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 468)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 487)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
 <path class="c1" transform="translate(21 487)" d="M0 9.5h342"/>
 <path class="c1" transform="translate(363 487)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
-<path class="c10" transform="translate(372 487)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
-<path class="c10" transform="translate(381 487)" d="M0 9.5h522"/>
-<path class="c10" transform="translate(903 487)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<path class="c3" transform="translate(372 487)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c3" transform="translate(381 487)" d="M0 9.5h522"/>
+<path class="c3" transform="translate(903 487)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
 <image x="39" y="50" width="306" height="323" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAFACAMAAAD6TlWYAAAAM1BMVEUUIT2IYif8oxHCghxOQTInR3F8g5E6bqXl5eXwxHu6x9WPqcXq1LD2s0Zki7WVmZCbiFtVOWbKAAAFFklEQVR42uyd3XLjNgxGIVJbU3/Zvv/Tdjqd6bip7UgkSBHgOXd7k1hnPgAUpHUEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD6YPoXXFwVF16AyFPuwg9gsUAeEt8zxXCJiMMn5ov2/iHOmBMRkSlkQwwzw0cMlfQNrlBD38gKlfT9TRRhdJQxUb3U8X3xGy2Ec6zhb5wQTqEaQ4Qwhor4H8dzqMyMPwze6s+1wRiaEPGHwVv9OTXY0J9Lg039OTTY2J87g1NoziSc/zgP3unPk8FwEwwQBsmt/pwYnMONzDTA4dtgvFdgpIAHL+JwOxTwyEU8hw6YCeCwEewigJYjGDpBhCXgkKvBEIigiwBajWDsR2AURvB4gziGQAS9BNBiBKe+BNobI6EzqODBangKgRr2VMEhUMFD1fAUAjXsq4KN1TAC3VWwrRpGoMMKNlXDCHRYwZZqGIGedqkWt6oh0AQRiEC7AqcQmCIIRCACEYhABIpwI2LvViR0CwIRiEAEIlCEY4zvYwwCEYhABCIQgZ5eDjT2imCvAgWBCESg4SnCuzEIRKDpJigIHEYg70gjkBq2XMEI9FjDpiqY/63psIZFqOFxKpjvTPBXwyLU8EgV3F0E7fnju7NcjZFZiOBoAewqgiYD2FEEbQawowgaDWA3EbQaQL7J3EkE7Qawk9sRy/5k4i7YehFH2/74m0rWi3gS80QK2HARz4LB4f3x113NGnTjj79wbdOgI3+3GHTl7waDzvw1N+jOX+NRHMUhU+AO2EgVzyIYxN9tBh37E5mrj5Lo2l/9YRzFPRPjt99GOMsYRE/l++uZP64z5VDFYMz6KBmX/OsZeTyTrrME0ywZl/x4Rv7zrzXjx9kWmHHB6weB22gRzAngpixwtyxwVxaY0wTTYdffkUpboIbAfawAfha4DhXBIxXPkO8Ct6EiuKfiFqgi0OxJJukLzGqCaRnnDPO9Bf5PIFwEgQhEIAIRCAhEIAIRCAhEoAOBX1smv/80w+/ca/w6ITBvo2VrLbjnXuN2QuAj94enw/Um+tUuS1ng7j6A5wSu3iOYH8D1lMDNewT3pNcCdQUaeTiSKgvMb4Jp8fso5E0LVBaYfAfwrMDVdQSXpDlDXgrcXEcwqbZAdYGH3zPMeYElTXD3e4Z52QLZxuhvYwCBCEQgAgGBCEQgAgGBCLQpsGQh0+tKYS+7pq2lwORsEXhd4KPwty2uNtFvd1n1BCZ3AbwqcPUWwdIArhcFbt4imOq0wHoCDz+PQrIEFjfB3dUZ5m0LrCcwHa4CeF3g6iqCe6o0Q94L3DxF8Ei1WmBNgYufM0yOwMdWTD8vlZdfC9uYxtsYQCACEYhAQCACEYhAQCACbQosX8jc/3BE5RK2WwUetheBJQIfKr99N72J/rjObyMwHdYDmC9wtR5BnQCu2QI34xE8UvUW2ETgYvdRSKFApSaYTJ9hPrfANgIX0wEsEbiajmBK9WfIDwI3yxFcUoMW2EjgbvcMUyYQipYJgEAEIhCBgEAEIhCBgEAE2hT4telh553yD19dflWg1kKm4cORQ/Ejb10JXGwtAnUEPhQ/TTK1if55nd9e4GItgBoCV2sR1Py8q4LAzVgEl9SyBbYWuNt5FKImULUJpsPSGeZEC2wucDcVQB2Bq6UIHqntDDkjcLMUwT21bYFnBGreDVe/Idb9rF8qAgGBCEQgAgGBCEQgAgGBCESgK/4aAMsXTxsvbCioAAAAAElFTkSuQmCC"/>
 </g>
 <g id="g35" class="z">
 <path class="c1" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(21 31)" d="M0 9.5h9"/>
-<text class="c11" x="39" y="45" textLength="144">Playing · 1 of 6</text>
+<text class="c4" x="39" y="45" textLength="144">Playing · 1 of 6</text>
 <path class="c1" transform="translate(192 31)" d="M0 9.5h171"/>
 <path class="c1" transform="translate(363 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
-<path class="c10" transform="translate(372 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
-<path class="c10" transform="translate(381 31)" d="M0 9.5h9"/>
+<path class="c3" transform="translate(372 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c3" transform="translate(381 31)" d="M0 9.5h9"/>
 <text class="c3 b" x="399" y="45" textLength="54">Lyrics</text>
-<text class="c11" x="462" y="45" textLength="198">· Harbour, Before Dawn</text>
-<path class="c10" transform="translate(669 31)" d="M0 9.5h234"/>
-<path class="c10" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<text class="c4" x="462" y="45" textLength="198">· Harbour, Before Dawn</text>
+<path class="c3" transform="translate(669 31)" d="M0 9.5h234"/>
+<path class="c3" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(12 107)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 107)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 107)" d="M4.5 0v19"/>
-<text class="c13" x="408" y="121" textLength="279">and wait for morning to be done</text>
-<path class="c10" transform="translate(903 107)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 107)" d="M4.5 0v19"/>
+<text class="c5" x="408" y="121" textLength="279">and wait for morning to be done</text>
+<path class="c3" transform="translate(903 107)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 126)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 126)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 126)" d="M4.5 0v19"/>
-<text class="c13" x="408" y="140" textLength="315">Row out, row out, and leave no wake</text>
-<path class="c10" transform="translate(903 126)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 126)" d="M4.5 0v19"/>
+<text class="c5" x="408" y="140" textLength="315">Row out, row out, and leave no wake</text>
+<path class="c3" transform="translate(903 126)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 145)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 145)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 145)" d="M4.5 0v19"/>
-<text class="c13" x="408" y="159" textLength="306">The gulls are sleeping on the mast</text>
-<path class="c10" transform="translate(903 145)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 145)" d="M4.5 0v19"/>
+<text class="c5" x="408" y="159" textLength="306">The gulls are sleeping on the mast</text>
+<path class="c3" transform="translate(903 145)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 164)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 164)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 164)" d="M4.5 0v19"/>
-<text class="c13" x="408" y="178" textLength="252">Whatever drifted in the dark</text>
-<path class="c10" transform="translate(903 164)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 164)" d="M4.5 0v19"/>
+<text class="c5" x="408" y="178" textLength="252">Whatever drifted in the dark</text>
+<path class="c3" transform="translate(903 164)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 183)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 183)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 183)" d="M4.5 0v19"/>
-<text class="c13" x="408" y="197" textLength="252">is coming home to us at last</text>
-<path class="c10" transform="translate(903 183)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 183)" d="M4.5 0v19"/>
+<text class="c5" x="408" y="197" textLength="252">is coming home to us at last</text>
+<path class="c3" transform="translate(903 183)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 202)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 202)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 202)" d="M4.5 0v19"/>
-<text class="c13" x="408" y="216" textLength="288">One light for every boat we knew</text>
-<path class="c10" transform="translate(903 202)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 202)" d="M4.5 0v19"/>
+<text class="c5" x="408" y="216" textLength="288">One light for every boat we knew</text>
+<path class="c3" transform="translate(903 202)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 221)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 221)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 221)" d="M4.5 0v19"/>
-<text class="c13" x="408" y="235" textLength="288">One light for every name we lost</text>
-<path class="c10" transform="translate(903 221)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 221)" d="M4.5 0v19"/>
+<text class="c5" x="408" y="235" textLength="288">One light for every name we lost</text>
+<path class="c3" transform="translate(903 221)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 240)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 240)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 240)" d="M4.5 0v19"/>
-<text class="c13" x="408" y="254" textLength="288">And one for you, and one for you</text>
-<path class="c10" transform="translate(903 240)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 240)" d="M4.5 0v19"/>
+<text class="c5" x="408" y="254" textLength="288">And one for you, and one for you</text>
+<path class="c3" transform="translate(903 240)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 259)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 259)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 259)" d="M4.5 0v19"/>
-<text class="c13" x="408" y="273" textLength="234">however wide the water was</text>
-<path class="c10" transform="translate(903 259)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 259)" d="M4.5 0v19"/>
+<text class="c5" x="408" y="273" textLength="234">however wide the water was</text>
+<path class="c3" transform="translate(903 259)" d="M4.5 0v19"/>
 <text class="c3 b" x="21" y="539" textLength="45">space</text>
-<text class="c11" x="75" y="539" textLength="45">pause</text>
+<text class="c4" x="75" y="539" textLength="45">pause</text>
 <text class="c3 b" x="138" y="539" textLength="27">tab</text>
-<text class="c11" x="174" y="539" textLength="45">queue</text>
+<text class="c4" x="174" y="539" textLength="45">queue</text>
 <text class="c3 b" x="237" y="539" textLength="9">T</text>
-<text class="c11" x="255" y="539" textLength="99">guitar tabs</text>
+<text class="c4" x="255" y="539" textLength="99">guitar tabs</text>
 <text class="c3 b" x="372" y="539" textLength="9">?</text>
-<text class="c11" x="390" y="539" textLength="36">keys</text>
+<text class="c4" x="390" y="539" textLength="36">keys</text>
 <text class="c3 b" x="444" y="539" textLength="9">q</text>
-<text class="c11" x="462" y="539" textLength="36">quit</text>
+<text class="c4" x="462" y="539" textLength="36">quit</text>
 </g>
 <g id="g36" class="z">
 <path class="c1" transform="translate(12 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 50)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 50)" d="M4.5 0v19"/>
-<text class="c11" x="408" y="64" textLength="324">The harbour holds its breath tonight</text>
-<path class="c10" transform="translate(903 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 50)" d="M4.5 0v19"/>
+<text class="c4" x="408" y="64" textLength="324">The harbour holds its breath tonight</text>
+<path class="c3" transform="translate(903 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 69)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 69)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 69)" d="M4.5 0v19"/>
-<text class="c11" x="408" y="83" textLength="261">The water and the sky are one</text>
-<path class="c10" transform="translate(903 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 69)" d="M4.5 0v19"/>
+<text class="c4" x="408" y="83" textLength="261">The water and the sky are one</text>
+<path class="c3" transform="translate(903 69)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 88)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 88)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(372 88)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(372 88)" d="M4.5 0v19"/>
 <text class="c3 b m" x="394.5" y="102">▸</text>
 <text class="c3 b" x="408" y="102" textLength="261">We hang a lantern on the rail</text>
-<path class="c10" transform="translate(903 88)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 88)" d="M4.5 0v19"/>
 </g>
 <g id="g37" class="z">
 <text class="c2" x="21" y="520" textLength="36">0:25</text>
