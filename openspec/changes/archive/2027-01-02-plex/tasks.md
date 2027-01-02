@@ -31,4 +31,4 @@ Each part works by itself and is tried by the user before the next one starts.
 ## 4. Result
 
 - [x] 4.1 The docs: Plex in Start, Using, Server and Architecture; what plex.tv learns; taking the access back. Verify: links and pictures are checked.
-- [ ] 4.2 The user tries it from the NAS and in the browser.
+- [x] 4.2 The user tries it from the NAS and in the browser.

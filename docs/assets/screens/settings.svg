@@ -53,8 +53,8 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 <text class="c11" x="498" y="26" textLength="72">5 Search</text>
 <text class="c11" x="588" y="26" textLength="81">6 Playing</text>
 <text class="c0" x="687" y="26" textLength="45">7 New</text>
-<text class="c12 m" x="808.5" y="26">●</text>
-<text class="c12" x="822" y="26" textLength="81">Navidrome</text>
+<text class="c12 m" x="790.5" y="26">●</text>
+<text class="c12" x="804" y="26" textLength="99">Home server</text>
 <path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
 <text class="c3 b" x="39" y="45" textLength="72">Settings</text>
@@ -128,7 +128,7 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 <text class="c11" x="30" y="406" textLength="81">Libraries</text>
 <path class="c10" transform="translate(903 392)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(12 411)" d="M4.5 0v19"/>
-<text class="c2" x="48" y="425" textLength="81">Navidrome</text>
+<text class="c2" x="48" y="425" textLength="99">Home server</text>
 <text class="c2" x="264" y="425" textLength="81">16 albums</text>
 <path class="c10" transform="translate(903 411)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(12 430)" d="M4.5 0v19"/>
@@ -148,8 +148,8 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 <path class="c10" transform="translate(903 506)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
 <path class="c1" transform="translate(12 525)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(21 525)" d="M0 9.5h9"/>
-<text class="c11" x="39" y="539" textLength="288">Paused · 1 of 6 · Navidrome FLAC</text>
-<path class="c1" transform="translate(336 525)" d="M0 9.5h567"/>
+<text class="c11" x="39" y="539" textLength="306">Paused · 1 of 6 · Home server FLAC</text>
+<path class="c1" transform="translate(354 525)" d="M0 9.5h549"/>
 <path class="c1" transform="translate(903 525)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(12 544)" d="M4.5 0v19"/>
 <text class="c2 b" x="30" y="558" textLength="180">Harbour, Before Dawn</text>

@@ -55,8 +55,8 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 <text class="c11" x="498" y="26" textLength="72">5 Search</text>
 <text class="c11" x="588" y="26" textLength="81">6 Playing</text>
 <text class="c11" x="687" y="26" textLength="45">7 New</text>
-<text class="c12 m" x="808.5" y="26">●</text>
-<text class="c12" x="822" y="26" textLength="81">Navidrome</text>
+<text class="c12 m" x="790.5" y="26">●</text>
+<text class="c12" x="804" y="26" textLength="99">Home server</text>
 <path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
 <text class="c3 b" x="39" y="45" textLength="54">Albums</text>
@@ -65,7 +65,7 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 <path class="c10" transform="translate(498 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(507 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(516 31)" d="M0 9.5h9"/>
-<text class="c11" x="534" y="45" textLength="351">Lanterns for the Tide · Navidrome FLAC…</text>
+<text class="c11" x="534" y="45" textLength="351">Lanterns for the Ti… · Home server FLA…</text>
 <path class="c1" transform="translate(894 31)" d="M0 9.5h9"/>
 <path class="c1" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <rect class="c1" x="516" y="50" width="387" height="19"/>
@@ -217,8 +217,8 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 <path class="c1" transform="translate(903 392)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
 <path class="c1" transform="translate(12 411)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(21 411)" d="M0 9.5h9"/>
-<text class="c11" x="39" y="425" textLength="288">Paused · 1 of 6 · Navidrome FLAC</text>
-<path class="c1" transform="translate(336 411)" d="M0 9.5h567"/>
+<text class="c11" x="39" y="425" textLength="306">Paused · 1 of 6 · Home server FLAC</text>
+<path class="c1" transform="translate(354 411)" d="M0 9.5h549"/>
 <path class="c1" transform="translate(903 411)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(12 430)" d="M4.5 0v19"/>
 <text class="c2 b" x="30" y="444" textLength="180">Harbour, Before Dawn</text>

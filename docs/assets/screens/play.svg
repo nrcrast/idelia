@@ -137,8 +137,8 @@ g{animation:14.36s step-end infinite}
 <text class="c11" x="498" y="26" textLength="72">5 Search</text>
 <text class="c11" x="588" y="26" textLength="81">6 Playing</text>
 <text class="c11" x="687" y="26" textLength="45">7 New</text>
-<text class="c12 m" x="808.5" y="26">●</text>
-<text class="c12" x="822" y="26" textLength="81">Navidrome</text>
+<text class="c12 m" x="790.5" y="26">●</text>
+<text class="c12" x="804" y="26" textLength="99">Home server</text>
 <path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
 <text class="c3 b" x="39" y="45" textLength="36">Home</text>
@@ -397,7 +397,7 @@ g{animation:14.36s step-end infinite}
 <path class="c10" transform="translate(498 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(507 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(516 31)" d="M0 9.5h9"/>
-<text class="c11" x="534" y="45" textLength="351">Voltage Garden · Navidrome MP3 · 2015 …</text>
+<text class="c11" x="534" y="45" textLength="351">Voltage Garden · Home server MP3 · 201…</text>
 <path class="c1" transform="translate(894 31)" d="M0 9.5h9"/>
 <path class="c1" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 </g>
@@ -499,7 +499,7 @@ g{animation:14.36s step-end infinite}
 <path class="c10" transform="translate(498 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(507 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(516 31)" d="M0 9.5h9"/>
-<text class="c11" x="534" y="45" textLength="351">Voltage Garden · Navidrome MP3 · 2015 …</text>
+<text class="c11" x="534" y="45" textLength="351">Voltage Garden · Home server MP3 · 201…</text>
 <path class="c1" transform="translate(894 31)" d="M0 9.5h9"/>
 <path class="c1" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <rect class="c2" x="57" y="50" width="9" height="19"/>
@@ -629,7 +629,7 @@ g{animation:14.36s step-end infinite}
 <path class="c10" transform="translate(498 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(507 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(516 31)" d="M0 9.5h9"/>
-<text class="c11" x="534" y="45" textLength="351">Forecasts · Navidrome FLAC · 2024 · 4 …</text>
+<text class="c11" x="534" y="45" textLength="351">Forecasts · Home server FLAC · 2024 · …</text>
 <path class="c1" transform="translate(894 31)" d="M0 9.5h9"/>
 <path class="c1" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <rect class="c2" x="66" y="50" width="9" height="19"/>
@@ -830,8 +830,8 @@ g{animation:14.36s step-end infinite}
 <text class="c11" x="498" y="26" textLength="72">5 Search</text>
 <text class="c11" x="588" y="26" textLength="81">6 Playing</text>
 <text class="c11" x="687" y="26" textLength="45">7 New</text>
-<text class="c12 m" x="808.5" y="26">●</text>
-<text class="c12" x="822" y="26" textLength="81">Navidrome</text>
+<text class="c12 m" x="790.5" y="26">●</text>
+<text class="c12" x="804" y="26" textLength="99">Home server</text>
 <path class="c10" transform="translate(12 373)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(498 373)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(507 373)" d="M4.5 0v19"/>
@@ -860,7 +860,7 @@ g{animation:14.36s step-end infinite}
 <path class="c10" transform="translate(498 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(507 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(516 31)" d="M0 9.5h9"/>
-<text class="c11" x="534" y="45" textLength="351">Lanterns for the Tide · Navidrome FLAC…</text>
+<text class="c11" x="534" y="45" textLength="351">Lanterns for the Ti… · Home server FLA…</text>
 <path class="c1" transform="translate(894 31)" d="M0 9.5h9"/>
 <path class="c1" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
@@ -906,8 +906,8 @@ g{animation:14.36s step-end infinite}
 <path class="c1" transform="translate(903 50)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 449)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(21 449)" d="M0 9.5h9"/>
-<text class="c11" x="39" y="463" textLength="297">Playing · 1 of 6 · Navidrome FLAC</text>
-<path class="c1" transform="translate(345 449)" d="M0 9.5h558"/>
+<text class="c11" x="39" y="463" textLength="315">Playing · 1 of 6 · Home server FLAC</text>
+<path class="c1" transform="translate(363 449)" d="M0 9.5h540"/>
 <path class="c1" transform="translate(903 449)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(12 468)" d="M4.5 0v19"/>
 <text class="c2 b" x="30" y="482" textLength="180">Harbour, Before Dawn</text>
@@ -1173,8 +1173,8 @@ g{animation:14.36s step-end infinite}
 <text class="c11" x="498" y="26" textLength="72">5 Search</text>
 <text class="c0" x="588" y="26" textLength="81">6 Playing</text>
 <text class="c11" x="687" y="26" textLength="45">7 New</text>
-<text class="c12 m" x="808.5" y="26">●</text>
-<text class="c12" x="822" y="26" textLength="81">Navidrome</text>
+<text class="c12 m" x="790.5" y="26">●</text>
+<text class="c12" x="804" y="26" textLength="99">Home server</text>
 <path class="c1" transform="translate(12 278)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(363 278)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(372 278)" d="M4.5 0v19"/>
@@ -1215,7 +1215,7 @@ g{animation:14.36s step-end infinite}
 <path class="c10" transform="translate(372 430)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(903 430)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 449)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="463" textLength="126">Navidrome FLAC</text>
+<text class="c11" x="30" y="463" textLength="144">Home server FLAC</text>
 <path class="c1" transform="translate(363 449)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(372 449)" d="M4.5 0v19"/>
 <path class="c10" transform="translate(903 449)" d="M4.5 0v19"/>

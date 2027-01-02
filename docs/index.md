@@ -6,8 +6,8 @@ tab: Start
 
 # ♫ idelia
 
-A music player for the terminal and the browser. It plays from [Navidrome](https://www.navidrome.org) and other
-servers with the Subsonic API, from [Plex](usage.md#plex), and in a terminal also from folders on your computer.
+A music player for the terminal and the browser. It plays from any
+[music server with the Subsonic API](usage.md#music-servers), from [Plex](usage.md#plex), and in a terminal also from folders on your computer.
 
 ![idelia: an album is found and played, then its cover, the queue and the lyrics](assets/screens/play.svg)
 

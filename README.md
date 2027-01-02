@@ -1,8 +1,8 @@
 # idelia
 
 A music player for the terminal and the browser. It plays from
-[Navidrome](https://www.navidrome.org) and other servers with the Subsonic API, and
-from [Plex](https://www.plex.tv). In a terminal, it also plays from folders on your computer. Show each library by
+any music server with the Subsonic API, such as [Navidrome](https://www.navidrome.org),
+and from [Plex](https://www.plex.tv). In a terminal, it also plays from folders on your computer. Show each library by
 itself, or all of them as one.
 
 ![idelia: an album is found and played, then its cover, the queue and the lyrics](docs/assets/screens/play.svg)
@@ -52,7 +52,7 @@ commands:
     idelia suggest --tracks --last-week   # last week's again
 
 This needs an account at [ListenBrainz](https://listenbrainz.org) that your plays
-go to. Navidrome can send them there; Plex needs another program for that. No token is needed. ListenBrainz learns the
+go to. Many music servers can send them there; Plex needs another program for that. No token is needed. ListenBrainz learns the
 user name and which artists are looked up, and nothing is asked before you give
 the name.
 

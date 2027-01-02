@@ -57,7 +57,7 @@ func run(day string) error {
 		OpenLink: func(string) error { return fmt.Errorf("the demo opens no browser") },
 		Look:     theme.Terminal{Dark: lipgloss.HasDarkBackground(os.Stdin, os.Stdout), Colours: colorprofile.Detect(os.Stdout, os.Environ())}}
 	if err := config.Save(o.ConfigPath, config.Config{ListenBrainz: demo.User, Libraries: []config.Library{
-		{Name: "Navidrome", Type: config.TypeSubsonic, URL: srv.URL, User: cred.User, Salt: cred.Salt, Token: cred.Token}}}); err != nil {
+		{Name: "Home server", Type: config.TypeSubsonic, URL: srv.URL, User: cred.User, Salt: cred.Salt, Token: cred.Token}}}); err != nil {
 		return err
 	}
 	a, end, err := app.New(o)

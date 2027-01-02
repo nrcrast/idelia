@@ -16,7 +16,7 @@ flowchart LR
     end
     subgraph home["Always on, such as a NAS"]
         server["<b>idelia server</b><br/>optional"]
-        music["<b>Music server</b><br/>such as Navidrome or Plex"]
+        music["<b>Music server</b><br/>Subsonic API or Plex"]
         plugin["<b>Plugins</b><br/>your own programs"]
     end
     files[("Folders with music")]
@@ -42,7 +42,7 @@ An arrow points from the part that asks to the part that answers. Parts with a t
 | **idelia in a terminal** | plays from music servers and folders | Linux and macOS, with [mpv](https://mpv.io) |
 | **Web player** | the same screens in a desktop browser, without folders | [idelia.cra.st](https://idelia.cra.st), or your idelia server |
 | **idelia server** | shares wishes, stations and suggestions between your devices, and makes the weekly list | a container or a program on a computer that is always on |
-| **Music server** | has your music and playlists, and counts plays | where you have it now. Navidrome and others with the Subsonic API work, and [Plex](usage.md#plex). |
+| **Music server** | has your music and playlists, and counts plays | where you have it now. It needs the [Subsonic API](usage.md#music-servers), or it is [Plex](usage.md#plex). |
 | **Plugin** | adds something of your own, such as a way to get the music you want | where you like |
 
 ## Which parts do you need?
