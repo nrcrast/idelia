@@ -83,10 +83,10 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 <path class="c3" transform="translate(156 278)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(750 278)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(156 297)" d="M4.5 0v19"/>
-<text class="c11" x="192" y="311" textLength="513">Navidrome or another Subsonic server. idelia doesn&#39;t save</text>
+<text class="c11" x="192" y="311" textLength="468">Any server with the Subsonic API, such as Navidrome.</text>
 <path class="c3" transform="translate(750 297)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(156 316)" d="M4.5 0v19"/>
-<text class="c11" x="192" y="330" textLength="117">the password.</text>
+<text class="c11" x="192" y="330" textLength="297">idelia doesn&#39;t save the password.</text>
 <path class="c3" transform="translate(750 316)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(156 335)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(750 335)" d="M4.5 0v19"/>

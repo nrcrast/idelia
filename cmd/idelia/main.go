@@ -1,4 +1,4 @@
-// Command idelia plays music from a Navidrome or other Subsonic server in the
+// Command idelia plays music from music servers and folders in the
 // terminal. "idelia suggest" prints music the user may like, and "idelia
 // covers" shows how covers look in this terminal. "idelia serve" is the server
 // that several devices share things through, and "idelia pair" lets one in.

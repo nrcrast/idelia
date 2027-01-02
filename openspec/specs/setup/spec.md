@@ -7,7 +7,7 @@ Leads the user through the first start, and keeps the settings and the password.
 ## Requirements
 
 ### Requirement: First start
-Without a config, idelia SHALL ask for a first library: a server's address, user name and password, or a folder. It SHALL check that it works before saving. More libraries SHALL be added in the app the same way.
+Without a config, idelia SHALL ask for a first library: a server's address, user name and password, a Plex server, or a folder. It SHALL check that it works before saving. More libraries SHALL be added in the app the same way.
 
 #### Scenario: Wrong password
 - **WHEN** the server refuses the password
@@ -16,6 +16,10 @@ Without a config, idelia SHALL ask for a first library: a server's address, user
 #### Scenario: Only local files
 - **WHEN** the user gives a folder and no server
 - **THEN** idelia works without any network connection
+
+#### Scenario: Only Plex
+- **WHEN** the user chooses Plex and signs in there
+- **THEN** idelia starts with that music, without asking for an address or a password
 
 ### Requirement: mpv missing
 If mpv is missing or too old, idelia SHALL say so and how to install it, and browsing SHALL still work.

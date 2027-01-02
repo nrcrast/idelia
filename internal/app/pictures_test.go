@@ -52,7 +52,7 @@ func invented(t *testing.T, look theme.Terminal) (*subsonictest.Server, *httptes
 	t.Cleanup(lb.Close)
 	return srv, lb, func(change func(*config.Config)) app.Options {
 		cred := subsonic.NewCredentials(subsonictest.User, subsonictest.Password)
-		c := config.Config{Libraries: []config.Library{{Name: "Navidrome", Type: config.TypeSubsonic, URL: srv.URL, User: cred.User, Salt: cred.Salt, Token: cred.Token}}, ListenBrainz: demo.User}
+		c := config.Config{Libraries: []config.Library{{Name: "Home server", Type: config.TypeSubsonic, URL: srv.URL, User: cred.User, Salt: cred.Salt, Token: cred.Token}}, ListenBrainz: demo.User}
 		if change != nil {
 			change(&c)
 		}

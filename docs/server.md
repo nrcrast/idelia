@@ -23,7 +23,7 @@ The idelia server doesn't replace your music server. idelia in a terminal still 
 
 ## Set it up
 
-You need Docker with Compose, and a music server such as Navidrome or Plex.
+You need Docker with Compose, and a [music server](usage.md#music-servers) or [Plex](usage.md#plex).
 
 1. **Get the file.** Save [compose.yaml](https://github.com/nrcrast/idelia/blob/main/compose.yaml) in an empty folder
    on the server.

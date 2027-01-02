@@ -55,8 +55,8 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 <text class="c11" x="498" y="26" textLength="72">5 Search</text>
 <text class="c11" x="588" y="26" textLength="81">6 Playing</text>
 <text class="c0" x="687" y="26" textLength="45">7 New</text>
-<text class="c12 m" x="808.5" y="26">●</text>
-<text class="c12" x="822" y="26" textLength="81">Navidrome</text>
+<text class="c12 m" x="790.5" y="26">●</text>
+<text class="c12" x="804" y="26" textLength="99">Home server</text>
 <path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
 <text class="c3 b" x="39" y="45" textLength="81">New music</text>

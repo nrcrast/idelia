@@ -15,6 +15,14 @@ idelia asks where your music is: on a server, on [Plex](#plex), or in a folder. 
 
 ![The first screen: a server, Plex or a folder, its address, and the login](assets/screens/setup.svg)
 
+## Music servers
+
+idelia works with any music server that has the Subsonic API, version 1.13 or later. Many servers have it, such as
+[Navidrome](https://www.navidrome.org), with which idelia is tested. Type the address of the server, your user name
+and your password.
+
+Some servers don't have lyrics, similar artists or loudness values. idelia then does without them.
+
 ## Plex
 
 idelia plays from a Plex server of your own. Servers that others share with you don't work. You sign in on Plex's own
@@ -103,9 +111,9 @@ recently changed.
 
 **Recently changed** has albums that were added or whose files changed, such as
 an album you replaced with a FLAC copy. For a folder, idelia goes by the dates of
-the files. For Navidrome, it goes by the server's own list of newest albums, up to
-500. That list follows changes only if `RecentlyAddedByModTime` is on in
-Navidrome's settings; otherwise it has the order in which albums were added.
+the files. For a music server, it goes by the server's own list of newest albums, up to
+500. Often that is only the order in which albums were added. In Navidrome, the list
+also follows changes if `RecentlyAddedByModTime` is on in its settings.
 
 With several libraries, the name of a library stands beside an album only if that
 tells you something. If nearly everything is on your server, only the albums that
@@ -168,7 +176,7 @@ Home".
 
 `7` shows music you don't have, with the reason for each. Press Enter there once and
 type your [ListenBrainz](https://listenbrainz.org) user name; your plays have to go
-there. Navidrome can do that; Plex needs another program for it. Before that, nothing is asked. After it, ListenBrainz
+there. Many music servers can do that; Plex needs another program for it. Before that, nothing is asked. After it, ListenBrainz
 learns the name and which artists are looked up, once a day. The first time takes up
 to a minute, in the background.
 
@@ -204,7 +212,7 @@ A library can be kept apart, for music you only want to try:
 
 ```yaml
 libraries:
-  - name: Navidrome
+  - name: Server
     folder: Main        # one of the libraries on the server
     # type, url, user, salt and token as before
   - name: To try
@@ -441,7 +449,7 @@ and changed albums show by themselves, and your place in the lists stays. Folder
 on this computer are only read when idelia starts and with `r` or `f`.
 
 `f` makes the server look for new and changed files first. You can go on using idelia
-until it is done; then it says how many albums are new. Navidrome allows this only
+until it is done; then it says how many albums are new. Some servers allow this only
 for administrators. Folders are read again at once. With `v` you choose which
 libraries that is for.
 

@@ -250,7 +250,7 @@ func (s *setup) check() tea.Cmd {
 		try = func(ctx context.Context) (config.Library, error) {
 			if via != nil {
 				cred := subsonic.NewCredentials(user, password)
-				l := api.Library{Name: free("Navidrome"), URL: address, User: user, Salt: cred.Salt, Token: cred.Token}
+				l := api.Library{Name: free("Server"), URL: address, User: user, Salt: cred.Salt, Token: cred.Token}
 				if err := via.SetLibrary(ctx, l); err != nil {
 					return config.Library{}, err
 				}
@@ -535,9 +535,9 @@ func (s *setup) view(width, height int) string {
 		add(label.Render("Address")+s.inputs[fieldAddress].View(),
 			label.Render("User name")+s.inputs[fieldUser].View(),
 			label.Render("Password")+s.inputs[fieldPassword].View())
-		note = "Navidrome or another Subsonic server. idelia doesn't save the password."
+		note = "Any server with the Subsonic API, such as Navidrome. idelia doesn't save the password."
 		if s.via != nil {
-			note = "Navidrome or another Subsonic server. Type the address that the idelia server uses. Only the idelia server gets the login."
+			note = "Any server with the Subsonic API. Type the address that the idelia server uses. Only the idelia server gets the login."
 		}
 	}
 	if s.page {

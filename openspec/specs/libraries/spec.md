@@ -7,7 +7,7 @@ Where the music comes from: servers and folders, shown separately or mixed, with
 ## Requirements
 
 ### Requirement: Libraries
-idelia SHALL support any number of libraries, each with a name, and each either a Subsonic server such as Navidrome or a folder of music files on this machine. A library that can't be reached SHALL be marked with the reason, and the others SHALL keep working.
+idelia SHALL support any number of libraries, each with a name, and each a server with the Subsonic API, a Plex server or a folder of music files on this machine. A library that can't be reached SHALL be marked with the reason, and the others SHALL keep working.
 
 #### Scenario: Server down
 - **WHEN** the server can't be reached and a local folder is also set up
