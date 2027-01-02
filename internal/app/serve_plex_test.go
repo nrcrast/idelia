@@ -413,6 +413,8 @@ func TestServerPlexFromTerminal(t *testing.T) {
 	if err := config.Save(o.ConfigPath, c); err != nil {
 		t.Fatal(err)
 	}
+	opened := make(chan string, 1)
+	o.OpenLink = func(at string) error { opened <- at; return nil }
 	s := startHome(t, 130, 44, o)
 	s.toServer()
 	s.sees("Let it use Plex")
@@ -420,6 +422,9 @@ func TestServerPlexFromTerminal(t *testing.T) {
 	s.sees("Let the idelia server play from Plex", "Get a code")
 	s.press("enter")
 	s.sees("A B 1 2")
+	if at := <-opened; at != plex.Link {
+		t.Errorf("opened %q", at)
+	}
 	srv.Type()
 	s.sees("The idelia server uses Attic")
 	if ls := mustLoad(t, filepath.Join(h.dir, "config.yaml")).Libraries; len(ls) != 1 || ls[0].Type != config.TypePlex {
