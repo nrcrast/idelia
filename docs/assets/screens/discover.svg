@@ -75,11 +75,11 @@ g{animation:11.30s step-end infinite}
 <text class="c3 b" x="39" y="26" textLength="54">idelia</text>
 <text class="c0" x="120" y="26" textLength="54">1 Home</text>
 <text class="c4" x="192" y="26" textLength="72">2 Albums</text>
-<text class="c4" x="282" y="26" textLength="81">3 Artists</text>
-<text class="c4" x="381" y="26" textLength="99">4 Playlists</text>
-<text class="c4" x="498" y="26" textLength="72">5 Search</text>
-<text class="c4" x="588" y="26" textLength="81">6 Playing</text>
-<text class="c4" x="687" y="26" textLength="45">7 New</text>
+<text class="c4" x="273" y="26" textLength="81">3 Artists</text>
+<text class="c4" x="363" y="26" textLength="99">4 Playlists</text>
+<text class="c4" x="471" y="26" textLength="72">5 Search</text>
+<text class="c4" x="552" y="26" textLength="81">6 Playing</text>
+<text class="c4" x="642" y="26" textLength="117">7 Suggestions</text>
 <text class="c3 m" x="790.5" y="26">●</text>
 <text class="c3" x="804" y="26" textLength="99">Home server</text>
 <path class="c3" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
@@ -227,9 +227,9 @@ g{animation:11.30s step-end infinite}
 <g id="g6">
 <path class="c3" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c3" transform="translate(21 31)" d="M0 9.5h9"/>
-<text class="c3 b" x="39" y="45" textLength="81">New music</text>
-<text class="c4" x="129" y="45" textLength="153">· week of 15 June</text>
-<path class="c3" transform="translate(291 31)" d="M0 9.5h612"/>
+<text class="c3 b" x="39" y="45" textLength="99">Suggestions</text>
+<text class="c4" x="147" y="45" textLength="153">· week of 15 June</text>
+<path class="c3" transform="translate(309 31)" d="M0 9.5h594"/>
 <path class="c3" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c3 b" x="30" y="64" textLength="81">This week</text>
@@ -359,8 +359,8 @@ g{animation:11.30s step-end infinite}
 <g id="g11">
 <path class="c1" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(21 31)" d="M0 9.5h9"/>
-<text class="c4" x="39" y="45" textLength="243">New music · week of 15 June</text>
-<path class="c1" transform="translate(291 31)" d="M0 9.5h612"/>
+<text class="c4" x="39" y="45" textLength="261">Suggestions · week of 15 June</text>
+<path class="c1" transform="translate(309 31)" d="M0 9.5h594"/>
 <path class="c1" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(12 50)" d="M4.5 0v19"/>
 <text class="c3 b" x="30" y="64" textLength="81">This week</text>
@@ -600,25 +600,25 @@ g{animation:11.30s step-end infinite}
 <path class="c3" transform="translate(903 202)" d="M4.5 0v19"/>
 </g>
 <g id="g16" class="z">
-<rect class="c3" x="678" y="12" width="63" height="19"/>
+<rect class="c3" x="624" y="12" width="135" height="19"/>
 <text class="c3 b m" x="25.5" y="26">♫</text>
 <text class="c3 b" x="39" y="26" textLength="54">idelia</text>
 <text class="c4" x="120" y="26" textLength="54">1 Home</text>
-<text class="c4" x="192" y="26" textLength="72">2 Albums</text>
-<text class="c4" x="282" y="26" textLength="81">3 Artists</text>
-<text class="c4" x="381" y="26" textLength="99">4 Playlists</text>
-<text class="c4" x="498" y="26" textLength="72">5 Search</text>
-<text class="c4" x="588" y="26" textLength="81">6 Playing</text>
-<text class="c0" x="687" y="26" textLength="45">7 New</text>
+<text class="c4" x="183" y="26" textLength="72">2 Albums</text>
+<text class="c4" x="264" y="26" textLength="81">3 Artists</text>
+<text class="c4" x="354" y="26" textLength="99">4 Playlists</text>
+<text class="c4" x="462" y="26" textLength="72">5 Search</text>
+<text class="c4" x="543" y="26" textLength="81">6 Playing</text>
+<text class="c0" x="633" y="26" textLength="117">7 Suggestions</text>
 <text class="c3 m" x="790.5" y="26">●</text>
 <text class="c3" x="804" y="26" textLength="99">Home server</text>
 </g>
 <g id="g17" class="z">
 <path class="c3" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c3" transform="translate(21 31)" d="M0 9.5h9"/>
-<text class="c3 b" x="39" y="45" textLength="81">New music</text>
-<text class="c4" x="129" y="45" textLength="153">· week of 15 June</text>
-<path class="c3" transform="translate(291 31)" d="M0 9.5h612"/>
+<text class="c3 b" x="39" y="45" textLength="99">Suggestions</text>
+<text class="c4" x="147" y="45" textLength="153">· week of 15 June</text>
+<path class="c3" transform="translate(309 31)" d="M0 9.5h594"/>
 <path class="c3" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c3" transform="translate(12 430)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
 <path class="c3" transform="translate(21 430)" d="M0 9.5h882"/>
@@ -640,7 +640,7 @@ g{animation:11.30s step-end infinite}
 </g>
 <g id="g18" class="z">
 <path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
-<text class="c3 b" x="30" y="64" textLength="144">Similar artists&#39;</text>
+<text class="c3 b" x="30" y="64" textLength="270">New releases · similar artists</text>
 <path class="c3" transform="translate(903 50)" d="M4.5 0v19"/>
 <path class="c3" transform="translate(12 69)" d="M4.5 0v19"/>
 <text class="c2" x="30" y="83" textLength="81">Antipodes</text>

@@ -1,6 +1,6 @@
 ---
 title: Contributing
-nav_order: 9
+nav_order: 34
 tab: Inside
 ---
 
@@ -54,12 +54,38 @@ settings. It makes no sound.
 
 [Components](components.md) explains the packages.
 
+## Names
+
+Each feature has one name. Use it in the program, the documentation, messages, tests and pull requests.
+
+| Name | What it is | Don't write |
+| --- | --- | --- |
+| **Suggestions** | music that the user doesn't have, on screen `7` | recommendations, new music, discoveries |
+| **This week** | the list of 25 suggested tracks | tracks of the week, weekly list |
+| **New releases** | suggested releases, by artists the user likes and by similar artists | |
+| **Wishlist**, **wish** | what the user wants, and one item of it | wanted music, favourites |
+| **Scan for new files** | what `f` does | find new music |
+| **Library** | a music server, Plex or a folder that idelia uses | source, place |
+| **Music server** | a server with the Subsonic API, or Plex | the name of one product |
+| **idelia server** | `idelia serve` | hub, sync server |
+| **Device** | a terminal or browser with idelia | computer, client |
+| **Plugin** | a program that works with the idelia server | add-on, extension |
+| **Playing**, **Queue**, **Up next** | screen `6`, the list on it, and the part that the user added | play queue |
+| **Radio** | music like an artist, album or track | |
+| **Station** | a genre and years, saved on Home | |
+| **Track** | one piece of music | song |
+
+- A screen, its page in the documentation and its heading have the same name.
+- "This computer" is right for files that are only there.
+- Commands, settings in the config file, and the calls for plugins keep their names, so that nothing breaks.
+  Examples are `idelia suggest`, `hand_over` and `wanted`.
+- Add the name of a new feature to this table first. A test looks for some of the names to avoid.
+
 ## Change the code
 
 - **Tests:** add one that fails without your change. Most tests in `internal/app` start the real program in a virtual
   terminal, press keys, and read the screen. They need mpv, and no music server.
 - **Both players:** a change to the screens also changes the web player. Try both.
-- **Music servers:** write "music server" in the program, not the name of one.
 - **Dependencies:** ask in an issue before you add one.
 - **Larger changes** have a short plan in `openspec/changes`: why, what the program must do, and the steps.
 
@@ -68,6 +94,8 @@ settings. It makes no sound.
 The pages are Markdown files in `docs`. The link "Change this page" at the end of each page opens its file on GitHub.
 
 - Describe idelia as it is now.
+- Use the [names](#names) above.
+- One page is about one feature. Titles and headings have one to four words, because the sidebar shows them.
 - Use short sentences and common words.
 - Use ordinary Markdown, without HTML.
 

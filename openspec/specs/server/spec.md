@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A server at home that is always on keeps what the user's devices share, and makes the lists of new music.
+A server at home that is always on keeps what the user's devices share, and makes suggestions.
 
 ## Requirements
 
@@ -80,7 +80,7 @@ there are no new ones.
 - **THEN** the server has the new list
 
 #### Scenario: Asking for new lists
-- **WHEN** the user presses `r` on the screen for new music
+- **WHEN** the user presses `r` on the Suggestions screen
 - **THEN** the server makes them, and they appear without another key
 
 ### Requirement: Setup from idelia

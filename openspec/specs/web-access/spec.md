@@ -35,7 +35,7 @@ Pages of other sites SHALL NOT be able to use the server, apart from idelia.cra.
 - **WHEN** a page from another site calls the server
 - **THEN** it is refused
 
-### Requirement: The same new music
+### Requirement: The same suggestions
 A paired page SHALL show and change the same wishlist, reactions, stations and lists as the user's other devices.
 
 #### Scenario: A wish in the browser

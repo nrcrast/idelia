@@ -327,7 +327,7 @@ func (k keeper) hand(ctx context.Context, fetch bool) error {
 		_, failed := k.update(ctx, func(f *sharedFile) {
 			f.NoHand = ""
 			if err != nil {
-				err = errors.New("the idelia server couldn't hand the suggestions over: " + music.Printable(err.Error()))
+				err = errors.New("the idelia server couldn't send the suggestions: " + music.Printable(err.Error()))
 				f.NoHand = err.Error()
 			}
 		})

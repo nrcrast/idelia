@@ -72,7 +72,7 @@ func (a *App) syncDue() tea.Cmd {
 		return nil
 	}
 	due := a.syncing.next
-	if a.tab == tabNew {
+	if a.tab == tabSuggestions {
 		due = a.syncing.soon
 	}
 	if time.Now().Before(due) {

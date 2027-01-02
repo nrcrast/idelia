@@ -111,11 +111,11 @@ g{animation:14.36s step-end infinite}
 <text class="c3 b" x="39" y="26" textLength="54">idelia</text>
 <text class="c0" x="120" y="26" textLength="54">1 Home</text>
 <text class="c4" x="192" y="26" textLength="72">2 Albums</text>
-<text class="c4" x="282" y="26" textLength="81">3 Artists</text>
-<text class="c4" x="381" y="26" textLength="99">4 Playlists</text>
-<text class="c4" x="498" y="26" textLength="72">5 Search</text>
-<text class="c4" x="588" y="26" textLength="81">6 Playing</text>
-<text class="c4" x="687" y="26" textLength="45">7 New</text>
+<text class="c4" x="273" y="26" textLength="81">3 Artists</text>
+<text class="c4" x="363" y="26" textLength="99">4 Playlists</text>
+<text class="c4" x="471" y="26" textLength="72">5 Search</text>
+<text class="c4" x="552" y="26" textLength="81">6 Playing</text>
+<text class="c4" x="642" y="26" textLength="117">7 Suggestions</text>
 <text class="c3 m" x="790.5" y="26">●</text>
 <text class="c3" x="804" y="26" textLength="99">Home server</text>
 <path class="c3" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
@@ -794,16 +794,16 @@ g{animation:14.36s step-end infinite}
 <path class="c1" transform="translate(903 487)" d="M4.5 0v19"/>
 </g>
 <g id="g17">
-<rect class="c3" x="183" y="12" width="90" height="19"/>
+<rect class="c3" x="174" y="12" width="90" height="19"/>
 <text class="c3 b m" x="25.5" y="26">♫</text>
 <text class="c3 b" x="39" y="26" textLength="54">idelia</text>
 <text class="c4" x="120" y="26" textLength="54">1 Home</text>
-<text class="c0" x="192" y="26" textLength="72">2 Albums</text>
-<text class="c4" x="282" y="26" textLength="81">3 Artists</text>
-<text class="c4" x="381" y="26" textLength="99">4 Playlists</text>
-<text class="c4" x="498" y="26" textLength="72">5 Search</text>
-<text class="c4" x="588" y="26" textLength="81">6 Playing</text>
-<text class="c4" x="687" y="26" textLength="45">7 New</text>
+<text class="c0" x="183" y="26" textLength="72">2 Albums</text>
+<text class="c4" x="273" y="26" textLength="81">3 Artists</text>
+<text class="c4" x="363" y="26" textLength="99">4 Playlists</text>
+<text class="c4" x="471" y="26" textLength="72">5 Search</text>
+<text class="c4" x="552" y="26" textLength="81">6 Playing</text>
+<text class="c4" x="642" y="26" textLength="117">7 Suggestions</text>
 <text class="c3 m" x="790.5" y="26">●</text>
 <text class="c3" x="804" y="26" textLength="99">Home server</text>
 <path class="c3" transform="translate(12 373)" d="M4.5 0v19"/>
@@ -1132,16 +1132,16 @@ g{animation:14.36s step-end infinite}
 <text class="c2" x="867" y="520" textLength="36">4:12</text>
 </g>
 <g id="g34" class="z">
-<rect class="c3" x="579" y="12" width="99" height="19"/>
+<rect class="c3" x="534" y="12" width="99" height="19"/>
 <text class="c3 b m" x="25.5" y="26">♫</text>
 <text class="c3 b" x="39" y="26" textLength="54">idelia</text>
 <text class="c4" x="120" y="26" textLength="54">1 Home</text>
-<text class="c4" x="192" y="26" textLength="72">2 Albums</text>
-<text class="c4" x="282" y="26" textLength="81">3 Artists</text>
-<text class="c4" x="381" y="26" textLength="99">4 Playlists</text>
-<text class="c4" x="498" y="26" textLength="72">5 Search</text>
-<text class="c0" x="588" y="26" textLength="81">6 Playing</text>
-<text class="c4" x="687" y="26" textLength="45">7 New</text>
+<text class="c4" x="183" y="26" textLength="72">2 Albums</text>
+<text class="c4" x="264" y="26" textLength="81">3 Artists</text>
+<text class="c4" x="354" y="26" textLength="99">4 Playlists</text>
+<text class="c4" x="462" y="26" textLength="72">5 Search</text>
+<text class="c0" x="543" y="26" textLength="81">6 Playing</text>
+<text class="c4" x="642" y="26" textLength="117">7 Suggestions</text>
 <text class="c3 m" x="790.5" y="26">●</text>
 <text class="c3" x="804" y="26" textLength="99">Home server</text>
 <path class="c1" transform="translate(12 278)" d="M4.5 0v19"/>

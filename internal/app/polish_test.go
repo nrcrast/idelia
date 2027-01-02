@@ -15,7 +15,7 @@ func TestNarrowHomeNamesItsParts(t *testing.T) {
 	s := startHome(t, 80, 24, o)
 	s.sees("│ Rediscover  ", "│ Stations  ", "│ Recently changed  ")
 	s.press("m")
-	s.sees("* 1", "2 Albums", "7 New") // marks don't push the screens away
+	s.sees("* 1", "2 Albums", "7 Suggestions") // marks don't push the screens away
 }
 
 func TestServerGoneStaysVisible(t *testing.T) {
@@ -27,7 +27,7 @@ func TestServerGoneStaysVisible(t *testing.T) {
 		s.sees("Alpha album", "Demos")
 		srv.SetDown(true)
 		s.press("r")
-		s.sees("✕ Far", "Home · without Far, which can't be read", "7 New")
+		s.sees("✕ Far", "Home · without Far, which can't be read", "7 Suggestions")
 		s.press("2")
 		s.sees("without Far")
 		srv.SetDown(false)
@@ -65,7 +65,7 @@ func TestHelpFits(t *testing.T) {
 		}
 		// The ends of long texts (which can be on two rows), and nothing in the
 		// first column.
-		for _, want := range []string{"1 to 7", "scan its files", "before the rest", "quit"} {
+		for _, want := range []string{"1 to 7", "scan for new files", "before the rest", "quit"} {
 			if !strings.Contains(strings.Join(strings.Fields(all.String()), " "), want) && (w == 80 || w == 200) {
 				t.Errorf("%d: no %q", w, want)
 			}

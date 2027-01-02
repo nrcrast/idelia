@@ -22,10 +22,10 @@ Tracks and albums that are in a library not kept apart SHALL be left out of what
 
 #### Scenario: Added since Monday
 - **WHEN** the user adds an album to their library after the week's list was made
-- **THEN** its track is no longer handed over, and stays on the New screen as there
+- **THEN** its track is no longer handed over, and stays on the Suggestions screen as there
 
 #### Scenario: On a compilation
-- **WHEN** the user has a track of the week only on a compilation
+- **WHEN** the user has a track in This week only on a compilation
 - **THEN** it isn't handed over
 
 #### Scenario: A wish for an owned album
@@ -40,7 +40,7 @@ The command SHALL NOT hold up the screen, and SHALL be ended after 30 seconds. I
 - **THEN** idelia works as usual, and hands over the latest state when it can
 
 ### Requirement: Arrived tracks play
-On the New screen and on Home, a track of the week that is in any library SHALL be marked as there, and Enter SHALL play it. Otherwise Enter SHALL open the search as before.
+On the Suggestions screen and on Home, a track in This week that is in any library SHALL be marked as there, and Enter SHALL play it. Otherwise Enter SHALL open the search as before.
 
 #### Scenario: Some have arrived
 - **WHEN** 10 of 25 tracks are in a library

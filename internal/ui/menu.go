@@ -171,9 +171,9 @@ func (a *App) itemMenu() (name, kind string, items []menuItem) {
 		}
 		add("i", "why it is suggested")
 		if a.tab == tabHome {
-			items = append(items, menuItem{label: "show all new music", run: func() tea.Cmd { return a.changeTab(tabNew) }})
+			items = append(items, menuItem{label: "show all suggestions", run: func() tea.Cmd { return a.changeTab(tabSuggestions) }})
 		}
-		return x.artist, "New music", items
+		return x.artist, "Suggestions", items
 	case music.Station:
 		add("enter", "play")
 		add("x", "remove; asks again")
@@ -238,8 +238,8 @@ func (a *App) listMenu() []menuItem {
 	case a.tab == tabHome:
 		add("S", "shuffle everything")
 		add("N", "new station: a genre and years")
-	case a.tab == tabNew:
-		add("t", "settings for new music")
+	case a.tab == tabSuggestions:
+		add("t", "settings for suggestions")
 		add("r", "ask the services again")
 	case a.tab == tabPlaylists && a.pl.open == "":
 		add("N", "new playlist")
@@ -262,7 +262,7 @@ func (a *App) listMenu() []menuItem {
 		}
 	}
 	switch a.tab {
-	case tabQueue, tabNew:
+	case tabQueue, tabSuggestions:
 	case tabHome, tabSearch:
 		add("/", "search")
 	default:
@@ -295,7 +295,7 @@ func (a *App) anywhereMenu() []menuItem {
 	if len(a.shelves) > 1 {
 		items = append(items, menuItem{key: "v", label: "show another library, or all"})
 	}
-	return append(items, menuItem{key: "f", label: "find new music: make the server scan its files"}, menuItem{key: "r", label: "read the libraries again, without a scan"}, menuItem{key: "s", label: "settings"}, menuItem{key: "?", label: "all keys"})
+	return append(items, menuItem{key: "f", label: "scan for new files"}, menuItem{key: "r", label: "read the libraries again, without a scan"}, menuItem{key: "s", label: "settings"}, menuItem{key: "?", label: "all keys"})
 }
 
 // albumWith returns the album that a track is on.

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Offers what can be done with the selected item, and brings new music in.
+Offers what can be done with the selected item, and scans for new files.
 
 ## Requirements
 
@@ -21,18 +21,18 @@ A key SHALL open a menu of everything that can be done with the selected item, e
 - **WHEN** albums or tracks are marked and the user opens the menu
 - **THEN** it offers first what can be done with all of them
 
-### Requirement: Finding new music
+### Requirement: Scanning for new files
 The user SHALL be able to make a server look for new files. idelia SHALL stay usable meanwhile, SHALL read the library again when the server is done, and SHALL say how many albums are new, or why it didn't work.
 
 #### Scenario: New album
-- **WHEN** an album was added to the server's files and the user asks for new music
+- **WHEN** an album was added to the server's files and the user scans for new files
 - **THEN** the album shows once the server has found it, without restarting idelia
 
 #### Scenario: Not allowed
 - **WHEN** the server lets only administrators do that
 - **THEN** idelia says so, and the library stays as it is
 
-### Requirement: New music shows by itself
+### Requirement: New files show by themselves
 While idelia runs, it SHALL notice when a server has scanned its files, and show new and changed albums without a key. The selection, what is marked and what plays SHALL stay. Without a scan, the list of albums SHALL NOT be read again.
 
 #### Scenario: Import while idelia is open

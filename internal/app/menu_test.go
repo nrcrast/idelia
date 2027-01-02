@@ -132,7 +132,7 @@ func TestScan(t *testing.T) {
 	srv.Drop(subsonictest.Album{ID: "b", Title: "Brand New", Artist: "Bee", Tracks: []string{"Two"}})
 	s.press("r") // reading again isn't enough
 	s.press("f")
-	s.sees("Far looks for new music", "Far (scanning)", "1 album")
+	s.sees("Scanning Far for new files", "Far (scanning)", "1 album")
 	s.press("f") // not twice
 	s.sees("Far has 1 new album", "2 albums", "Brand New")
 	s.loses("scanning")

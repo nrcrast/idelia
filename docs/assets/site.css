@@ -45,15 +45,16 @@ main:focus { outline: none; }
 /* Panels */
 .title { position: absolute; top: -.8em; left: 1ch; margin: 0; padding: 0 1ch; background: var(--bg); color: var(--muted); font-size: 1em; font-weight: 700; line-height: 1.6; }
 .side { position: fixed; top: var(--top); bottom: var(--bottom); left: 1ch; width: var(--side); display: flex; flex-direction: column; gap: 1.2rem; padding-bottom: .4rem; z-index: 5; }
-.panel { position: relative; border: 1px solid var(--border); border-radius: 7px; padding: .9rem 0 .5rem; min-height: 0; flex: none; }
-.contents { flex: 0 1 auto; display: flex; }
+.panel { position: relative; border: 1px solid var(--border); border-radius: 7px; padding: .9rem 0 .5rem; min-height: 0; flex: 0 1 auto; display: flex; }
 .side ul { list-style: none; margin: 0; padding: 0; width: 100%; }
-.contents ul { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.side .pages { position: relative; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 .side li a { display: block; padding: 0 1ch 0 2ch; color: var(--muted); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side li a:hover { color: var(--fg); }
 .side li a:focus-visible { outline-offset: -2px; }
 .side li a[aria-current] { background: var(--selected-bg); color: var(--selected-fg); }
-.contents li a[aria-current] { background: var(--border); color: var(--fg); }
+.side .contents { margin: .2rem 0 .5rem 2ch; border-left: 1px solid var(--border); }
+.side .contents a { padding-left: 1.5ch; }
+.side .contents a[aria-current] { background: none; color: var(--accent); box-shadow: -1px 0 var(--accent); }
 
 /* The frame stays while the page scrolls below it. */
 .frame { position: fixed; top: var(--top); bottom: calc(var(--bottom) + .4rem); left: calc(var(--side) + 2ch); right: 1ch; border: 1px solid var(--focus); border-radius: 7px; pointer-events: none; z-index: 4; }

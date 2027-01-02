@@ -32,7 +32,7 @@
   }
 
   // Where the reader is.
-  const place = $(".place"), heads = all("article h2[id]"), links = all(".contents a");
+  const place = $(".place"), heads = all("article h2[id]"), links = all(".side .contents a");
   let due = false;
   const where = () => {
     due = false;
@@ -44,7 +44,7 @@
       if (i !== at) a.removeAttribute("aria-current");
       else if (!a.hasAttribute("aria-current")) {
         a.setAttribute("aria-current", "true");
-        const box = a.closest("ul");
+        const box = a.closest(".pages");
         if (a.offsetTop < box.scrollTop || a.offsetTop > box.scrollTop + box.clientHeight - 30) box.scrollTop = a.offsetTop - box.clientHeight / 2;
       }
     });
@@ -58,8 +58,8 @@
   let pages;
   const read = () =>
     (pages ??= Promise.all(
-      [...new Set(all(".tabs a, .side nav:not(.contents) a, .next a").map((a) => a.href))].map(async (href) => {
-        const more = (doc) => all(".side nav:not(.contents) a", doc).map((a) => new URL(a.getAttribute("href"), href).href);
+      [...new Set(all(".tabs a, .side .pages > li > a, .next a").map((a) => a.href))].map(async (href) => {
+        const more = (doc) => all(".side .pages > li > a", doc).map((a) => new URL(a.getAttribute("href"), href).href);
         const get = async (at) => new DOMParser().parseFromString(await (await fetch(at)).text(), "text/html");
         const doc = await get(href);
         return [[href, doc], ...(await Promise.all(more(doc).map(async (at) => [at, at === href ? doc : await get(at)])))];

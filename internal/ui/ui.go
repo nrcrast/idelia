@@ -1255,7 +1255,7 @@ func (a *App) key(msg tea.KeyPressMsg) tea.Cmd {
 			return cmd
 		}
 	}
-	if a.tab == tabHome || a.tab == tabNew {
+	if a.tab == tabHome || a.tab == tabSuggestions {
 		if ok, cmd := a.newKey(k); ok {
 			return cmd
 		}
@@ -1366,7 +1366,7 @@ func (a *App) actions() []actionbar.Action {
 			acts = append(acts, act("x", "remove", run("x")), act("K", "up", run("K")), act("J", "down", run("J")), act("S", "shuffle the rest", a.shuffle), act("X", "clear", run("X")))
 		}
 		acts = append(acts, act(".", "more", a.openMenu))
-	} else if a.tab == tabNew {
+	} else if a.tab == tabSuggestions {
 		run := func(k string) func() tea.Cmd { return func() tea.Cmd { _, cmd := a.newKey(k); return cmd } }
 		if a.newList.Len() > 0 {
 			acts = append(acts, act("w", "wishlist", run("w")), act("y", "know it", run("y")), act("x", "not interested", run("x")), act("i", "why", run("i")))
@@ -1518,7 +1518,7 @@ func (a *App) Screen() string {
 		middle = a.helpView(mw, h)
 	case a.settings != nil:
 		middle = a.settingsView(mw, h)
-	case a.tab == tabNew:
+	case a.tab == tabSuggestions:
 		middle = a.newView(mw, h)
 	case a.tab == tabHome:
 		middle = a.homeView(mw, h)
@@ -1576,7 +1576,7 @@ func (a *App) withWindow(under string, h, albums int) string {
 	list := a.focused()
 	if a.settings == nil && !a.help && list.Len() > 0 {
 		row := 1 + list.CursorLine() + a.playArea().top // of the panel, with its border
-		if a.tab == tabSearch || a.tab != tabQueue && a.tab != tabHome && a.tab != tabNew && list != &a.trackList && a.filter.Value() != "" {
+		if a.tab == tabSearch || a.tab != tabQueue && a.tab != tabHome && a.tab != tabSuggestions && list != &a.trackList && a.filter.Value() != "" {
 			row++ // the field
 		}
 		above, below := row, h-row-1
@@ -1657,8 +1657,11 @@ func (a *App) header() string {
 	for _, try := range [][2]string{
 		{mark + a.tabs(true), strings.Join(names, "  ")},
 		{mark + a.tabs(true), strings.Join(few, "  ")},
+		{mark + a.closeTabs(), strings.Join(few, "  ")},
 		{a.tabs(true), strings.Join(few, "  ")},
+		{a.closeTabs(), strings.Join(few, "  ")},
 		{a.tabs(true), strings.Join(least, " ")},
+		{a.closeTabs(), strings.Join(least, " ")},
 		{a.tabs(false), strings.Join(names, "  ")},
 		{a.tabs(false), strings.Join(few, "  ")},
 	} {
@@ -1986,7 +1989,7 @@ func (a *App) bottomKeys() [][2]string {
 	}
 	add(".", "all actions")
 	switch a.tab {
-	case tabQueue, tabNew:
+	case tabQueue, tabSuggestions:
 	case tabHome, tabSearch:
 		add("/", "search")
 	default:

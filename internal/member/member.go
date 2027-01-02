@@ -131,7 +131,7 @@ func (m *Member) Change(do func(*share.Shared)) error {
 	return m.keep()
 }
 
-// Lists returns the server's lists of new music.
+// Lists returns the server's suggestions.
 func (m *Member) Lists(context.Context, ui.Question) (suggest.Lists, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

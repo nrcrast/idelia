@@ -49,7 +49,7 @@ track or wish, and the reason with `i`.
 - **THEN** its row says "not found", and `i` shows the reason
 
 #### Scenario: Watching
-- **WHEN** the New screen is open while a plugin goes on
+- **WHEN** the Suggestions screen is open while a plugin goes on
 - **THEN** the states follow within about a minute, without a key
 
 #### Scenario: In the library

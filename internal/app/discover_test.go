@@ -116,7 +116,7 @@ func TestNewMusic(t *testing.T) {
 		s.press("backspace")
 	}
 	s.press("m", "e", "enter")
-	s.sees("This week", "Newcomer 0", "Hit 0", "like Alpha, Beta", "New releases", "Alpha Returns", "played 300 times", "Similar artists'", "coming", "New artists", "slowcore", "week of")
+	s.sees("This week", "Newcomer 0", "Hit 0", "like Alpha, Beta", "New releases", "Alpha Returns", "played 300 times", "New releases · similar artists", "coming", "New artists", "slowcore", "week of")
 	saved(t, o.ConfigPath, func(c config.Config) bool { return c.ListenBrainz == "me" })
 
 	// Why, opening, and the wishlist.

@@ -98,7 +98,7 @@ type Config struct {
 	// View is the name of the library shown; empty for all of them.
 	View      string    `yaml:"view,omitempty"`
 	Libraries []Library `yaml:"libraries"`
-	// Suggestions tune the lists of new music.
+	// Suggestions tune the suggestions.
 	Suggestions Suggestions `yaml:"suggestions,omitempty"`
 	// Server is the idelia server that this device shares things through.
 	Server Server `yaml:"server,omitempty"`

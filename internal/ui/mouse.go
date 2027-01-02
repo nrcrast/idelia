@@ -61,7 +61,7 @@ func tabAt(line string, x int) (tab, bool) {
 			x >= ansi.StringWidth(line[:from]) && x < ansi.StringWidth(line[:to]) {
 			return tab(n), true
 		}
-		at = to
+		at = to - 1 // the next one can begin with the same space
 	}
 }
 

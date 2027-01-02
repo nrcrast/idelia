@@ -1,12 +1,12 @@
 ---
-title: Recommendations
-nav_order: 6
-tab: Suggestions
+title: How suggestions work
+nav_order: 32
+tab: Inside
 ---
 
-# How recommendations work
+# How suggestions work
 
-[New music](usage.md#new-music) in idelia comes from your own plays. This page explains how idelia chooses it.
+[Suggestions](suggestions.md) in idelia come from your own plays. This page explains how idelia chooses them.
 
 ## In short
 
@@ -28,7 +28,7 @@ flowchart TD
     taste --> liked["New releases<br/>by artists you like"]
 ```
 
-## What each service is for
+## Services
 
 | Service | Used for |
 | --- | --- |
@@ -39,7 +39,7 @@ flowchart TD
 Suggestions need your ListenBrainz user name. If your music server knows no similar artists, ListenBrainz's are used
 alone. You can import your plays from Last.fm into ListenBrainz.
 
-## Step 1: taste
+## Taste
 
 There are two lists, because "lately" and "in the past" lead to different music:
 
@@ -50,7 +50,7 @@ There are two lists, because "lately" and "in the past" lead to different music:
 
 "Various Artists" and Christmas music don't count as your recent taste.
 
-## Step 2: votes
+## Votes
 
 Each of your artists votes for its similar artists, once for the list of your server and once for the list of
 ListenBrainz. An artist that you play more has a stronger vote. A place near the top of a list also counts more:
@@ -64,9 +64,9 @@ The sum of the votes is the score.
 - **Big names don't win because they are big.** ListenBrainz's similarity favours them, so idelia divides it by the
   square root of the number of listeners.
 
-## Step 3: your settings
+## Settings
 
-`t` on the New screen opens the settings. The lists change at once, because idelia keeps the votes.
+`t` on the Suggestions screen opens the settings. The lists change at once, because idelia keeps the votes.
 
 | Setting | What it does |
 | --- | --- |
@@ -76,7 +76,7 @@ The sum of the votes is the score.
 
 Both steps start in the middle. If the number of listeners isn't known, the artist counts as an average one.
 
-## What comes out
+## Lists
 
 ### This week
 
@@ -86,7 +86,7 @@ Both steps start in the middle. If the number of listeners isn't known, the arti
 - At most two artists owe their place to the same artist of yours.
 - idelia takes the tracks that most people play, and leaves out live versions, remixes and the like if it can.
 - The list stays for the week, unless you change the settings. Its artists then rest for four weeks.
-- No song comes twice. A remaster counts as the same song.
+- No track comes twice. A remaster counts as the same track.
 
 ### New artists
 
@@ -102,7 +102,7 @@ The artists with the best scores that you don't own or know.
 
 ### Radio
 
-[Radio](usage.md#radio) plays music that you own, by artists like the one you start from.
+[Radio](radio.md) plays music that you own, by artists like the one you start from.
 
 1. idelia takes up to 40 similar artists that you own. A place on your server's list counts twice as much as one on
    ListenBrainz's list, because the server's list is shorter and closer.
@@ -124,7 +124,7 @@ The choice changes every day, and has each artist once. Albums with fewer than f
 A reason is the list of artists that voted most, and how much you played them. `i` shows it, with a link. "Similar"
 always means that a service says so.
 
-## What you tell it
+## Your answers
 
 | Key | Meaning | Effect |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ always means that a service says so.
 | `y` | I know this artist | the artist isn't suggested again |
 | `x` | not interested | the artist, or this one release, isn't suggested again |
 
-## When something is missing
+## Missing data
 
 | Missing | What happens |
 | --- | --- |
@@ -140,7 +140,7 @@ always means that a service says so.
 | ListenBrainz can't be reached | the last lists stay |
 | your server can't be reached, or knows no similar artists | only ListenBrainz's similar artists |
 
-## What leaves your devices
+## Privacy
 
 | To | What | When |
 | --- | --- | --- |
@@ -150,7 +150,7 @@ always means that a service says so.
 | ListenBrainz | the ID of an artist | when you start a radio |
 | Qobuz | one search text | when you open a suggestion, in the browser |
 
-## Research behind it
+## Research
 
 **Direct** means that a study tested much the same thing. **Related** means that it supports the idea, but not this
 way of doing it. All of these studies had far more listeners than one idelia user, so they give reasons, not proof.
@@ -160,7 +160,7 @@ Most of the findings below come from the abstracts.
 | --- | --- | --- |
 | **Votes add up by place in a list:** 1 ÷ (1 + place ÷ 10) | The same form as *reciprocal rank fusion*. Merging search results with it did better than two other ways of merging, and nearly always than the best single list. Its constant is 60, idelia's is 10; the choice "was not critical" ([Cormack et al., 2009][rrf]). | direct, but for searching text |
 | **"Lately" and "past" are two lists** | Taste has a slow part and a fast one; a model with both predicted the next track better ([Spotify, 2022][slow]). What people play departs from their usual taste with the situation and what came before ([Hansen, 2021][hansen]). | related |
-| **Recent plays count more** | Taking into account when songs were played, and that taste changes, gave better recommendations ([Sánchez-Moreno et al., 2020][time]). | related |
+| **Recent plays count more** | Taking into account when tracks were played, and that taste changes, gave better recommendations ([Sánchez-Moreno et al., 2020][time]). | related |
 | **"Famous – rare", and dividing by the number of listeners** | Recommenders favour mainstream music over niche music that may fit better. Working against it can also make results better ([Salganik et al., 2023][fair]). | related |
 | **At most two suggestions through the same artist; artists rest for four weeks** | Listening through recommendations goes with less variety, and people whose listening became more varied relied on them less ([Anderson et al., 2020][anderson]). In an experiment, personal podcast suggestions raised listening by 29% and lowered each person's variety by 12% ([Holtz et al., 2020][holtz]). | related |
 | **Every suggestion has a reason** | A survey of 55 papers counts explanations, variety and novelty among the six main challenges ([Deldjoo et al., 2021][survey]). | related |
