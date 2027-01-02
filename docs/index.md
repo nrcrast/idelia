@@ -4,7 +4,9 @@ nav_order: 1
 tab: Start
 ---
 
-# ♫ idelia
+![The logo of idelia: a phonograph horn in the shape of an i](assets/logo.svg)
+
+# idelia
 
 A music player for the terminal and the browser. It plays from any
 [music server with the Subsonic API](usage.md#music-servers), from [Plex](usage.md#plex), and in a terminal also from folders on your computer.

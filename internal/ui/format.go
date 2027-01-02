@@ -72,6 +72,21 @@ func wordmark(th theme.Theme) string {
 	return b.String()
 }
 
+// horn is the logo, docs/assets/logo.svg, in characters.
+var horn = []string{
+	" ▄▄    █▄   ",
+	"████   ███▄ ",
+	" ▀▀  ▄█████▄",
+	"  ▄█████████",
+	" ███▀▀  ▀▀▀▀",
+	" ███        ",
+}
+
+// logo is the horn in the theme's colour.
+func logo(th theme.Theme) string {
+	return lipgloss.NewStyle().Foreground(th.GradientStart).Render(strings.Join(horn, "\n"))
+}
+
 // fit cuts s to w by h cells.
 func fit(s string, w, h int) string {
 	lines := strings.Split(s, "\n")

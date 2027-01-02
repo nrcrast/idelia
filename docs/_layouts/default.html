@@ -25,6 +25,15 @@ them. Nothing may load from elsewhere: the web player at the same address keeps 
 <title>{% if page.url == "/" %}idelia: {{ site.description | downcase }}{% else %}{{ page.title }} · idelia{% endif %}</title>
 <meta name="description" content="{{ site.description }}">
 <link rel="canonical" href="{{ page.url | replace: '.html', '' | absolute_url }}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{% if page.url == "/" %}idelia{% else %}{{ page.title }} · idelia{% endif %}">
+<meta property="og:description" content="{{ site.description }}">
+<meta property="og:url" content="{{ page.url | replace: '.html', '' | absolute_url }}">
+<meta property="og:image" content="{{ '/assets/preview.png' | absolute_url }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="idelia, a music player for the terminal and the browser">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="{{ '/assets/icon.svg' | relative_url }}">
 <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
 <script defer src="{{ '/assets/site.js' | relative_url }}" data-mermaid="{{ '/assets/mermaid.min.js' | relative_url }}"></script>
@@ -32,7 +41,7 @@ them. Nothing may load from elsewhere: the web player at the same address keeps 
 <body>
 <a class="skip" href="#_main">To the text</a>
 <header class="top">
-<a class="mark" href="{{ '/' | relative_url }}"><span aria-hidden="true">♫</span> idelia</a>
+<a class="mark" href="{{ '/' | relative_url }}"><svg viewBox="9 2 56 61" aria-hidden="true"><path d="M15 61 C16 55 16 50 16 45 C16 34 23 31 30 26 C37 21 41 14 41 4 C53 11 61 24 61 39 C51 35 43 35 36 38 C28 41 25 43 25 50 C25 55 25 58 26 61Z"/><circle cx="20" cy="17" r="7"/></svg> idelia</a>
 <nav class="tabs" aria-label="Pages">
 {%- assign last = "" -%}{%- assign n = 0 -%}
 {%- for p in pages -%}

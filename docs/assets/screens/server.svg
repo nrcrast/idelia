@@ -11,186 +11,165 @@ path{stroke:currentColor;stroke-width:1.2;fill:none}
 .c0{color:#0d1117}
 .c1{color:#30363d}
 .c2{color:#e6edf3}
-.c3{color:#bc8cff}
-.c4{color:#b190ff}
-.c5{color:#a695ff}
-.c6{color:#9998ff}
-.c7{color:#8c9cff}
-.c8{color:#7da0ff}
-.c9{color:#6ca3ff}
-.c10{color:#58a6ff}
-.c11{color:#8b949e}
-.c12{color:#3fb950}
-.c13{color:#bcc4cc}
+.c3{color:#7fe5c4}
+.c4{color:#8b949e}
+.c5{color:#bcc4cc}
 @media (prefers-color-scheme:light){
 .c0{color:#ffffff}
 .c1{color:#d0d7de}
 .c2{color:#1f2328}
-.c3{color:#8250df}
-.c4{color:#7855de}
-.c5{color:#6d59de}
-.c6{color:#625ddd}
-.c7{color:#5560dc}
-.c8{color:#4563db}
-.c9{color:#3166db}
-.c10{color:#0969da}
-.c11{color:#6e7781}
-.c12{color:#1a7f37}
-.c13{color:#41474e}
+.c3{color:#08765b}
+.c4{color:#6e7781}
+.c5{color:#41474e}
 }
 </style>
 <rect class="c1" width="924" height="632" rx="9"/><rect class="c0" x="1" y="1" width="922" height="630" rx="8"/>
-<rect class="c10" x="678" y="12" width="63" height="19"/>
+<rect class="c3" x="678" y="12" width="63" height="19"/>
 <text class="c3 b m" x="25.5" y="26">♫</text>
-<text class="c5 b" x="39" y="26" textLength="9">i</text>
-<text class="c6 b" x="48" y="26" textLength="9">d</text>
-<text class="c7 b" x="57" y="26" textLength="9">e</text>
-<text class="c8 b" x="66" y="26" textLength="9">l</text>
-<text class="c9 b" x="75" y="26" textLength="9">i</text>
-<text class="c10 b" x="84" y="26" textLength="9">a</text>
-<text class="c11" x="120" y="26" textLength="54">1 Home</text>
-<text class="c11" x="192" y="26" textLength="72">2 Albums</text>
-<text class="c11" x="282" y="26" textLength="81">3 Artists</text>
-<text class="c11" x="381" y="26" textLength="99">4 Playlists</text>
-<text class="c11" x="498" y="26" textLength="72">5 Search</text>
-<text class="c11" x="588" y="26" textLength="81">6 Playing</text>
+<text class="c3 b" x="39" y="26" textLength="54">idelia</text>
+<text class="c4" x="120" y="26" textLength="54">1 Home</text>
+<text class="c4" x="192" y="26" textLength="72">2 Albums</text>
+<text class="c4" x="282" y="26" textLength="81">3 Artists</text>
+<text class="c4" x="381" y="26" textLength="99">4 Playlists</text>
+<text class="c4" x="498" y="26" textLength="72">5 Search</text>
+<text class="c4" x="588" y="26" textLength="81">6 Playing</text>
 <text class="c0" x="687" y="26" textLength="45">7 New</text>
-<text class="c12 m" x="790.5" y="26">●</text>
-<text class="c12" x="804" y="26" textLength="99">Home server</text>
-<path class="c10" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
-<path class="c10" transform="translate(21 31)" d="M0 9.5h9"/>
+<text class="c3 m" x="790.5" y="26">●</text>
+<text class="c3" x="804" y="26" textLength="99">Home server</text>
+<path class="c3" transform="translate(12 31)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c3" transform="translate(21 31)" d="M0 9.5h9"/>
 <text class="c3 b" x="39" y="45" textLength="72">Settings</text>
-<text class="c11" x="120" y="45" textLength="90">· 10 of 12</text>
-<path class="c10" transform="translate(219 31)" d="M0 9.5h684"/>
-<path class="c10" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
-<path class="c10" transform="translate(12 50)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="64" textLength="72">Playback</text>
-<path class="c10" transform="translate(903 50)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 69)" d="M4.5 0v19"/>
+<text class="c4" x="120" y="45" textLength="90">· 10 of 12</text>
+<path class="c3" transform="translate(219 31)" d="M0 9.5h684"/>
+<path class="c3" transform="translate(903 31)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c3" transform="translate(12 50)" d="M4.5 0v19"/>
+<text class="c4" x="30" y="64" textLength="72">Playback</text>
+<path class="c3" transform="translate(903 50)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 69)" d="M4.5 0v19"/>
 <text class="c2" x="48" y="83" textLength="126">Preferred copy</text>
 <text class="c2" x="264" y="83" textLength="72">Lossless</text>
-<path class="c10" transform="translate(903 69)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 88)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 69)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 88)" d="M4.5 0v19"/>
 <text class="c2" x="48" y="102" textLength="126">Equal loudness</text>
 <text class="c2" x="264" y="102" textLength="27">Off</text>
-<path class="c10" transform="translate(903 88)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 107)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 88)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 107)" d="M4.5 0v19"/>
 <text class="c2" x="48" y="121" textLength="135">Loudness change</text>
 <text class="c2" x="264" y="121" textLength="36">0 dB</text>
-<path class="c10" transform="translate(903 107)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 126)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 126)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 145)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="159" textLength="153">Shuffle and radio</text>
-<path class="c10" transform="translate(903 145)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 164)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 107)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 126)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 126)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 145)" d="M4.5 0v19"/>
+<text class="c4" x="30" y="159" textLength="153">Shuffle and radio</text>
+<path class="c3" transform="translate(903 145)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 164)" d="M4.5 0v19"/>
 <text class="c2" x="48" y="178" textLength="153">Skip short tracks</text>
 <text class="c2" x="264" y="178" textLength="126">Under 1 minute</text>
-<path class="c10" transform="translate(903 164)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 183)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(48 183)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
-<path class="c10" transform="translate(57 183)" d="M0 9.5h9"/>
+<path class="c3" transform="translate(903 164)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 183)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(48 183)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
+<path class="c3" transform="translate(57 183)" d="M0 9.5h9"/>
 <text class="c3 b" x="75" y="197" textLength="117">idelia server</text>
-<path class="c10" transform="translate(201 183)" d="M0 9.5h666"/>
-<path class="c10" transform="translate(867 183)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
-<path class="c10" transform="translate(903 183)" d="M4.5 0v19"/>
-<rect class="c10" x="57" y="202" width="810" height="19"/>
-<path class="c10" transform="translate(12 202)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(48 202)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(201 183)" d="M0 9.5h666"/>
+<path class="c3" transform="translate(867 183)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
+<path class="c3" transform="translate(903 183)" d="M4.5 0v19"/>
+<rect class="c3" x="57" y="202" width="810" height="19"/>
+<path class="c3" transform="translate(12 202)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(48 202)" d="M4.5 0v19"/>
 <text class="c0" x="66" y="216" textLength="171">Pair another device</text>
 <text class="c0" x="336" y="216" textLength="171">shows a code for it</text>
-<path class="c10" transform="translate(867 202)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 202)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 221)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(48 221)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(867 202)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 202)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 221)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(48 221)" d="M4.5 0v19"/>
 <text class="c2" x="66" y="235" textLength="117">Pair a plugin</text>
-<text class="c13" x="336" y="235" textLength="171">shows a code for it</text>
-<path class="c10" transform="translate(867 221)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 221)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 240)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="254" textLength="18">Di</text>
-<path class="c10" transform="translate(48 240)" d="M4.5 0v19"/>
+<text class="c5" x="336" y="235" textLength="171">shows a code for it</text>
+<path class="c3" transform="translate(867 221)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 221)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 240)" d="M4.5 0v19"/>
+<text class="c4" x="30" y="254" textLength="18">Di</text>
+<path class="c3" transform="translate(48 240)" d="M4.5 0v19"/>
 <text class="c2" x="66" y="254" textLength="144">Uses Home server</text>
-<text class="c13" x="336" y="254" textLength="189">https://nas.home:8443</text>
-<path class="c10" transform="translate(867 240)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 240)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 259)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(48 259)" d="M4.5 0v19"/>
+<text class="c5" x="336" y="254" textLength="189">https://nas.home:8443</text>
+<path class="c3" transform="translate(867 240)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 240)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 259)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(48 259)" d="M4.5 0v19"/>
 <text class="c2" x="66" y="273" textLength="135">Let it use Plex</text>
-<text class="c13" x="336" y="273" textLength="207">shows a code to sign in</text>
-<path class="c10" transform="translate(867 259)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 259)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 278)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(48 278)" d="M4.5 0v19"/>
+<text class="c5" x="336" y="273" textLength="207">shows a code to sign in</text>
+<path class="c3" transform="translate(867 259)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 259)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 278)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(48 278)" d="M4.5 0v19"/>
 <text class="c2" x="66" y="292" textLength="198">ListenBrainz user name</text>
-<text class="c13" x="336" y="292" textLength="36">demo</text>
-<path class="c10" transform="translate(867 278)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 278)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 297)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(48 297)" d="M4.5 0v19"/>
+<text class="c5" x="336" y="292" textLength="36">demo</text>
+<path class="c3" transform="translate(867 278)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 278)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 297)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(48 297)" d="M4.5 0v19"/>
 <text class="c2" x="66" y="311" textLength="135">Device computer</text>
-<text class="c13" x="336" y="311" textLength="72">this one</text>
-<path class="c10" transform="translate(867 297)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 297)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 316)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="330" textLength="18">Co</text>
-<path class="c10" transform="translate(48 316)" d="M4.5 0v19"/>
+<text class="c5" x="336" y="311" textLength="72">this one</text>
+<path class="c3" transform="translate(867 297)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 297)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 316)" d="M4.5 0v19"/>
+<text class="c4" x="30" y="330" textLength="18">Co</text>
+<path class="c3" transform="translate(48 316)" d="M4.5 0v19"/>
 <text class="c2" x="66" y="330" textLength="108">Plugin robot</text>
-<text class="c13" x="336" y="330" textLength="522">seen 17 June 20:00, can see what you want and report on it</text>
-<path class="c10" transform="translate(867 316)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 316)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 335)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(48 335)" d="M4.5 0v19"/>
+<text class="c5" x="336" y="330" textLength="522">seen 17 June 20:00, can see what you want and report on it</text>
+<path class="c3" transform="translate(867 316)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 316)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 335)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(48 335)" d="M4.5 0v19"/>
 <text class="c2" x="66" y="349" textLength="189">Stop using the server</text>
-<text class="c13" x="336" y="349" textLength="234">this device keeps its copy</text>
-<path class="c10" transform="translate(867 335)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 335)" d="M4.5 0v19"/>
-<rect class="c10" x="21" y="354" width="27" height="19"/>
-<rect class="c10" x="876" y="354" width="27" height="19"/>
-<path class="c10" transform="translate(12 354)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(48 354)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
-<path class="c10" transform="translate(57 354)" d="M0 9.5h810"/>
-<path class="c10" transform="translate(867 354)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
-<path class="c10" transform="translate(903 354)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 373)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 373)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 392)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="406" textLength="81">Libraries</text>
-<path class="c10" transform="translate(903 392)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 411)" d="M4.5 0v19"/>
+<text class="c5" x="336" y="349" textLength="234">this device keeps its copy</text>
+<path class="c3" transform="translate(867 335)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 335)" d="M4.5 0v19"/>
+<rect class="c3" x="21" y="354" width="27" height="19"/>
+<rect class="c3" x="876" y="354" width="27" height="19"/>
+<path class="c3" transform="translate(12 354)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(48 354)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c3" transform="translate(57 354)" d="M0 9.5h810"/>
+<path class="c3" transform="translate(867 354)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<path class="c3" transform="translate(903 354)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 373)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 373)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 392)" d="M4.5 0v19"/>
+<text class="c4" x="30" y="406" textLength="81">Libraries</text>
+<path class="c3" transform="translate(903 392)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 411)" d="M4.5 0v19"/>
 <text class="c2" x="48" y="425" textLength="99">Home server</text>
 <text class="c2" x="264" y="425" textLength="81">16 albums</text>
-<path class="c10" transform="translate(903 411)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 430)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 411)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 430)" d="M4.5 0v19"/>
 <text class="c2" x="48" y="444" textLength="135">+ Add a library</text>
-<path class="c10" transform="translate(903 430)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 449)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 430)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 449)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(21 449)" d="M0 9.5h882"/>
-<path class="c10" transform="translate(903 449)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 468)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="482" textLength="612">Press Enter to pair devices and plugins, and to see what has access.</text>
-<path class="c10" transform="translate(903 468)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 487)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(903 487)" d="M4.5 0v19"/>
-<path class="c10" transform="translate(12 506)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
-<path class="c10" transform="translate(21 506)" d="M0 9.5h882"/>
-<path class="c10" transform="translate(903 506)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
+<path class="c3" transform="translate(903 449)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 468)" d="M4.5 0v19"/>
+<text class="c4" x="30" y="482" textLength="612">Press Enter to pair devices and plugins, and to see what has access.</text>
+<path class="c3" transform="translate(903 468)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 487)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(903 487)" d="M4.5 0v19"/>
+<path class="c3" transform="translate(12 506)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
+<path class="c3" transform="translate(21 506)" d="M0 9.5h882"/>
+<path class="c3" transform="translate(903 506)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
 <path class="c1" transform="translate(12 525)" d="M4.5 19v-5q0-4.5 4.5-4.5"/>
 <path class="c1" transform="translate(21 525)" d="M0 9.5h9"/>
-<text class="c11" x="39" y="539" textLength="135">Nothing playing</text>
+<text class="c4" x="39" y="539" textLength="135">Nothing playing</text>
 <path class="c1" transform="translate(183 525)" d="M0 9.5h720"/>
 <path class="c1" transform="translate(903 525)" d="M0 9.5q4.500 0 4.5 4.500v5"/>
 <path class="c1" transform="translate(12 544)" d="M4.5 0v19"/>
-<text class="c11" x="30" y="558" textLength="315">Press Enter on an album or a track.</text>
+<text class="c4" x="30" y="558" textLength="315">Press Enter on an album or a track.</text>
 <path class="c1" transform="translate(903 544)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 563)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(903 563)" d="M4.5 0v19"/>
 <path class="c1" transform="translate(12 582)" d="M4.5 0v5q0 4.5 4.5 4.5"/>
 <path class="c1" transform="translate(21 582)" d="M0 9.5h882"/>
 <path class="c1" transform="translate(903 582)" d="M4.5 0v5q0 4.5-4.5 4.5"/>
-<text class="c11" x="21" y="615" textLength="108">enter choose</text>
-<text class="c11 m" x="151.5" y="615">↑</text>
-<text class="c11 m" x="160.5" y="615">↓</text>
-<text class="c11" x="174" y="615" textLength="36">move</text>
-<text class="c11" x="228" y="615" textLength="72">esc back</text>
+<text class="c4" x="21" y="615" textLength="108">enter choose</text>
+<text class="c4 m" x="151.5" y="615">↑</text>
+<text class="c4 m" x="160.5" y="615">↓</text>
+<text class="c4" x="174" y="615" textLength="36">move</text>
+<text class="c4" x="228" y="615" textLength="72">esc back</text>
 </svg>

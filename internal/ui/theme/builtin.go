@@ -12,20 +12,20 @@ func init() {
 		return Theme{
 			Fg:            pick("#1f2328", "#e6edf3"),
 			Muted:         pick("#6e7781", "#8b949e"),
-			Accent:        pick("#8250df", "#bc8cff"),
+			Accent:        pick("#08765b", "#7fe5c4"),
 			Border:        pick("#d0d7de", "#30363d"),
-			FocusBorder:   pick("#0969da", "#58a6ff"),
+			FocusBorder:   pick("#08765b", "#7fe5c4"),
 			SelectedFg:    pick("#ffffff", "#0d1117"),
-			SelectedBg:    pick("#0969da", "#58a6ff"),
+			SelectedBg:    pick("#08765b", "#7fe5c4"),
 			Marked:        pick("#bf8700", "#e3b341"),
-			Success:       pick("#1a7f37", "#3fb950"),
+			Success:       pick("#08765b", "#7fe5c4"),
 			Warning:       pick("#9a6700", "#d29922"),
 			Error:         pick("#cf222e", "#f85149"),
 			TabActiveFg:   pick("#ffffff", "#0d1117"),
-			TabActiveBg:   pick("#8250df", "#bc8cff"),
+			TabActiveBg:   pick("#08765b", "#7fe5c4"),
 			TabInactiveFg: pick("#6e7781", "#8b949e"),
-			GradientStart: pick("#8250df", "#bc8cff"),
-			GradientEnd:   pick("#0969da", "#58a6ff"),
+			GradientStart: pick("#08765b", "#7fe5c4"),
+			GradientEnd:   pick("#08765b", "#7fe5c4"),
 		}
 	}
 
